@@ -1,5 +1,5 @@
-import heroImg from '@/assets/hero.png'
-import { Button } from '@/components/ui/button'
+import heroImg from '@/assets/hero.png';
+import { Button } from '@/components/ui/button';
 
 function App() {
   return (
@@ -8,7 +8,7 @@ function App() {
       <h1 className="text-4xl font-semibold">Better Together</h1>
       <Button>Get started</Button>
     </main>
-  )
+  );
 }
 
-export default App
+export default App;
