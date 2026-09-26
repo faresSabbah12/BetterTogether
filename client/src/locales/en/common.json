@@ -1,0 +1,28 @@
+{
+  "_note": "Seed file only. English is NOT enabled in the UI until every namespace under src/locales/en/ is translated and 'en' is added to ENABLED_LANGUAGES in src/i18n/resources.ts.",
+  "brand": {
+    "name": "Better Together",
+    "nameEn": "Better Together",
+    "tagline": "A nurse-led education and counselling programme on perimenopause and early postmenopause"
+  },
+  "skipLink": "Skip to main content",
+  "nav": {
+    "home": "Home",
+    "journey": "The menopause journey",
+    "symptoms": "Symptoms and coping",
+    "management": "Management options",
+    "husband": "The husband's role",
+    "activities": "Couple activities",
+    "resources": "Materials and resources",
+    "stories": "Women's experiences",
+    "faq": "FAQ",
+    "myths": "Myths and facts",
+    "tracker": "Symptom tracking",
+    "about": "About and contact",
+    "more": "More",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "mainNav": "Main navigation",
+    "sections": "Site sections"
+  }
+}

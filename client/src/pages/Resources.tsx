@@ -1,0 +1,188 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, BookOpen, Download, ExternalLink, FileText, Film, Library } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Callout,
+  MedicalDisclaimer,
+  PageHero,
+  RelatedPages,
+  ReviewBadge,
+  Section,
+} from '@/components/common/Page';
+import { usePageMeta } from '@/hooks/usePageMeta';
+import { useTranslate } from '@/i18n';
+
+type ResourceType = 'booklet' | 'video' | 'worksheet' | 'guide' | 'reference';
+
+type Item = {
+  id: string;
+  type: ResourceType;
+  title: string;
+  description: string;
+  format: string;
+  file: string;
+  placeholder: boolean;
+  linkTo?: string;
+  reviewed?: string;
+};
+
+type Reference = { title: string; publisher: string; url: string };
+
+const TYPE_ICON: Record<ResourceType, LucideIcon> = {
+  booklet: BookOpen,
+  video: Film,
+  worksheet: FileText,
+  guide: Library,
+  reference: ExternalLink,
+};
+
+const FILTERS: ('all' | ResourceType)[] = ['all', 'booklet', 'video', 'guide', 'worksheet'];
+
+export default function Resources() {
+  const { t, list } = useTranslate('resources');
+  const { t: tc } = useTranslate('common');
+  const [filter, setFilter] = useState<'all' | ResourceType>('all');
+
+  usePageMeta(t('meta.title'), t('meta.description'));
+
+  const items = list<Item>('items');
+  const visible = useMemo(
+    () => (filter === 'all' ? items : items.filter((item) => item.type === filter)),
+    [items, filter],
+  );
+
+  return (
+    <>
+      <PageHero
+        eyebrow={t('hero.eyebrow')}
+        title={t('hero.title')}
+        lead={t('hero.lead')}
+        note={t('hero.note')}
+      >
+        <ReviewBadge />
+      </PageHero>
+
+      <Section>
+        <div role="group" aria-label={t('filters.label')} className="mb-8 flex flex-wrap gap-2">
+          {FILTERS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+              className={`rounded-full border px-4 py-2 text-sm transition-colors ${
+                filter === value
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-card hover:border-primary/40 hover:bg-brand-soft/40'
+              }`}
+            >
+              {t(`filters.${value}`)}
+            </button>
+          ))}
+        </div>
+
+        {visible.length === 0 ? (
+          <p className="text-muted-foreground">{t('emptyResult')}</p>
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map((item) => {
+              const Icon = TYPE_ICON[item.type];
+              return (
+                <li key={item.id}>
+                  <article className="flex h-full flex-col rounded-2xl border border-border bg-card p-5">
+                    <div className="mb-4 flex items-start justify-between gap-3">
+                      <span className="flex size-10 items-center justify-center rounded-xl bg-brand-soft/70 text-primary">
+                        <Icon aria-hidden className="size-5" />
+                      </span>
+                      {item.placeholder && (
+                        <span className="rounded-md bg-secondary px-2 py-0.5 text-[0.68rem] font-medium text-secondary-foreground">
+                          {tc('labels.placeholder')}
+                        </span>
+                      )}
+                    </div>
+
+                    <h2 className="text-base font-semibold">{item.title}</h2>
+                    <p className="mt-2 grow text-sm leading-[1.85] text-foreground/70">
+                      {item.description}
+                    </p>
+
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      {t(`typeLabels.${item.type}`)} · {item.format}
+                    </p>
+                    <ReviewBadge date={item.reviewed} className="mt-1.5" />
+
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {item.placeholder ? (
+                        <span className="inline-flex h-9 items-center rounded-lg border border-dashed border-border px-3 text-xs text-muted-foreground">
+                          {tc('labels.placeholderHint')}
+                        </span>
+                      ) : (
+                        <Button asChild size="lg" variant="outline">
+                          <a href={item.file} download>
+                            <Download aria-hidden />
+                            {tc('actions.download')}
+                          </a>
+                        </Button>
+                      )}
+                      {item.linkTo && (
+                        <Button asChild size="lg" variant="ghost">
+                          <Link to={item.linkTo}>
+                            {tc('actions.view')}
+                            <ArrowLeft aria-hidden />
+                          </Link>
+                        </Button>
+                      )}
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Section>
+
+      <Section muted title={t('references.title')} lead={t('references.lead')}>
+        <ul className="grid max-w-4xl gap-3 sm:grid-cols-2">
+          {list<Reference>('references.items').map((reference) => (
+            <li key={reference.url}>
+              <a
+                href={reference.url}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="flex h-full flex-col rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/40"
+              >
+                <span className="latin text-sm font-medium">{reference.title}</span>
+                <span className="latin mt-1 text-xs text-muted-foreground">
+                  {reference.publisher}
+                </span>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs text-primary">
+                  <ExternalLink aria-hidden className="size-3" />
+                  {tc('actions.view')}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-5 text-xs text-muted-foreground">{t('references.disclaimer')}</p>
+      </Section>
+
+      <Section>
+        <div className="space-y-8">
+          <Callout variant="info" title={t('howToAdd.title')} className="max-w-3xl">
+            <p>{t('howToAdd.body')}</p>
+          </Callout>
+          <MedicalDisclaimer className="max-w-3xl" />
+          <RelatedPages
+            links={[
+              { to: '/activities', label: tc('nav.activities') },
+              { to: '/management', label: tc('nav.management') },
+              { to: '/tracker', label: tc('nav.tracker') },
+            ]}
+          />
+        </div>
+      </Section>
+    </>
+  );
+}

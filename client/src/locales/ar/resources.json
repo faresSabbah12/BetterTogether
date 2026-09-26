@@ -1,0 +1,145 @@
+{
+  "meta": {
+    "title": "مواد جاهزة ومصادر",
+    "description": "الكتيّب التثقيفي والفيديوهات ودليل الحوار وأوراق العمل والمصادر المعتمدة."
+  },
+  "hero": {
+    "eyebrow": "مكتبة الموقع",
+    "title": "مواد جاهزة ومصادر",
+    "lead": "كل ما يمكنك تنزيله أو طباعته أو مشاهدته في مكان واحد. المواد المعلَّمة بوسم محتوى بديل مؤقت لم تُرفَع ملفاتها بعد، ويظهر بدلًا منها نموذج يوضّح شكلها.",
+    "note": "المواد الصحية هنا تخضع للمراجعة قبل الاعتماد النهائي، ويظهر تاريخ آخر مراجعة على كل مادة."
+  },
+  "filters": {
+    "label": "تصفية حسب النوع",
+    "all": "الكل",
+    "booklet": "كتيّبات",
+    "video": "فيديو",
+    "worksheet": "أوراق عمل",
+    "guide": "أدلّة",
+    "reference": "مراجع"
+  },
+  "typeLabels": {
+    "booklet": "كتيّب PDF",
+    "video": "فيديو",
+    "worksheet": "ورقة عمل",
+    "guide": "دليل مطبوع",
+    "reference": "مرجع خارجي"
+  },
+  "emptyResult": "لا توجد مواد في هذا التصنيف حاليًا.",
+  "items": [
+    {
+      "id": "booklet-main",
+      "type": "booklet",
+      "title": "الكتيّب التثقيفي: معًا أفضل",
+      "description": "الكتيّب الكامل للبرنامج: شرح المراحل، والأعراض، وخيارات التعامل، وقسم خاص بالزوجين.",
+      "format": "PDF — نحو ٤٠ صفحة",
+      "file": "/media/booklet-better-together.pdf",
+      "placeholder": true,
+      "reviewed": ""
+    },
+    {
+      "id": "video-welcome",
+      "type": "video",
+      "title": "الفيديو الترحيبي",
+      "description": "تعريف قصير بالموقع ومحتوياته من الممرضة الرقمية، مع ترجمة مصاحبة ونص مكتوب.",
+      "format": "فيديو — نحو ٣ دقائق",
+      "file": "/media/welcome.mp4",
+      "placeholder": true,
+      "reviewed": ""
+    },
+    {
+      "id": "video-symptoms",
+      "type": "video",
+      "title": "فيديو: الهبّات الساخنة والتعامل اليومي",
+      "description": "شرح مبسّط لما يحدث في الجسم أثناء الهبّة، وأفكار عملية للتعامل معها.",
+      "format": "فيديو — نحو ٥ دقائق",
+      "file": "/media/hot-flashes.mp4",
+      "placeholder": true,
+      "reviewed": ""
+    },
+    {
+      "id": "guide-conversation",
+      "type": "guide",
+      "title": "دليل الحوار للطباعة",
+      "description": "صفحتان فيهما أسئلة مفتوحة وجمل مقترحة تساعد الزوجين على بدء حديث هادئ حول هذه المرحلة.",
+      "format": "PDF — صفحتان",
+      "file": "/media/conversation-guide.pdf",
+      "placeholder": true,
+      "reviewed": ""
+    },
+    {
+      "id": "worksheet-comfort",
+      "type": "worksheet",
+      "title": "ورقة خطة الراحة المشتركة",
+      "description": "جدول فارغ لتعبئته معًا: الحالة، وما يساعد، وما لا يساعد، والخطوة المتّفق عليها.",
+      "format": "PDF قابل للطباعة",
+      "file": "/media/comfort-plan.pdf",
+      "placeholder": true,
+      "linkTo": "/activities#comfort-plan",
+      "reviewed": ""
+    },
+    {
+      "id": "worksheet-questions",
+      "type": "worksheet",
+      "title": "أسئلتي قبل زيارة العيادة",
+      "description": "قائمة أسئلة جاهزة مع مساحة للإضافة، لأخذها معك عند مراجعة مقدّم الرعاية الصحية.",
+      "format": "PDF قابل للطباعة",
+      "file": "/media/clinic-questions.pdf",
+      "placeholder": true,
+      "linkTo": "/management#questions",
+      "reviewed": ""
+    },
+    {
+      "id": "worksheet-tracker",
+      "type": "worksheet",
+      "title": "سجلّ الأعراض الورقي",
+      "description": "نسخة مطبوعة من أداة متابعة الأعراض لمن تفضّل الورق على الشاشة.",
+      "format": "PDF قابل للطباعة",
+      "file": "/media/symptom-log.pdf",
+      "placeholder": true,
+      "linkTo": "/tracker",
+      "reviewed": ""
+    }
+  ],
+  "references": {
+    "title": "مصادر ومراجع مختارة",
+    "lead": "مصادر باللغة الإنجليزية من جهات متخصّصة، اعتمدنا عليها في إعداد محتوى الموقع. الروابط تُفتح في نافذة جديدة.",
+    "disclaimer": "هذه روابط لجهات خارجية، ولا نتحكّم في محتواها ولا في سياسات خصوصيتها.",
+    "items": [
+      {
+        "title": "NICE Guideline NG23 — Menopause: identification and management",
+        "publisher": "National Institute for Health and Care Excellence (UK)",
+        "url": "https://www.nice.org.uk/guidance/ng23"
+      },
+      {
+        "title": "Menopause — Symptoms and treatment",
+        "publisher": "NHS (UK)",
+        "url": "https://www.nhs.uk/conditions/menopause/"
+      },
+      {
+        "title": "What Is Menopause?",
+        "publisher": "National Institute on Aging (USA)",
+        "url": "https://www.nia.nih.gov/health/what-menopause"
+      },
+      {
+        "title": "Menopause — Fact sheet",
+        "publisher": "World Health Organization",
+        "url": "https://www.who.int/news-room/fact-sheets/detail/menopause"
+      },
+      {
+        "title": "Position Statements and Consumer Resources",
+        "publisher": "The Menopause Society",
+        "url": "https://menopause.org/"
+      },
+      {
+        "title": "White Paper on Menopause in the Workplace and Beyond",
+        "publisher": "International Menopause Society",
+        "url": "https://www.imsociety.org/"
+      }
+    ]
+  },
+  "howToAdd": {
+    "title": "لإضافة مادة جديدة",
+    "body": "ضعي الملف داخل مجلد client/public/media/، ثم أضيفي عنصرًا جديدًا في ملف src/locales/ar/resources.json مع اسم الملف وتاريخ المراجعة، واضبطي placeholder على false. ستظهر المادة في المكتبة تلقائيًا."
+  }
+}
