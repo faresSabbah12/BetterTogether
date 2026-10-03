@@ -32,7 +32,7 @@ export function VideoBlock({
   transcriptTitle,
   className,
 }: VideoBlockProps) {
-  const { t } = useTranslate('common');
+  const { t } = useTranslate();
   const [open, setOpen] = useState(false);
   const transcriptId = useId();
 
@@ -55,8 +55,8 @@ export function VideoBlock({
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center">
             <Film aria-hidden className="size-9 text-muted-foreground" />
-            <p className="text-sm font-medium">{t('labels.placeholder')}</p>
-            <p className="max-w-sm text-xs text-muted-foreground">{t('labels.placeholderHint')}</p>
+            <p className="text-sm font-medium">{t('LABELS_PLACEHOLDER')}</p>
+            <p className="max-w-sm text-xs text-muted-foreground">{t('LABELS_PLACEHOLDER_HINT')}</p>
           </div>
         )}
       </div>
@@ -74,7 +74,7 @@ export function VideoBlock({
           onClick={() => setOpen((value) => !value)}
         >
           <FileText aria-hidden />
-          {open ? t('actions.hideTranscript') : t('actions.showTranscript')}
+          {open ? t('ACTIONS_HIDE_TRANSCRIPT') : t('ACTIONS_SHOW_TRANSCRIPT')}
         </Button>
 
         <div id={transcriptId} hidden={!open} className="mt-4">

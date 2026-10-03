@@ -89,12 +89,13 @@ for (const [question, expectedRoutes] of searchCases) {
 // --- every preset question must actually get an answer -----------------------
 // Presets are the main path visitors use, so a preset that falls through to
 // "I don't know" is a content bug.
-const presets = (bundle.assistant as { presets: Record<string, string[]> }).presets;
-for (const [topic, questions] of Object.entries(presets)) {
-  for (const question of questions) {
-    const answered = checkSafety(question) !== undefined || search(index, question).length > 0;
-    assert.ok(answered, `preset "${question}" (${topic}) has no grounded answer`);
-  }
+const presets = Object.entries(bundle.assistant as Record<string, string>)
+  .filter(([key]) => /^PRESETS_.+_\d+$/.test(key))
+  .map(([key, question]) => [key.replace(/^PRESETS_|_\d+$/g, ''), question]);
+assert.ok(presets.length > 20, `preset questions not found: ${presets.length}`);
+for (const [topic, question] of presets) {
+  const answered = checkSafety(question) !== undefined || search(index, question).length > 0;
+  assert.ok(answered, `preset "${question}" (${topic}) has no grounded answer`);
 }
 
 // Nonsense must return nothing rather than a confident wrong answer.

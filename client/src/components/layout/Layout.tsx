@@ -22,7 +22,8 @@ function useScrollBehaviour() {
 }
 
 export function Layout() {
-  const { t } = useTranslate('common');
+  const { t } = useTranslate();
+  const { pathname } = useLocation();
   useScrollBehaviour();
 
   return (
@@ -31,12 +32,17 @@ export function Layout() {
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
       >
-        {t('skipLink')}
+        {t('SKIP_LINK')}
       </a>
 
       <SiteHeader />
 
-      <main id="main" tabIndex={-1} className="grow focus:outline-none">
+      <main
+        key={pathname}
+        id="main"
+        tabIndex={-1}
+        className="grow animate-fade-up focus:outline-none"
+      >
         <Outlet />
       </main>
 

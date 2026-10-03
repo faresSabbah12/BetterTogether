@@ -24,12 +24,12 @@ type Category = { id: string; title: string; items: Faq[] };
 
 export default function FaqPage() {
   const { t, list } = useTranslate('faq');
-  const { t: tc } = useTranslate('common');
+  const { t: tc } = useTranslate();
   const [query, setQuery] = useState('');
 
-  usePageMeta(t('meta.title'), t('meta.description'));
+  usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
-  const categories = list<Category>('categories');
+  const categories = list<Category>('CATEGORIES');
 
   const filtered = useMemo(() => {
     const needle = normalize(query);
@@ -47,10 +47,10 @@ export default function FaqPage() {
   return (
     <>
       <PageHero
-        eyebrow={t('hero.eyebrow')}
-        title={t('hero.title')}
-        lead={t('hero.lead')}
-        note={t('hero.note')}
+        eyebrow={t('HERO_EYEBROW')}
+        title={t('HERO_TITLE')}
+        lead={t('HERO_LEAD')}
+        note={t('HERO_NOTE')}
       >
         <ReviewBadge />
       </PageHero>
@@ -58,7 +58,7 @@ export default function FaqPage() {
       <Section>
         <div className="mb-8 max-w-md">
           <label htmlFor="faq-search" className="mb-2 block text-sm font-medium">
-            {t('search.label')}
+            {t('SEARCH_LABEL')}
           </label>
           <div className="relative">
             <Search
@@ -70,17 +70,17 @@ export default function FaqPage() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('search.placeholder')}
+              placeholder={t('SEARCH_PLACEHOLDER')}
               className="h-10 ps-9"
             />
           </div>
           <p aria-live="polite" className="mt-2 text-xs text-muted-foreground">
-            {query && t('search.resultsCount', { count })}
+            {query && t('SEARCH_RESULTS_COUNT', { count })}
           </p>
         </div>
 
         {filtered.length === 0 ? (
-          <p className="text-muted-foreground">{t('search.empty')}</p>
+          <p className="text-muted-foreground">{t('SEARCH_EMPTY')}</p>
         ) : (
           <div className="max-w-3xl space-y-10">
             {filtered.map((category) => (
@@ -98,7 +98,7 @@ export default function FaqPage() {
                             className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
                           >
                             <ArrowLeft aria-hidden className="size-3.5" />
-                            {tc('actions.readMore')}
+                            {tc('ACTIONS_READ_MORE')}
                           </Link>
                         )}
                       </AccordionContent>
@@ -114,23 +114,23 @@ export default function FaqPage() {
       <Section muted>
         <div className="space-y-8">
           <div className="max-w-3xl rounded-2xl border border-border bg-card p-6">
-            <h2 className="text-lg font-semibold">{t('cta.title')}</h2>
-            <p className="mt-2 text-sm leading-[1.9] text-foreground/80">{t('cta.body')}</p>
+            <h2 className="text-lg font-semibold">{t('CTA_TITLE')}</h2>
+            <p className="mt-2 text-sm leading-[1.9] text-foreground/80">{t('CTA_BODY')}</p>
             <Link
               to="/about#contact"
               className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
               <ArrowLeft aria-hidden className="size-4" />
-              {t('cta.contact')}
+              {t('CTA_CONTACT')}
             </Link>
           </div>
           <MedicalDisclaimer className="max-w-3xl" />
           <RelatedPages
             links={[
-              { to: '/journey', label: tc('nav.journey') },
-              { to: '/symptoms', label: tc('nav.symptoms') },
-              { to: '/management', label: tc('nav.management') },
-              { to: '/myths', label: tc('nav.myths') },
+              { to: '/journey', label: tc('NAV_JOURNEY') },
+              { to: '/symptoms', label: tc('NAV_SYMPTOMS') },
+              { to: '/management', label: tc('NAV_MANAGEMENT') },
+              { to: '/myths', label: tc('NAV_MYTHS') },
             ]}
           />
         </div>

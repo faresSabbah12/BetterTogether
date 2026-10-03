@@ -46,53 +46,79 @@ export function normalize(input: string) {
     .toLowerCase();
 }
 
-type Node = Record<string, unknown>;
+const isIndex = (token: string) => /^\d+$/.test(token);
 
-function isRecord(value: unknown): value is Node {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
+const TITLE_FIELDS = ['TITLE', 'Q', 'MYTH', 'LABEL', 'NAME'];
+
+/**
+ * Which searchable node a flat key belongs to, and which field of it the key is.
+ * A node is a list item (`STAGES_1`, `GROUPS_2_ITEMS_3`) or a top-level group (`HERO`);
+ * inside either, the longest prefix that owns a title key wins (`TRACKER_CTA` over `TRACKER`).
+ * A key ending in a number is a string-list entry, so its list item is the one before it.
+ */
+function splitKey(key: string, keys: Set<string>): [node: string, field: string] {
+  const tokens = key.split('_');
+  const numbers = tokens.flatMap((token, i) => (isIndex(token) ? [i] : []));
+  if (isIndex(tokens[tokens.length - 1])) numbers.pop();
+  const base = (numbers.length ? numbers[numbers.length - 1] : 0) + 1;
+
+  for (let length = tokens.length - 1; length > base; length--) {
+    const node = tokens.slice(0, length).join('_');
+    if (TITLE_FIELDS.some((field) => keys.has(`${node}_${field}`))) {
+      return [node, tokens.slice(length).join('_')];
+    }
+  }
+  return [tokens.slice(0, base).join('_'), tokens.slice(base).join('_')];
 }
 
-function collect(node: unknown, page: PageRef, out: IndexEntry[], path: string) {
-  if (Array.isArray(node)) {
-    node.forEach((child, i) => collect(child, page, out, `${path}.${i}`));
-    return;
-  }
-  if (!isRecord(node)) return;
+// Fields that are plumbing, not searchable text.
+const SKIP_FIELDS = new Set(['ID', 'TO', 'FILE', 'URL', 'LINK', 'LINK_TO', 'TRIGGER']);
 
-  const title = (node.title ?? node.q ?? node.myth ?? node.label ?? node.name) as
-    string | undefined;
+function collect(
+  flat: Record<string, unknown>,
+  page: PageRef,
+  out: IndexEntry[],
+  namespace: string,
+) {
+  const keys = new Set(Object.keys(flat));
+  const nodes = new Map<string, { fields: Record<string, string>; listParts: string[] }>();
 
-  // Every string on this node — and every string inside its arrays — is part of
-  // its searchable text. No key list to keep in sync as content grows.
-  const skip = new Set(['id', 'to', 'file', 'url', 'link', 'linkTo', 'trigger']);
-
-  const bodyParts = Object.entries(node)
-    .filter(([key, value]) => typeof value === 'string' && !skip.has(key))
-    .map(([, value]) => value as string);
-
-  const listParts = Object.values(node)
-    .flatMap((value) => (Array.isArray(value) ? value : []))
-    .filter((value): value is string => typeof value === 'string');
-
-  if (typeof title === 'string' && (bodyParts.length || listParts.length)) {
-    const anchor = typeof node.id === 'string' ? `#${node.id}` : '';
-    out.push({
-      id: `${page.to}${anchor}:${path}`,
-      title,
-      text: [...bodyParts, ...listParts].join(' ').slice(0, 900),
-      to: `${page.to}${anchor}`,
-      page: page.page,
-    });
+  // Every string on a node — and every string-list entry under it — is part of its
+  // searchable text. No key list to keep in sync as content grows.
+  for (const [key, value] of Object.entries(flat)) {
+    if (typeof value !== 'string') continue;
+    const [node, field] = splitKey(key, keys);
+    const entry = nodes.get(node) ?? { fields: {}, listParts: [] };
+    if (field.split('_').some(isIndex)) entry.listParts.push(value);
+    else entry.fields[field] = value;
+    nodes.set(node, entry);
   }
 
-  Object.entries(node).forEach(([key, value]) => collect(value, page, out, `${path}.${key}`));
+  nodes.forEach(({ fields, listParts }, node) => {
+    const title = fields[TITLE_FIELDS.find((field) => field in fields) ?? ''];
+    const bodyParts = Object.entries(fields)
+      .filter(([field]) => !SKIP_FIELDS.has(field))
+      .map(([, value]) => value);
+
+    if (title && (bodyParts.length || listParts.length)) {
+      const anchor = fields.ID ? `#${fields.ID}` : '';
+      out.push({
+        id: `${page.to}${anchor}:${namespace}.${node}`,
+        title,
+        text: [...bodyParts, ...listParts].join(' ').slice(0, 900),
+        to: `${page.to}${anchor}`,
+        page: page.page,
+      });
+    }
+  });
 }
 
 /** Flat, searchable index of every titled section in the approved Arabic content. */
 export function buildIndex(bundle: Record<string, unknown>): IndexEntry[] {
   const out: IndexEntry[] = [];
   Object.entries(PAGES).forEach(([namespace, page]) => {
-    if (bundle[namespace]) collect(bundle[namespace], page, out, namespace);
+    const flat = bundle[namespace];
+    if (flat) collect(flat as Record<string, unknown>, page, out, namespace);
   });
   return out;
 }

@@ -12,7 +12,7 @@ import {
   Section,
 } from '@/components/common/Page';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import { useTranslate } from '@/i18n';
+import { toKey, useTranslate } from '@/i18n';
 
 type ResourceType = 'booklet' | 'video' | 'worksheet' | 'guide' | 'reference';
 
@@ -42,12 +42,12 @@ const FILTERS: ('all' | ResourceType)[] = ['all', 'booklet', 'video', 'guide', '
 
 export default function Resources() {
   const { t, list } = useTranslate('resources');
-  const { t: tc } = useTranslate('common');
+  const { t: tc } = useTranslate();
   const [filter, setFilter] = useState<'all' | ResourceType>('all');
 
-  usePageMeta(t('meta.title'), t('meta.description'));
+  usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
-  const items = list<Item>('items');
+  const items = list<Item>('ITEMS');
   const visible = useMemo(
     () => (filter === 'all' ? items : items.filter((item) => item.type === filter)),
     [items, filter],
@@ -56,16 +56,16 @@ export default function Resources() {
   return (
     <>
       <PageHero
-        eyebrow={t('hero.eyebrow')}
-        title={t('hero.title')}
-        lead={t('hero.lead')}
-        note={t('hero.note')}
+        eyebrow={t('HERO_EYEBROW')}
+        title={t('HERO_TITLE')}
+        lead={t('HERO_LEAD')}
+        note={t('HERO_NOTE')}
       >
         <ReviewBadge />
       </PageHero>
 
       <Section>
-        <div role="group" aria-label={t('filters.label')} className="mb-8 flex flex-wrap gap-2">
+        <div role="group" aria-label={t('FILTERS_LABEL')} className="mb-8 flex flex-wrap gap-2">
           {FILTERS.map((value) => (
             <button
               key={value}
@@ -78,13 +78,13 @@ export default function Resources() {
                   : 'border-border bg-card hover:border-primary/40 hover:bg-brand-soft/40'
               }`}
             >
-              {t(`filters.${value}`)}
+              {t(toKey('FILTERS', value))}
             </button>
           ))}
         </div>
 
         {visible.length === 0 ? (
-          <p className="text-muted-foreground">{t('emptyResult')}</p>
+          <p className="text-muted-foreground">{t('EMPTY_RESULT')}</p>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((item) => {
@@ -98,7 +98,7 @@ export default function Resources() {
                       </span>
                       {item.placeholder && (
                         <span className="rounded-md bg-secondary px-2 py-0.5 text-[0.68rem] font-medium text-secondary-foreground">
-                          {tc('labels.placeholder')}
+                          {tc('LABELS_PLACEHOLDER')}
                         </span>
                       )}
                     </div>
@@ -109,27 +109,27 @@ export default function Resources() {
                     </p>
 
                     <p className="mt-3 text-xs text-muted-foreground">
-                      {t(`typeLabels.${item.type}`)} · {item.format}
+                      {t(toKey('TYPE_LABELS', item.type))} · {item.format}
                     </p>
                     <ReviewBadge date={item.reviewed} className="mt-1.5" />
 
                     <div className="mt-4 flex flex-wrap gap-2">
                       {item.placeholder ? (
                         <span className="inline-flex h-9 items-center rounded-lg border border-dashed border-border px-3 text-xs text-muted-foreground">
-                          {tc('labels.placeholderHint')}
+                          {tc('LABELS_PLACEHOLDER_HINT')}
                         </span>
                       ) : (
                         <Button asChild size="lg" variant="outline">
                           <a href={item.file} download>
                             <Download aria-hidden />
-                            {tc('actions.download')}
+                            {tc('ACTIONS_DOWNLOAD')}
                           </a>
                         </Button>
                       )}
                       {item.linkTo && (
                         <Button asChild size="lg" variant="ghost">
                           <Link to={item.linkTo}>
-                            {tc('actions.view')}
+                            {tc('ACTIONS_VIEW')}
                             <ArrowLeft aria-hidden />
                           </Link>
                         </Button>
@@ -143,9 +143,9 @@ export default function Resources() {
         )}
       </Section>
 
-      <Section muted title={t('references.title')} lead={t('references.lead')}>
+      <Section muted title={t('REFERENCES_TITLE')} lead={t('REFERENCES_LEAD')}>
         <ul className="grid max-w-4xl gap-3 sm:grid-cols-2">
-          {list<Reference>('references.items').map((reference) => (
+          {list<Reference>('REFERENCES_ITEMS').map((reference) => (
             <li key={reference.url}>
               <a
                 href={reference.url}
@@ -159,26 +159,26 @@ export default function Resources() {
                 </span>
                 <span className="mt-3 inline-flex items-center gap-1 text-xs text-primary">
                   <ExternalLink aria-hidden className="size-3" />
-                  {tc('actions.view')}
+                  {tc('ACTIONS_VIEW')}
                 </span>
               </a>
             </li>
           ))}
         </ul>
-        <p className="mt-5 text-xs text-muted-foreground">{t('references.disclaimer')}</p>
+        <p className="mt-5 text-xs text-muted-foreground">{t('REFERENCES_DISCLAIMER')}</p>
       </Section>
 
       <Section>
         <div className="space-y-8">
-          <Callout variant="info" title={t('howToAdd.title')} className="max-w-3xl">
-            <p>{t('howToAdd.body')}</p>
+          <Callout variant="info" title={t('HOW_TO_ADD_TITLE')} className="max-w-3xl">
+            <p>{t('HOW_TO_ADD_BODY')}</p>
           </Callout>
           <MedicalDisclaimer className="max-w-3xl" />
           <RelatedPages
             links={[
-              { to: '/activities', label: tc('nav.activities') },
-              { to: '/management', label: tc('nav.management') },
-              { to: '/tracker', label: tc('nav.tracker') },
+              { to: '/activities', label: tc('NAV_ACTIVITIES') },
+              { to: '/management', label: tc('NAV_MANAGEMENT') },
+              { to: '/tracker', label: tc('NAV_TRACKER') },
             ]}
           />
         </div>

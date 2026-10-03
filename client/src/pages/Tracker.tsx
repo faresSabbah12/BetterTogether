@@ -23,13 +23,13 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export default function Tracker() {
   const { t, list } = useTranslate('tracker');
-  const { t: tc } = useTranslate('common');
+  const { t: tc } = useTranslate();
   const { entries, summary, add, remove, clear, windowDays } = useSymptomLog();
 
-  usePageMeta(t('meta.title'), t('meta.description'));
+  usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
-  const symptoms = list<Option>('symptoms');
-  const sleepLevels = list<Option>('sleepLevels');
+  const symptoms = list<Option>('SYMPTOMS');
+  const sleepLevels = list<Option>('SLEEP_LEVELS');
 
   const [date, setDate] = useState(today);
   const [symptom, setSymptom] = useState('');
@@ -44,11 +44,11 @@ export default function Tracker() {
   function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!symptom || !date) {
-      setMessage(t('form.validation'));
+      setMessage(t('FORM_VALIDATION'));
       return;
     }
     add({ date, symptom, intensity, sleepImpact, notes: notes.trim() });
-    setMessage(t('form.saved'));
+    setMessage(t('FORM_SAVED'));
     setSymptom('');
     setNotes('');
     setIntensity(5);
@@ -56,9 +56,9 @@ export default function Tracker() {
   }
 
   function onDeleteAll() {
-    if (window.confirm(t('privacy.deleteConfirm'))) {
+    if (window.confirm(t('PRIVACY_DELETE_CONFIRM'))) {
       clear();
-      setMessage(t('privacy.deleteDone'));
+      setMessage(t('PRIVACY_DELETE_DONE'));
     }
   }
 
@@ -75,22 +75,22 @@ export default function Tracker() {
   return (
     <>
       <PageHero
-        eyebrow={t('hero.eyebrow')}
-        title={t('hero.title')}
-        lead={t('hero.lead')}
-        note={t('hero.note')}
+        eyebrow={t('HERO_EYEBROW')}
+        title={t('HERO_TITLE')}
+        lead={t('HERO_LEAD')}
+        note={t('HERO_NOTE')}
       />
 
       <Section>
-        <Callout variant="good" title={t('privacy.title')} className="max-w-3xl">
-          <p>{t('privacy.body')}</p>
+        <Callout variant="good" title={t('PRIVACY_TITLE')} className="max-w-3xl">
+          <p>{t('PRIVACY_BODY')}</p>
           <button
             type="button"
             onClick={onDeleteAll}
             className="no-print mt-3 inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10"
           >
             <Trash2 aria-hidden className="size-3.5" />
-            {t('privacy.deleteAll')}
+            {t('PRIVACY_DELETE_ALL')}
           </button>
         </Callout>
       </Section>
@@ -98,11 +98,11 @@ export default function Tracker() {
       <Section muted className="no-print">
         <div className="grid gap-8 lg:grid-cols-[0.95fr_1.05fr]">
           <form onSubmit={onSubmit} className="rounded-3xl border border-border bg-card p-6">
-            <h2 className="text-lg font-semibold">{t('form.title')}</h2>
+            <h2 className="text-lg font-semibold">{t('FORM_TITLE')}</h2>
 
             <div className="mt-5 space-y-4">
               <div>
-                <Label htmlFor="entry-date">{t('form.date')}</Label>
+                <Label htmlFor="entry-date">{t('FORM_DATE')}</Label>
                 <Input
                   id="entry-date"
                   type="date"
@@ -115,10 +115,10 @@ export default function Tracker() {
               </div>
 
               <div>
-                <Label htmlFor="entry-symptom">{t('form.symptom')}</Label>
+                <Label htmlFor="entry-symptom">{t('FORM_SYMPTOM')}</Label>
                 <Select value={symptom} onValueChange={setSymptom}>
                   <SelectTrigger id="entry-symptom" className="mt-1.5 w-full">
-                    <SelectValue placeholder={t('form.symptomPlaceholder')} />
+                    <SelectValue placeholder={t('FORM_SYMPTOM_PLACEHOLDER')} />
                   </SelectTrigger>
                   <SelectContent>
                     {symptoms.map((option) => (
@@ -132,7 +132,7 @@ export default function Tracker() {
 
               <div>
                 <Label htmlFor="entry-intensity">
-                  {t('form.intensity')}: <span className="text-primary">{intensity}</span>
+                  {t('FORM_INTENSITY')}: <span className="text-primary">{intensity}</span>
                 </Label>
                 <input
                   id="entry-intensity"
@@ -146,12 +146,12 @@ export default function Tracker() {
                   aria-describedby="intensity-hint"
                 />
                 <p id="intensity-hint" className="mt-1 text-xs text-muted-foreground">
-                  {t('form.intensityHint')}
+                  {t('FORM_INTENSITY_HINT')}
                 </p>
               </div>
 
               <fieldset>
-                <legend className="mb-2 text-sm font-medium">{t('form.sleepImpact')}</legend>
+                <legend className="mb-2 text-sm font-medium">{t('FORM_SLEEP_IMPACT')}</legend>
                 <RadioGroup value={sleepImpact} onValueChange={setSleepImpact} className="gap-2">
                   {sleepLevels.map((level) => (
                     <div key={level.id} className="flex items-center gap-2.5">
@@ -165,12 +165,12 @@ export default function Tracker() {
               </fieldset>
 
               <div>
-                <Label htmlFor="entry-notes">{t('form.notes')}</Label>
+                <Label htmlFor="entry-notes">{t('FORM_NOTES')}</Label>
                 <Textarea
                   id="entry-notes"
                   value={notes}
                   onChange={(event) => setNotes(event.target.value)}
-                  placeholder={t('form.notesPlaceholder')}
+                  placeholder={t('FORM_NOTES_PLACEHOLDER')}
                   rows={3}
                   maxLength={400}
                   className="mt-1.5"
@@ -178,7 +178,7 @@ export default function Tracker() {
               </div>
 
               <Button type="submit" size="lg" className="h-11 w-full">
-                {t('form.save')}
+                {t('FORM_SAVE')}
               </Button>
 
               <p aria-live="polite" className="min-h-5 text-sm text-accent-foreground">
@@ -194,46 +194,46 @@ export default function Tracker() {
       </Section>
 
       {/* Printable summary — this is what the visitor takes to the clinic. */}
-      <Section id="summary" title={t('summary.title')}>
+      <Section id="summary" title={t('SUMMARY_TITLE')}>
         <div className="print-block rounded-3xl border border-border bg-card p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">{t('export.body')}</p>
+            <p className="text-sm text-muted-foreground">{t('EXPORT_BODY')}</p>
             <div className="no-print flex gap-2">
-              <PrintButton label={t('export.print')} />
+              <PrintButton label={t('EXPORT_PRINT')} />
               <Button variant="outline" size="lg" onClick={onExport} disabled={!entries.length}>
                 <Download aria-hidden />
-                {t('export.csv')}
+                {t('EXPORT_CSV')}
               </Button>
             </div>
           </div>
 
-          <h3 className="hidden text-lg font-semibold print:block">{t('export.printTitle')}</h3>
+          <h3 className="hidden text-lg font-semibold print:block">{t('EXPORT_PRINT_TITLE')}</h3>
 
           {entries.length === 0 ? (
-            <p className="text-muted-foreground">{t('list.empty')}</p>
+            <p className="text-muted-foreground">{t('LIST_EMPTY')}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[40rem] text-start text-sm">
-                <caption className="sr-only">{t('list.title')}</caption>
+                <caption className="sr-only">{t('LIST_TITLE')}</caption>
                 <thead>
                   <tr className="border-b border-border">
                     <th scope="col" className="p-3 text-start font-semibold">
-                      {t('list.date')}
+                      {t('LIST_DATE')}
                     </th>
                     <th scope="col" className="p-3 text-start font-semibold">
-                      {t('list.symptom')}
+                      {t('LIST_SYMPTOM')}
                     </th>
                     <th scope="col" className="p-3 text-start font-semibold">
-                      {t('list.intensity')}
+                      {t('LIST_INTENSITY')}
                     </th>
                     <th scope="col" className="p-3 text-start font-semibold">
-                      {t('list.sleep')}
+                      {t('LIST_SLEEP')}
                     </th>
                     <th scope="col" className="p-3 text-start font-semibold">
-                      {t('list.notes')}
+                      {t('LIST_NOTES')}
                     </th>
                     <th scope="col" className="no-print p-3 text-start font-semibold">
-                      <span className="sr-only">{t('list.delete')}</span>
+                      <span className="sr-only">{t('LIST_DELETE')}</span>
                     </th>
                   </tr>
                 </thead>
@@ -249,7 +249,7 @@ export default function Tracker() {
                         <button
                           type="button"
                           onClick={() => remove(entry.id)}
-                          aria-label={t('list.deleteRow')}
+                          aria-label={t('LIST_DELETE_ROW')}
                           className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 aria-hidden className="size-4" />
@@ -263,25 +263,25 @@ export default function Tracker() {
           )}
 
           <p className="mt-5 border-t border-border pt-4 text-xs leading-[1.85] text-muted-foreground">
-            {t('export.printNote')}
+            {t('EXPORT_PRINT_NOTE')}
           </p>
         </div>
       </Section>
 
       <Section muted>
         <div className="space-y-8">
-          <Callout variant="warn" title={t('disclaimer.title')} className="max-w-3xl">
+          <Callout variant="warn" title={t('DISCLAIMER_TITLE')} className="max-w-3xl">
             <ul className="space-y-2 ps-5" style={{ listStyle: 'disc' }}>
-              {list<string>('disclaimer.items').map((item) => (
+              {list<string>('DISCLAIMER_ITEMS').map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </Callout>
           <RelatedPages
             links={[
-              { to: '/symptoms', label: tc('nav.symptoms') },
-              { to: '/management', label: tc('nav.management') },
-              { to: '/resources', label: tc('nav.resources') },
+              { to: '/symptoms', label: tc('NAV_SYMPTOMS') },
+              { to: '/management', label: tc('NAV_MANAGEMENT') },
+              { to: '/resources', label: tc('NAV_RESOURCES') },
             ]}
           />
         </div>
@@ -307,8 +307,8 @@ function TrackerSummary({
   if (!summary.count) {
     return (
       <>
-        <h2 className="text-lg font-semibold">{t('summary.title')}</h2>
-        <p className="mt-4 text-sm text-muted-foreground">{t('summary.empty')}</p>
+        <h2 className="text-lg font-semibold">{t('SUMMARY_TITLE')}</h2>
+        <p className="mt-4 text-sm text-muted-foreground">{t('SUMMARY_EMPTY')}</p>
       </>
     );
   }
@@ -319,19 +319,19 @@ function TrackerSummary({
     <>
       <h2 className="flex items-center gap-2 text-lg font-semibold">
         <ShieldCheck aria-hidden className="size-4 text-primary" />
-        {t('summary.title')}
+        {t('SUMMARY_TITLE')}
       </h2>
       <p className="mt-1 text-xs text-muted-foreground latin">{windowDays} days</p>
 
       <dl className="mt-5 grid grid-cols-2 gap-3">
-        <Stat label={t('summary.entries')} value={String(summary.count)} />
-        <Stat label={t('summary.avgIntensity')} value={`${summary.avgIntensity}/10`} />
-        <Stat label={t('summary.topSymptom')} value={labelOf(summary.topSymptom)} />
-        <Stat label={t('summary.sleepAffected')} value={String(summary.sleepAffected)} />
+        <Stat label={t('SUMMARY_ENTRIES')} value={String(summary.count)} />
+        <Stat label={t('SUMMARY_AVG_INTENSITY')} value={`${summary.avgIntensity}/10`} />
+        <Stat label={t('SUMMARY_TOP_SYMPTOM')} value={labelOf(summary.topSymptom)} />
+        <Stat label={t('SUMMARY_SLEEP_AFFECTED')} value={String(summary.sleepAffected)} />
       </dl>
 
-      <h3 className="mt-6 text-sm font-semibold">{t('summary.chartTitle')}</h3>
-      <p className="mt-1 text-xs text-muted-foreground">{t('summary.chartHint')}</p>
+      <h3 className="mt-6 text-sm font-semibold">{t('SUMMARY_CHART_TITLE')}</h3>
+      <p className="mt-1 text-xs text-muted-foreground">{t('SUMMARY_CHART_HINT')}</p>
       <ul className="mt-3 flex h-36 items-end gap-1" aria-hidden>
         {summary.byDay.map(([day, value]) => (
           <li
@@ -347,14 +347,14 @@ function TrackerSummary({
         {summary.byDay.map(([day, value]) => `${day}: ${value}/10`).join('، ')}
       </p>
 
-      <h3 className="mt-6 text-sm font-semibold">{t('summary.distributionTitle')}</h3>
+      <h3 className="mt-6 text-sm font-semibold">{t('SUMMARY_DISTRIBUTION_TITLE')}</h3>
       <ul className="mt-3 space-y-2">
         {summary.bySymptom.slice(0, 5).map(([id, count]) => (
           <li key={id} className="flex items-center gap-3 text-sm">
             <span className="w-32 shrink-0 truncate">{labelOf(id)}</span>
             <span className="h-2 grow rounded-full bg-muted">
               <span
-                className="block h-full rounded-full bg-mauve"
+                className="block h-full rounded-full bg-primary"
                 style={{ width: `${(count / summary.count) * 100}%` }}
               />
             </span>

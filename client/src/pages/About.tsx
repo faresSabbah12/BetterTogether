@@ -14,36 +14,34 @@ type PrivacyItem = { label: string; text: string };
 
 export default function About() {
   const { t, list } = useTranslate('about');
-  const { t: tc } = useTranslate('common');
+  const { t: tc } = useTranslate();
 
-  usePageMeta(t('meta.title'), t('meta.description'));
+  usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
   return (
     <>
-      <PageHero eyebrow={t('hero.eyebrow')} title={t('hero.title')} lead={t('hero.lead')} />
+      <PageHero eyebrow={t('HERO_EYEBROW')} title={t('HERO_TITLE')} lead={t('HERO_LEAD')} />
 
-      <Section title={t('scope.title')}>
+      <Section title={t('SCOPE_TITLE')}>
         <div className="grid gap-5 lg:grid-cols-2">
-          <div className="rounded-3xl border border-border bg-sage-soft/40 p-6">
-            <h3 className="text-base font-semibold text-accent-foreground">{t('scope.isTitle')}</h3>
+          <div className="rounded-3xl border border-border bg-success-soft/40 p-6">
+            <h3 className="text-base font-semibold text-success">{t('SCOPE_IS_TITLE')}</h3>
             <ul
               className="mt-4 space-y-2.5 ps-5 text-sm leading-[1.9]"
               style={{ listStyle: 'disc' }}
             >
-              {list<string>('scope.is').map((item) => (
+              {list<string>('SCOPE_IS').map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </div>
-          <div className="rounded-3xl border border-border bg-secondary/40 p-6">
-            <h3 className="text-base font-semibold text-secondary-foreground">
-              {t('scope.isNotTitle')}
-            </h3>
+          <div className="rounded-3xl border border-border bg-warning-soft/40 p-6">
+            <h3 className="text-base font-semibold text-warning">{t('SCOPE_IS_NOT_TITLE')}</h3>
             <ul
               className="mt-4 space-y-2.5 ps-5 text-sm leading-[1.9]"
               style={{ listStyle: 'disc' }}
             >
-              {list<string>('scope.isNot').map((item) => (
+              {list<string>('SCOPE_IS_NOT').map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
@@ -51,26 +49,26 @@ export default function About() {
         </div>
       </Section>
 
-      <Section id="team" muted title={t('team.title')}>
+      <Section id="team" muted title={t('TEAM_TITLE')}>
         <dl className="grid max-w-4xl gap-4 sm:grid-cols-2">
           <Field
-            label={t('team.researcherLabel')}
+            label={t('TEAM_RESEARCHER_LABEL')}
             value={`${PROJECT_INFO.researcher} — ${PROJECT_INFO.role}`}
           />
-          <Field label={t('team.institutionLabel')} value={PROJECT_INFO.institution} />
+          <Field label={t('TEAM_INSTITUTION_LABEL')} value={PROJECT_INFO.institution} />
           <Field
-            label={t('team.supervisorLabel')}
+            label={t('TEAM_SUPERVISOR_LABEL')}
             value={PROJECT_INFO.supervisor}
-            fallback={t('team.pending')}
+            fallback={t('TEAM_PENDING')}
           />
           <Field
-            label={t('team.reviewLabel')}
+            label={t('TEAM_REVIEW_LABEL')}
             value={PROJECT_INFO.lastReviewed}
-            fallback={tc('labels.notReviewedYet')}
+            fallback={tc('LABELS_NOT_REVIEWED_YET')}
           />
         </dl>
         <p className="mt-5 max-w-3xl text-sm leading-[1.9] text-muted-foreground">
-          {t('team.note')}
+          {t('TEAM_NOTE')}
         </p>
         {PROJECT_INFO.approvalStatement && (
           <p className="mt-3 max-w-3xl rounded-xl border border-border bg-card p-4 text-sm">
@@ -79,42 +77,42 @@ export default function About() {
         )}
       </Section>
 
-      <Section id="editorial" title={t('editorial.title')}>
+      <Section id="editorial" title={t('EDITORIAL_TITLE')}>
         <ul
           className="max-w-3xl space-y-3 ps-5 leading-[1.9] text-foreground/85"
           style={{ listStyle: 'disc' }}
         >
-          {list<string>('editorial.items').map((item) => (
+          {list<string>('EDITORIAL_ITEMS').map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
         <ReviewBadge className="mt-5" />
       </Section>
 
-      <Section id="contact" muted title={t('contact.title')} lead={t('contact.lead')}>
+      <Section id="contact" muted title={t('CONTACT_TITLE')} lead={t('CONTACT_LEAD')}>
         <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr]">
           <div className="space-y-3">
             <ContactRow
               icon={Mail}
-              label={t('contact.emailLabel')}
+              label={t('CONTACT_EMAIL_LABEL')}
               value={PROJECT_INFO.email}
-              fallback={t('contact.pending')}
+              fallback={t('CONTACT_PENDING')}
               href={PROJECT_INFO.email ? `mailto:${PROJECT_INFO.email}` : undefined}
             />
             <ContactRow
               icon={Phone}
-              label={t('contact.phoneLabel')}
+              label={t('CONTACT_PHONE_LABEL')}
               value={PROJECT_INFO.phone}
-              fallback={t('contact.pending')}
+              fallback={t('CONTACT_PENDING')}
             />
             <ContactRow
               icon={MapPin}
-              label={t('contact.addressLabel')}
+              label={t('CONTACT_ADDRESS_LABEL')}
               value={PROJECT_INFO.address}
-              fallback={t('contact.pending')}
+              fallback={t('CONTACT_PENDING')}
             />
             <p className="pt-2 text-xs leading-[1.85] text-muted-foreground">
-              {t('contact.responseNote')}
+              {t('CONTACT_RESPONSE_NOTE')}
             </p>
           </div>
 
@@ -122,9 +120,9 @@ export default function About() {
         </div>
       </Section>
 
-      <Section id="privacy" title={t('privacy.title')} lead={t('privacy.lead')}>
+      <Section id="privacy" title={t('PRIVACY_TITLE')} lead={t('PRIVACY_LEAD')}>
         <dl className="grid max-w-4xl gap-4 sm:grid-cols-2">
-          {list<PrivacyItem>('privacy.items').map((item) => (
+          {list<PrivacyItem>('PRIVACY_ITEMS').map((item) => (
             <div key={item.label} className="rounded-2xl border border-border bg-card p-5">
               <dt className="flex items-center gap-2 text-sm font-semibold text-primary">
                 <ShieldCheck aria-hidden className="size-4" />
@@ -139,33 +137,33 @@ export default function About() {
       <Section
         id="accessibility"
         muted
-        title={t('accessibility.title')}
-        lead={t('accessibility.lead')}
+        title={t('ACCESSIBILITY_TITLE')}
+        lead={t('ACCESSIBILITY_LEAD')}
       >
         <ul
           className="max-w-3xl space-y-3 ps-5 leading-[1.9] text-foreground/85"
           style={{ listStyle: 'disc' }}
         >
-          {list<string>('accessibility.items').map((item) => (
+          {list<string>('ACCESSIBILITY_ITEMS').map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
         <p className="mt-5 flex max-w-3xl items-start gap-2 text-sm text-muted-foreground">
           <Accessibility aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-          {t('accessibility.feedback')}
+          {t('ACCESSIBILITY_FEEDBACK')}
         </p>
       </Section>
 
       <Section id="disclaimer">
         <div className="space-y-8">
-          <Callout variant="info" title={t('disclaimerSection.title')} className="max-w-3xl">
-            <p>{t('disclaimerSection.body')}</p>
+          <Callout variant="info" title={t('DISCLAIMER_SECTION_TITLE')} className="max-w-3xl">
+            <p>{t('DISCLAIMER_SECTION_BODY')}</p>
           </Callout>
           <RelatedPages
             links={[
-              { to: '/journey', label: tc('nav.journey') },
-              { to: '/resources', label: tc('nav.resources') },
-              { to: '/faq', label: tc('nav.faq') },
+              { to: '/journey', label: tc('NAV_JOURNEY') },
+              { to: '/resources', label: tc('NAV_RESOURCES') },
+              { to: '/faq', label: tc('NAV_FAQ') },
             ]}
           />
         </div>
@@ -234,7 +232,7 @@ function ContactForm() {
     const form = new FormData(event.currentTarget);
     const email = String(form.get('email') ?? '').trim();
     const message = String(form.get('message') ?? '').trim();
-    if (!email || !message) return setError(t('contact.validation'));
+    if (!email || !message) return setError(t('CONTACT_VALIDATION'));
 
     setError('');
     setStatus('sending');
@@ -256,12 +254,12 @@ function ContactForm() {
 
   return (
     <form onSubmit={onSubmit} className="rounded-3xl border border-border bg-card p-6">
-      <h3 className="text-base font-semibold">{t('contact.formTitle')}</h3>
+      <h3 className="text-base font-semibold">{t('CONTACT_FORM_TITLE')}</h3>
 
       {!isApiConfigured && (
         <p className="mt-4 flex items-center gap-2 rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
           <Lock aria-hidden className="size-4 shrink-0" />
-          {t('contact.formDisabled')}
+          {t('CONTACT_FORM_DISABLED')}
         </p>
       )}
 
@@ -269,11 +267,11 @@ function ContactForm() {
         disabled={!isApiConfigured || status === 'sending' || status === 'done'}
         className="mt-5 space-y-4"
       >
-        <legend className="sr-only">{t('contact.formTitle')}</legend>
+        <legend className="sr-only">{t('CONTACT_FORM_TITLE')}</legend>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="contact-name">{t('contact.fields.name')}</Label>
+            <Label htmlFor="contact-name">{t('CONTACT_FIELDS_NAME')}</Label>
             <Input
               id="contact-name"
               name="name"
@@ -283,7 +281,7 @@ function ContactForm() {
             />
           </div>
           <div>
-            <Label htmlFor="contact-email">{t('contact.fields.email')}</Label>
+            <Label htmlFor="contact-email">{t('CONTACT_FIELDS_EMAIL')}</Label>
             <Input
               id="contact-email"
               name="email"
@@ -296,12 +294,12 @@ function ContactForm() {
         </div>
 
         <div>
-          <Label htmlFor="contact-subject">{t('contact.fields.subject')}</Label>
+          <Label htmlFor="contact-subject">{t('CONTACT_FIELDS_SUBJECT')}</Label>
           <Input id="contact-subject" name="subject" className="mt-1.5" maxLength={120} />
         </div>
 
         <div>
-          <Label htmlFor="contact-message">{t('contact.fields.message')}</Label>
+          <Label htmlFor="contact-message">{t('CONTACT_FIELDS_MESSAGE')}</Label>
           <Textarea
             id="contact-message"
             name="message"
@@ -312,19 +310,17 @@ function ContactForm() {
           />
         </div>
 
-        <p className="text-xs leading-[1.85] text-muted-foreground">{t('contact.privacyNote')}</p>
+        <p className="text-xs leading-[1.85] text-muted-foreground">{t('CONTACT_PRIVACY_NOTE')}</p>
 
         <Button type="submit" size="lg" className="h-11">
-          {status === 'sending' ? t('contact.sending') : t('contact.send')}
+          {status === 'sending' ? t('CONTACT_SENDING') : t('CONTACT_SEND')}
         </Button>
       </fieldset>
 
       <p aria-live="polite" className="mt-4 text-sm">
         {error && <span className="text-destructive">{error}</span>}
-        {status === 'done' && (
-          <span className="text-accent-foreground">{t('contact.success')}</span>
-        )}
-        {status === 'error' && <span className="text-destructive">{t('contact.error')}</span>}
+        {status === 'done' && <span className="text-success">{t('CONTACT_SUCCESS')}</span>}
+        {status === 'error' && <span className="text-destructive">{t('CONTACT_ERROR')}</span>}
       </p>
     </form>
   );

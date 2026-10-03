@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { LanguageToggle } from '@/components/theme/LanguageToggle';
 import { useTranslate } from '@/i18n';
 import { NAV_ITEMS, PRIMARY_NAV, SECONDARY_NAV } from '@/lib/site';
 import { cn } from '@/lib/utils';
@@ -22,7 +23,7 @@ function linkClasses({ isActive }: { isActive: boolean }) {
 }
 
 export function SiteHeader() {
-  const { t } = useTranslate('common');
+  const { t } = useTranslate();
   const [open, setOpen] = useState(false);
 
   return (
@@ -32,21 +33,20 @@ export function SiteHeader() {
           to="/"
           className="flex shrink-0 items-center gap-2.5 rounded-lg px-1 py-1 font-semibold"
         >
-          <span
-            aria-hidden
-            className="flex size-9 items-center justify-center rounded-xl bg-primary text-[0.95rem] font-bold text-primary-foreground"
-          >
-            م
-          </span>
+          <img
+            src="/logo.svg"
+            alt=""
+            className="size-9 rounded-xl shadow-sm shadow-primary/30 transition-transform duration-300 hover:rotate-6 hover:scale-105"
+          />
           <span className="flex flex-col leading-tight">
-            <span className="text-[0.95rem]">{t('brand.name')}</span>
+            <span className="text-[0.95rem]">{t('BRAND_NAME')}</span>
             <span className="latin text-[0.65rem] font-normal text-muted-foreground">
               Better Together
             </span>
           </span>
         </Link>
 
-        <nav aria-label={t('nav.mainNav')} className="mx-auto hidden lg:block">
+        <nav aria-label={t('NAV_MAIN_NAV')} className="mx-auto hidden lg:block">
           <ul className="flex items-center gap-0.5">
             {PRIMARY_NAV.map((item) => (
               <li key={item.to}>
@@ -59,7 +59,7 @@ export function SiteHeader() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="lg" className="text-sm font-medium">
-                    {t('nav.more')}
+                    {t('NAV_MORE')}
                     <ChevronDown aria-hidden />
                   </Button>
                 </DropdownMenuTrigger>
@@ -79,6 +79,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="ms-auto flex items-center gap-1 lg:ms-0">
+          <LanguageToggle />
           <ThemeToggle />
 
           <Sheet open={open} onOpenChange={setOpen}>
@@ -87,25 +88,25 @@ export function SiteHeader() {
                 variant="ghost"
                 size="icon-lg"
                 className="lg:hidden"
-                aria-label={t('nav.openMenu')}
+                aria-label={t('NAV_OPEN_MENU')}
               >
                 <Menu aria-hidden />
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-[88%] max-w-sm p-0 sm:max-w-sm">
               <div className="flex h-16 items-center justify-between border-b border-border px-5">
-                <SheetTitle className="text-base">{t('nav.sections')}</SheetTitle>
+                <SheetTitle className="text-base">{t('NAV_SECTIONS')}</SheetTitle>
                 <Button
                   variant="ghost"
                   size="icon-lg"
-                  aria-label={t('nav.closeMenu')}
+                  aria-label={t('NAV_CLOSE_MENU')}
                   onClick={() => setOpen(false)}
                 >
                   <X aria-hidden />
                 </Button>
               </div>
               <nav
-                aria-label={t('nav.mainNav')}
+                aria-label={t('NAV_MAIN_NAV')}
                 className="overflow-y-auto p-3"
                 onClick={() => setOpen(false)}
               >
@@ -121,7 +122,7 @@ export function SiteHeader() {
                         )
                       }
                     >
-                      {t('nav.home')}
+                      {t('NAV_HOME')}
                     </NavLink>
                   </li>
                   {NAV_ITEMS.map((item) => (

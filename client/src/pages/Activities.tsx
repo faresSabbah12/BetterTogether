@@ -24,26 +24,26 @@ type Activity = {
 
 export default function Activities() {
   const { t, list } = useTranslate('activities');
-  const { t: tc } = useTranslate('common');
+  const { t: tc } = useTranslate();
 
-  usePageMeta(t('meta.title'), t('meta.description'));
+  usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
-  const activities = list<Activity>('items');
+  const activities = list<Activity>('ITEMS');
 
   return (
     <>
       <PageHero
-        eyebrow={t('hero.eyebrow')}
-        title={t('hero.title')}
-        lead={t('hero.lead')}
-        note={t('hero.note')}
+        eyebrow={t('HERO_EYEBROW')}
+        title={t('HERO_TITLE')}
+        lead={t('HERO_LEAD')}
+        note={t('HERO_NOTE')}
       />
 
       <Section>
         <div className="grid gap-6 lg:grid-cols-[1fr_0.8fr]">
-          <Callout variant="good" title={t('ground.title')}>
+          <Callout variant="good" title={t('GROUND_TITLE')}>
             <ul className="space-y-2 ps-5" style={{ listStyle: 'disc' }}>
-              {list<string>('ground.items').map((item) => (
+              {list<string>('GROUND_ITEMS').map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
@@ -52,13 +52,13 @@ export default function Activities() {
           <div className="flex flex-col justify-center gap-3 rounded-2xl border border-border bg-card p-6">
             <p className="flex items-start gap-2.5 text-sm leading-[1.9] text-foreground/80">
               <Printer aria-hidden className="mt-1 size-4 shrink-0 text-primary" />
-              {t('printHint')}
+              {t('PRINT_HINT')}
             </p>
             <PrintButton className="self-start" />
           </div>
         </div>
 
-        <nav aria-label={tc('labels.onThisPage')} className="mt-10">
+        <nav aria-label={tc('LABELS_ON_THIS_PAGE')} className="mt-10">
           <ul className="flex flex-wrap gap-2">
             {activities.map((activity) => (
               <li key={activity.id}>
@@ -83,7 +83,7 @@ export default function Activities() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <p className="text-xs font-medium text-primary">
-                    {tc('labels.optional')} · {index + 1}/{activities.length}
+                    {tc('LABELS_OPTIONAL')} · {index + 1}/{activities.length}
                   </p>
                   <h2 className="mt-1 text-xl font-semibold sm:text-2xl">{activity.title}</h2>
                 </div>
@@ -94,27 +94,27 @@ export default function Activities() {
                 <div className="rounded-2xl bg-muted/60 p-4">
                   <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Target aria-hidden className="size-3.5" />
-                    {tc('labels.purpose')}
+                    {tc('LABELS_PURPOSE')}
                   </dt>
                   <dd className="mt-1.5 text-sm leading-[1.85]">{activity.purpose}</dd>
                 </div>
                 <div className="rounded-2xl bg-muted/60 p-4">
                   <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Clock aria-hidden className="size-3.5" />
-                    {tc('labels.duration')}
+                    {tc('LABELS_DURATION')}
                   </dt>
                   <dd className="mt-1.5 text-sm leading-[1.85]">{activity.duration}</dd>
                 </div>
                 <div className="rounded-2xl bg-muted/60 p-4">
                   <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Users aria-hidden className="size-3.5" />
-                    {tc('labels.forWhom')}
+                    {tc('LABELS_FOR_WHOM')}
                   </dt>
                   <dd className="mt-1.5 text-sm leading-[1.85]">{activity.forWhom}</dd>
                 </div>
               </dl>
 
-              <h3 className="mt-6 mb-3 text-sm font-semibold">{tc('labels.steps')}</h3>
+              <h3 className="mt-6 mb-3 text-sm font-semibold">{tc('LABELS_STEPS')}</h3>
               <ol
                 className="space-y-2.5 ps-5 text-sm leading-[1.9] text-foreground/85"
                 style={{ listStyle: 'decimal' }}
@@ -138,7 +138,7 @@ export default function Activities() {
               )}
 
               {activity.tips && (
-                <div className="mt-6 rounded-2xl bg-sage-soft/45 p-4">
+                <div className="mt-6 rounded-2xl bg-success-soft/45 p-4">
                   <ul
                     className="space-y-2 ps-5 text-sm leading-[1.85] text-foreground/85"
                     style={{ listStyle: 'disc' }}
@@ -157,12 +157,12 @@ export default function Activities() {
       <Section muted>
         <div className="space-y-8">
           <MedicalDisclaimer className="max-w-3xl" />
-          <SourceList items={list<string>('sources')} />
+          <SourceList items={list<string>('SOURCES')} />
           <RelatedPages
             links={[
-              { to: '/husband', label: tc('nav.husband') },
-              { to: '/resources', label: tc('nav.resources') },
-              { to: '/symptoms', label: tc('nav.symptoms') },
+              { to: '/husband', label: tc('NAV_HUSBAND') },
+              { to: '/resources', label: tc('NAV_RESOURCES') },
+              { to: '/symptoms', label: tc('NAV_SYMPTOMS') },
             ]}
           />
         </div>

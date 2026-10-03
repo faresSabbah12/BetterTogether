@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, Bot, Info, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useTranslate } from '@/i18n';
+import { toKey, useTranslate } from '@/i18n';
 import { ask, type AssistantAnswer } from '@/lib/assistant';
 import { NAV_ITEMS } from '@/lib/site';
 import { cn } from '@/lib/utils';
@@ -14,7 +14,7 @@ const FALLBACK_LINKS = ['/journey', '/symptoms', '/management', '/faq'];
 
 export function AssistantPanel({ onClose }: { onClose: () => void }) {
   const { t, list } = useTranslate('assistant');
-  const { t: tc } = useTranslate('common');
+  const { t: tc } = useTranslate();
   const location = useLocation();
   const [question, setQuestion] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -24,8 +24,8 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
 
   const current = NAV_ITEMS.find((item) => item.to === location.pathname);
   const topic = current?.topic ?? 'default';
-  const presets = list<string>(`presets.${topic}`);
-  const pageLabel = current ? tc(current.labelKey) : tc('nav.home');
+  const presets = list<string>(toKey('PRESETS', topic));
+  const pageLabel = current ? tc(current.labelKey) : tc('NAV_HOME');
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -80,15 +80,15 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
         <div className="min-w-0 grow">
           <div className="flex items-center gap-2">
             <h2 id="assistant-title" className="text-base font-semibold">
-              {t('panelTitle')}
+              {t('PANEL_TITLE')}
             </h2>
             <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[0.65rem] font-medium text-secondary-foreground">
-              {t('badge')}
+              {t('BADGE')}
             </span>
           </div>
-          <p className="text-xs text-muted-foreground">{t('panelSubtitle')}</p>
+          <p className="text-xs text-muted-foreground">{t('PANEL_SUBTITLE')}</p>
         </div>
-        <Button variant="ghost" size="icon-sm" aria-label={t('close')} onClick={onClose}>
+        <Button variant="ghost" size="icon-sm" aria-label={t('CLOSE')} onClick={onClose}>
           <X aria-hidden />
         </Button>
       </div>
@@ -97,17 +97,17 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
         <div className="rounded-xl border border-primary/20 bg-brand-soft/30 p-3 text-xs leading-[1.85] text-foreground/80">
           <p className="flex gap-2">
             <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" />
-            <span>{t('identity')}</span>
+            <span>{t('IDENTITY')}</span>
           </p>
-          <p className="mt-2 ps-5.5">{t('demoNotice')}</p>
+          <p className="mt-2 ps-5.5">{t('DEMO_NOTICE')}</p>
         </div>
 
         <p className="mt-3 text-xs text-muted-foreground">
-          {t('contextLine', { page: pageLabel })}
+          {t('CONTEXT_LINE', { page: pageLabel })}
         </p>
 
-        <div aria-live="polite" className="mt-4 space-y-4" role="log" aria-label={t('panelTitle')}>
-          {turns.length === 0 && <p className="text-sm text-foreground/75">{t('greeting')}</p>}
+        <div aria-live="polite" className="mt-4 space-y-4" role="log" aria-label={t('PANEL_TITLE')}>
+          {turns.length === 0 && <p className="text-sm text-foreground/75">{t('GREETING')}</p>}
 
           {turns.map((turn) => (
             <div key={turn.id} className="space-y-2">
@@ -121,7 +121,7 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
 
         {presets.length > 0 && (
           <div className="mt-5">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">{t('presetsTitle')}</p>
+            <p className="mb-2 text-xs font-medium text-muted-foreground">{t('PRESETS_TITLE')}</p>
             <ul className="flex flex-wrap gap-1.5">
               {presets.map((preset) => (
                 <li key={preset}>
@@ -139,9 +139,9 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
         )}
 
         <details className="mt-5 rounded-xl border border-border bg-muted/50 p-3 text-xs">
-          <summary className="cursor-pointer font-medium">{t('limits.title')}</summary>
+          <summary className="cursor-pointer font-medium">{t('LIMITS_TITLE')}</summary>
           <ul className="mt-2 space-y-1 ps-4 text-muted-foreground" style={{ listStyle: 'disc' }}>
-            {list<string>('limits.items').map((item) => (
+            {list<string>('LIMITS_ITEMS').map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
@@ -157,18 +157,18 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
       >
         <div className="flex items-center gap-2">
           <label htmlFor="assistant-input" className="sr-only">
-            {t('inputLabel')}
+            {t('INPUT_LABEL')}
           </label>
           <Input
             id="assistant-input"
             ref={inputRef}
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder={t('inputPlaceholder')}
+            placeholder={t('INPUT_PLACEHOLDER')}
             className="h-10"
             autoComplete="off"
           />
-          <Button type="submit" size="icon-lg" aria-label={t('send')} disabled={!question.trim()}>
+          <Button type="submit" size="icon-lg" aria-label={t('SEND')} disabled={!question.trim()}>
             <Send aria-hidden />
           </Button>
         </div>
@@ -179,7 +179,7 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
             className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <Trash2 aria-hidden className="size-3.5" />
-            {t('clear')}
+            {t('CLEAR')}
           </button>
         )}
       </form>
@@ -189,7 +189,7 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
 
 function AnswerBubble({ answer }: { answer: AssistantAnswer }) {
   const { t } = useTranslate('assistant');
-  const { t: tc } = useTranslate('common');
+  const { t: tc } = useTranslate();
 
   const safetyBlock = answer.safety && (
     <div
@@ -200,8 +200,8 @@ function AnswerBubble({ answer }: { answer: AssistantAnswer }) {
           : 'border-border bg-muted/60',
       )}
     >
-      <p className="mb-1 text-sm font-semibold">{t(`safety.${answer.safety}.title`)}</p>
-      <p className="text-sm leading-[1.85]">{t(`safety.${answer.safety}.body`)}</p>
+      <p className="mb-1 text-sm font-semibold">{t(toKey('SAFETY', answer.safety, 'TITLE'))}</p>
+      <p className="text-sm leading-[1.85]">{t(toKey('SAFETY', answer.safety, 'BODY'))}</p>
     </div>
   );
 
@@ -211,7 +211,7 @@ function AnswerBubble({ answer }: { answer: AssistantAnswer }) {
 
       {answer.matches.length > 0 ? (
         <div className="w-fit max-w-[92%] space-y-2 rounded-2xl rounded-ss-sm bg-muted px-3.5 py-3">
-          <p className="text-sm">{t('answerIntro')}</p>
+          <p className="text-sm">{t('ANSWER_INTRO')}</p>
           {answer.matches.map((match) => (
             <div key={match.id} className="rounded-xl border border-border bg-card p-3">
               <p className="text-sm font-semibold">{match.title}</p>
@@ -227,13 +227,13 @@ function AnswerBubble({ answer }: { answer: AssistantAnswer }) {
               </Link>
             </div>
           ))}
-          <p className="text-[0.7rem] text-muted-foreground">{tc('disclaimer.short')}</p>
+          <p className="text-[0.7rem] text-muted-foreground">{tc('DISCLAIMER_SHORT')}</p>
         </div>
       ) : (
         !answer.safety && (
           <div className="w-fit max-w-[92%] space-y-2 rounded-2xl rounded-ss-sm bg-muted px-3.5 py-3">
-            <p className="text-sm leading-[1.85]">{t('fallback')}</p>
-            <p className="text-xs font-medium text-muted-foreground">{t('fallbackLinksLabel')}</p>
+            <p className="text-sm leading-[1.85]">{t('FALLBACK')}</p>
+            <p className="text-xs font-medium text-muted-foreground">{t('FALLBACK_LINKS_LABEL')}</p>
             <ul className="flex flex-wrap gap-1.5">
               {FALLBACK_LINKS.map((to) => {
                 const item = NAV_ITEMS.find((navItem) => navItem.to === to);
@@ -256,7 +256,7 @@ function AnswerBubble({ answer }: { answer: AssistantAnswer }) {
       )}
 
       {answer.safety && answer.matches.length === 0 && (
-        <p className="text-xs text-muted-foreground">{t('individualCare')}</p>
+        <p className="text-xs text-muted-foreground">{t('INDIVIDUAL_CARE')}</p>
       )}
     </div>
   );

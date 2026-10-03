@@ -6,18 +6,18 @@ import { useTranslate } from '@/i18n';
 import { NAV_ITEMS } from '@/lib/site';
 
 export default function NotFound() {
-  const { t } = useTranslate('common');
-  usePageMeta(`${t('notFound.title')} — ${t('brand.name')}`);
+  const { t } = useTranslate();
+  usePageMeta(`${t('NOT_FOUND_TITLE')} — ${t('BRAND_NAME')}`);
 
   return (
     <div className="container-page py-20 text-center">
       <p className="latin text-6xl font-bold text-primary/30">404</p>
-      <h1 className="mt-4 text-2xl sm:text-3xl">{t('notFound.title')}</h1>
-      <p className="mx-auto mt-4 max-w-md text-foreground/75">{t('notFound.body')}</p>
+      <h1 className="mt-4 text-2xl sm:text-3xl">{t('NOT_FOUND_TITLE')}</h1>
+      <p className="mx-auto mt-4 max-w-md text-foreground/75">{t('NOT_FOUND_BODY')}</p>
 
       <Button asChild size="lg" className="mt-7 h-11 px-5">
         <Link to="/">
-          {t('actions.backHome')}
+          {t('ACTIONS_BACK_HOME')}
           <ArrowLeft aria-hidden />
         </Link>
       </Button>

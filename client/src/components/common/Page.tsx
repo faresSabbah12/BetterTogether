@@ -19,8 +19,16 @@ export function PageHero({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="border-b border-border bg-gradient-to-bl from-brand-soft/60 via-background to-secondary/40">
-      <div className="container-page py-10 sm:py-14">
+    <header className="relative overflow-hidden border-b border-border bg-aurora">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-24 -end-16 size-72 animate-float rounded-full bg-accent-violet/15 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-28 start-1/4 size-64 animate-float rounded-full bg-accent-teal/15 blur-3xl [animation-delay:-4s]"
+      />
+      <div className="container-page relative animate-fade-up py-10 sm:py-14">
         {eyebrow && (
           <p className="mb-3 text-sm font-medium tracking-wide text-primary">{eyebrow}</p>
         )}
@@ -60,7 +68,7 @@ export function Section({
       id={id}
       className={cn('scroll-mt-24 border-b border-border last:border-0', muted && 'bg-muted/40')}
     >
-      <div className={cn('container-page py-10 sm:py-14', className)}>
+      <div className={cn('container-page reveal py-10 sm:py-14', className)}>
         {title && <h2 className="text-2xl sm:text-3xl">{title}</h2>}
         {lead && <p className="mt-3 max-w-2xl text-foreground/75">{lead}</p>}
         {(title || lead) && <div className="mt-7">{children}</div>}
@@ -77,8 +85,8 @@ const calloutStyles = {
     Icon: Info,
   },
   warn: {
-    box: 'border-secondary-foreground/25 bg-secondary/50',
-    icon: 'text-secondary-foreground',
+    box: 'border-warning/30 bg-warning-soft/50',
+    icon: 'text-warning',
     Icon: TriangleAlert,
   },
   urgent: {
@@ -87,8 +95,8 @@ const calloutStyles = {
     Icon: TriangleAlert,
   },
   good: {
-    box: 'border-sage/30 bg-sage-soft/50',
-    icon: 'text-accent-foreground',
+    box: 'border-success/30 bg-success-soft/50',
+    icon: 'text-success',
     Icon: CheckCircle2,
   },
 } as const;
@@ -122,18 +130,18 @@ export function Callout({
 
 /** Shows the medical-review date, or an explicit "awaiting review" state. */
 export function ReviewBadge({ date, className }: { date?: string; className?: string }) {
-  const { t } = useTranslate('common');
+  const { t } = useTranslate();
   const reviewed = date || PROJECT_INFO.lastReviewed;
 
   return (
     <p className={cn('text-xs text-muted-foreground', className)}>
       {reviewed ? (
         <>
-          {t('labels.lastReviewed')}: <span className="latin">{reviewed}</span>
+          {t('LABELS_LAST_REVIEWED')}: <span className="latin">{reviewed}</span>
         </>
       ) : (
         <span className="rounded-md bg-secondary px-2 py-0.5 text-secondary-foreground">
-          {t('labels.notReviewedYet')}
+          {t('LABELS_NOT_REVIEWED_YET')}
         </span>
       )}
     </p>
@@ -141,12 +149,12 @@ export function ReviewBadge({ date, className }: { date?: string; className?: st
 }
 
 export function SourceList({ items }: { items: string[] }) {
-  const { t } = useTranslate('common');
+  const { t } = useTranslate();
   if (!items.length) return null;
 
   return (
     <details className="rounded-xl border border-border bg-card/60 px-4 py-3 text-sm">
-      <summary className="cursor-pointer font-medium">{t('labels.sources')}</summary>
+      <summary className="cursor-pointer font-medium">{t('LABELS_SOURCES')}</summary>
       <ul className="mt-3 space-y-1.5 ps-5 text-muted-foreground" style={{ listStyle: 'disc' }}>
         {items.map((item) => (
           <li key={item} className="latin text-start">
@@ -159,18 +167,18 @@ export function SourceList({ items }: { items: string[] }) {
 }
 
 export function RelatedPages({ links }: { links: { to: string; label: string }[] }) {
-  const { t } = useTranslate('common');
+  const { t } = useTranslate();
   if (!links.length) return null;
 
   return (
-    <nav aria-label={t('labels.relatedPages')}>
-      <h2 className="mb-4 text-lg font-semibold">{t('labels.relatedPages')}</h2>
+    <nav aria-label={t('LABELS_RELATED_PAGES')}>
+      <h2 className="mb-4 text-lg font-semibold">{t('LABELS_RELATED_PAGES')}</h2>
       <ul className="flex flex-wrap gap-2">
         {links.map((link) => (
           <li key={link.to}>
             <Link
               to={link.to}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm transition-colors hover:border-primary/40 hover:bg-brand-soft/50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-brand-soft/50 hover:shadow-md hover:shadow-primary/10"
             >
               {link.label}
               <ArrowLeft aria-hidden className="size-3.5 text-primary" />
@@ -184,34 +192,34 @@ export function RelatedPages({ links }: { links: { to: string; label: string }[]
 
 /** The short disclaimer strip used at the foot of every health page. */
 export function MedicalDisclaimer({ className }: { className?: string }) {
-  const { t } = useTranslate('common');
+  const { t } = useTranslate();
 
   return (
-    <Callout variant="info" title={t('disclaimer.title')} className={className}>
-      <p>{t('disclaimer.body')}</p>
+    <Callout variant="info" title={t('DISCLAIMER_TITLE')} className={className}>
+      <p>{t('DISCLAIMER_BODY')}</p>
     </Callout>
   );
 }
 
 /** Red-flag box: when to seek urgent care. Wording is fixed content, not generated. */
 export function UrgentCareBox({ className }: { className?: string }) {
-  const { t, list } = useTranslate('common');
+  const { t, list } = useTranslate();
 
   return (
-    <Callout variant="urgent" title={t('urgent.title')} className={className}>
-      <p className="mb-2">{t('urgent.intro')}</p>
+    <Callout variant="urgent" title={t('URGENT_TITLE')} className={className}>
+      <p className="mb-2">{t('URGENT_INTRO')}</p>
       <ul className="mb-3 space-y-1 ps-5" style={{ listStyle: 'disc' }}>
-        {list<string>('urgent.items').map((item) => (
+        {list<string>('URGENT_ITEMS').map((item) => (
           <li key={item}>{item}</li>
         ))}
       </ul>
       <p className="font-medium">
-        {t('urgent.callLabel')}:{' '}
+        {t('URGENT_CALL_LABEL')}:{' '}
         <a className="latin underline underline-offset-4" href="tel:911">
-          {t('urgent.callValue')}
+          {t('URGENT_CALL_VALUE')}
         </a>
       </p>
-      <p className="mt-1 text-xs text-muted-foreground">{t('urgent.note')}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{t('URGENT_NOTE')}</p>
     </Callout>
   );
 }
@@ -226,7 +234,7 @@ export function PrintButton({
   className?: string;
   variant?: 'outline' | 'secondary' | 'default';
 }) {
-  const { t } = useTranslate('common');
+  const { t } = useTranslate();
 
   return (
     <button
@@ -240,7 +248,7 @@ export function PrintButton({
       )}
     >
       <Printer aria-hidden className="size-4" />
-      {label ?? t('actions.printOrSave')}
+      {label ?? t('ACTIONS_PRINT_OR_SAVE')}
     </button>
   );
 }
