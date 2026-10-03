@@ -7,10 +7,14 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:assistant": "node --experimental-strip-types scripts/check-assistant.ts",
+    "check:render": "vite build --ssr scripts/render-check.tsx --outDir .ssr-check --logLevel warn && node .ssr-check/render-check.js",
+    "check": "npm run check:assistant && npm run check:render"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
     "@tailwindcss/vite": "^4.3.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
@@ -18,6 +22,7 @@
     "radix-ui": "^1.6.7",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "react-router-dom": "^7.18.4",
     "shadcn": "^4.21.0",
     "tailwindcss": "^4.3.3",
     "tw-animate-css": "^1.4.0"

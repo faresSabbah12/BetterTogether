@@ -1,0 +1,132 @@
+import { ClipboardList } from 'lucide-react';
+import {
+  Callout,
+  MedicalDisclaimer,
+  PageHero,
+  PrintButton,
+  RelatedPages,
+  ReviewBadge,
+  Section,
+  SourceList,
+  UrgentCareBox,
+} from '@/components/common/Page';
+import { usePageMeta } from '@/hooks/usePageMeta';
+import { useTranslate } from '@/i18n';
+
+type Option = {
+  id: string;
+  title: string;
+  intro: string;
+  points: { label: string; text: string }[];
+  limits: string;
+};
+
+export default function Management() {
+  const { t, list } = useTranslate('management');
+  const { t: tc } = useTranslate('common');
+
+  usePageMeta(t('meta.title'), t('meta.description'));
+
+  const options = list<Option>('options');
+
+  return (
+    <>
+      <PageHero
+        eyebrow={t('hero.eyebrow')}
+        title={t('hero.title')}
+        lead={t('hero.lead')}
+        note={t('hero.reviewNote')}
+      >
+        <ReviewBadge />
+      </PageHero>
+
+      <Section>
+        <Callout variant="warn" title={tc('labels.needsClinicalReview')} className="mb-9 max-w-3xl">
+          <p>{t('hero.warning')}</p>
+        </Callout>
+
+        <nav aria-label={tc('labels.onThisPage')} className="mb-10">
+          <ul className="flex flex-wrap gap-2">
+            {options.map((option) => (
+              <li key={option.id}>
+                <a
+                  href={`#${option.id}`}
+                  className="inline-block rounded-full border border-border bg-card px-3.5 py-1.5 text-sm transition-colors hover:border-primary/40 hover:bg-brand-soft/40"
+                >
+                  {option.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="space-y-6">
+          {options.map((option) => (
+            <article
+              key={option.id}
+              id={option.id}
+              className="scroll-mt-24 rounded-3xl border border-border bg-card p-6 sm:p-7"
+            >
+              <h2 className="text-xl font-semibold sm:text-2xl">{option.title}</h2>
+              <p className="mt-2 max-w-3xl leading-[1.95] text-foreground/80">{option.intro}</p>
+
+              <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+                {option.points.map((point) => (
+                  <div key={point.label} className="rounded-2xl bg-muted/60 p-4">
+                    <dt className="text-sm font-semibold text-primary">{point.label}</dt>
+                    <dd className="mt-1.5 text-sm leading-[1.9] text-foreground/80">
+                      {point.text}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              <p className="mt-5 border-s-2 border-secondary-foreground/40 ps-4 text-sm leading-[1.9] text-foreground/75">
+                {option.limits}
+              </p>
+            </article>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="questions" muted title={t('questions.title')} lead={t('questions.lead')}>
+        <div className="max-w-3xl rounded-3xl border border-border bg-card p-6 print-block">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <span className="flex items-center gap-2 text-sm font-medium text-primary">
+              <ClipboardList aria-hidden className="size-4" />
+              {t('questions.title')}
+            </span>
+            <PrintButton />
+          </div>
+          <ul className="space-y-3">
+            {list<string>('questions.items').map((question) => (
+              <li key={question} className="flex gap-3 text-sm leading-[1.9]">
+                <span
+                  aria-hidden
+                  className="mt-1 size-4 shrink-0 rounded border border-border bg-background"
+                />
+                <span>{question}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Section>
+
+      <Section>
+        <div className="space-y-8">
+          <UrgentCareBox className="max-w-3xl" />
+          <MedicalDisclaimer className="max-w-3xl" />
+          <SourceList items={list<string>('sources')} />
+          <RelatedPages
+            links={[
+              { to: '/symptoms', label: tc('nav.symptoms') },
+              { to: '/myths', label: tc('nav.myths') },
+              { to: '/faq', label: tc('nav.faq') },
+              { to: '/tracker', label: tc('nav.tracker') },
+            ]}
+          />
+        </div>
+      </Section>
+    </>
+  );
+}

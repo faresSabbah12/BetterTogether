@@ -1,13 +1,58 @@
-import heroImg from '@/assets/hero.png';
-import { Button } from '@/components/ui/button';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Layout } from '@/components/layout/Layout';
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import { LanguageProvider } from '@/i18n';
+import Home from '@/pages/Home';
+
+/**
+ * Only the homepage ships in the initial bundle; every other page is split out,
+ * which keeps first load fast on mobile connections.
+ */
+const Journey = lazy(() => import('@/pages/Journey'));
+const Symptoms = lazy(() => import('@/pages/Symptoms'));
+const Management = lazy(() => import('@/pages/Management'));
+const HusbandRole = lazy(() => import('@/pages/HusbandRole'));
+const Activities = lazy(() => import('@/pages/Activities'));
+const Resources = lazy(() => import('@/pages/Resources'));
+const Stories = lazy(() => import('@/pages/Stories'));
+const Faq = lazy(() => import('@/pages/Faq'));
+const Myths = lazy(() => import('@/pages/Myths'));
+const Tracker = lazy(() => import('@/pages/Tracker'));
+const About = lazy(() => import('@/pages/About'));
+const NotFound = lazy(() => import('@/pages/NotFound'));
+
+function PageFallback() {
+  return <div className="container-page py-24" aria-busy="true" />;
+}
 
 function App() {
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-6 p-8 text-center">
-      <img src={heroImg} width={170} height={179} alt="" />
-      <h1 className="text-4xl font-semibold">Better Together</h1>
-      <Button>Get started</Button>
-    </main>
+    <LanguageProvider>
+      <ThemeProvider>
+        <BrowserRouter>
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
+              <Route element={<Layout />}>
+                <Route index element={<Home />} />
+                <Route path="journey" element={<Journey />} />
+                <Route path="symptoms" element={<Symptoms />} />
+                <Route path="management" element={<Management />} />
+                <Route path="husband" element={<HusbandRole />} />
+                <Route path="activities" element={<Activities />} />
+                <Route path="resources" element={<Resources />} />
+                <Route path="stories" element={<Stories />} />
+                <Route path="faq" element={<Faq />} />
+                <Route path="myths" element={<Myths />} />
+                <Route path="tracker" element={<Tracker />} />
+                <Route path="about" element={<About />} />
+                <Route path="*" element={<NotFound />} />
+              </Route>
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </ThemeProvider>
+    </LanguageProvider>
   );
 }
 

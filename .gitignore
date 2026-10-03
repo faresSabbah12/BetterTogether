@@ -1,0 +1,23 @@
+# Internal documentation — kept out of the repo on purpose
+Docs/
+
+# Node
+node_modules/
+dist/
+*.local
+
+# .NET
+bin/
+obj/
+*.db
+*.db-shm
+*.db-wal
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
