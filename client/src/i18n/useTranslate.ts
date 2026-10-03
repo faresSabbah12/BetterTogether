@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
-import { DEFAULT_LANGUAGE, resolvePath, resources } from '@/i18n/resources';
+import { collectList, type Bundle } from '@/i18n/flat';
+import { DEFAULT_LANGUAGE, resources } from '@/i18n/resources';
 import { useLanguage } from '@/i18n/useLanguage';
 
 type Values = Record<string, string | number>;
@@ -10,58 +11,43 @@ function interpolate(text: string, values?: Values) {
 }
 
 /**
- * Reads one translation namespace — i.e. one JSON file under `src/locales/<lang>/`.
+ * Reads one translation file — `src/locales/<lang>/<namespace>.json`.
+ * With no argument it reads `common.json` (nav, actions, labels, disclaimers…).
+ * Keys are flat UPPER_SNAKE_CASE.
  *
- *   const { t, list } = useTranslate('home');
- *   t('hero.title')                     -> string
- *   t('hero.greeting', { name: 'هناء' }) -> interpolated string
- *   list<Topic>('topics.items')         -> typed array
+ *   const { t, list } = useTranslate('home');   // home.json
+ *   const { t: tc } = useTranslate();           // common.json
+ *   t('HERO_TITLE')                             -> string
+ *   t('HERO_GREETING', { name: 'هناء' })        -> interpolated string
+ *   list<string>('SOURCES')                     -> SOURCES_1, SOURCES_2, …
+ *   list<Stage>('STAGES')                       -> STAGES_1_NAME, STAGES_1_SIGNS_1, … as objects
  */
-export function useTranslate(namespace: string) {
+export function useTranslate(namespace = 'common') {
   const { lang, dir } = useLanguage();
 
-  const bundle = useMemo(
-    () => resources[lang]?.[namespace] ?? resources[DEFAULT_LANGUAGE]?.[namespace],
+  // Missing keys in the active language fall back to the default language.
+  const bundle = useMemo<Bundle>(
+    () => ({ ...resources[DEFAULT_LANGUAGE]?.[namespace], ...resources[lang]?.[namespace] }),
     [lang, namespace],
-  );
-
-  const fallbackBundle = useMemo(() => resources[DEFAULT_LANGUAGE]?.[namespace], [namespace]);
-
-  /** Raw value at a key — object, array or primitive. */
-  const raw = useCallback(
-    (key: string) => resolvePath(bundle, key) ?? resolvePath(fallbackBundle, key),
-    [bundle, fallbackBundle],
   );
 
   const t = useCallback(
     (key: string, values?: Values) => {
-      const value = raw(key);
+      const value = bundle[key];
       if (typeof value === 'string') return interpolate(value, values);
-      if (typeof value === 'number') return String(value);
-      if (import.meta.env.DEV && value === undefined) {
+      if (value !== undefined) return String(value);
+      if (import.meta.env.DEV)
         console.warn(`[i18n] missing key "${key}" in ${lang}/${namespace}.json`);
-      }
       return key;
     },
-    [raw, lang, namespace],
+    [bundle, lang, namespace],
   );
 
-  /** Arrays and object groups straight out of the JSON, typed by the caller. */
+  /** A numbered group of keys (`PREFIX_1`, `PREFIX_1_FIELD`, …) as a typed array. */
   const list = useCallback(
-    <T>(key: string): T[] => {
-      const value = raw(key);
-      return Array.isArray(value) ? (value as T[]) : [];
-    },
-    [raw],
+    <T = string>(prefix: string) => collectList(bundle, prefix) as T[],
+    [bundle],
   );
 
-  const object = useCallback(
-    <T>(key: string): T | undefined => {
-      const value = raw(key);
-      return value && typeof value === 'object' ? (value as T) : undefined;
-    },
-    [raw],
-  );
-
-  return { t, list, object, lang, dir };
+  return { t, list, lang, dir };
 }

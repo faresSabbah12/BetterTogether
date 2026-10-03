@@ -23,22 +23,22 @@ type Pair = { helpful: string; avoid: string };
 
 export default function HusbandRole() {
   const { t, list } = useTranslate('husband');
-  const { t: tc } = useTranslate('common');
+  const { t: tc } = useTranslate();
 
-  usePageMeta(t('meta.title'), t('meta.description'));
+  usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
   return (
     <>
       <PageHero
-        eyebrow={t('hero.eyebrow')}
-        title={t('hero.title')}
-        lead={t('hero.lead')}
-        note={t('hero.note')}
+        eyebrow={t('HERO_EYEBROW')}
+        title={t('HERO_TITLE')}
+        lead={t('HERO_LEAD')}
+        note={t('HERO_NOTE')}
       />
 
       <Section>
         <div className="space-y-6">
-          {list<Principle>('principles').map((principle) => (
+          {list<Principle>('PRINCIPLES').map((principle) => (
             <article
               key={principle.id}
               id={principle.id}
@@ -74,22 +74,22 @@ export default function HusbandRole() {
         </div>
       </Section>
 
-      <Section muted title={t('phrases.title')} lead={t('phrases.lead')}>
+      <Section muted title={t('PHRASES_TITLE')} lead={t('PHRASES_LEAD')}>
         <div className="overflow-hidden rounded-2xl border border-border">
           <table className="w-full text-start text-sm">
-            <caption className="sr-only">{t('phrases.title')}</caption>
+            <caption className="sr-only">{t('PHRASES_TITLE')}</caption>
             <thead className="bg-card">
               <tr>
                 <th scope="col" className="w-1/2 p-4 text-start font-semibold text-success">
-                  {t('phrases.helpfulLabel')}
+                  {t('PHRASES_HELPFUL_LABEL')}
                 </th>
                 <th scope="col" className="w-1/2 p-4 text-start font-semibold text-warning">
-                  {t('phrases.avoidLabel')}
+                  {t('PHRASES_AVOID_LABEL')}
                 </th>
               </tr>
             </thead>
             <tbody>
-              {list<Pair>('phrases.pairs').map((pair) => (
+              {list<Pair>('PHRASES_PAIRS').map((pair) => (
                 <tr key={pair.helpful} className="border-t border-border bg-background/60">
                   <td className="p-4 align-top leading-[1.85]">{pair.helpful}</td>
                   <td className="p-4 align-top leading-[1.85] text-foreground/65">{pair.avoid}</td>
@@ -102,20 +102,20 @@ export default function HusbandRole() {
 
       <Section>
         <div className="grid gap-6 lg:grid-cols-2">
-          <Callout variant="warn" title={t('boundaries.title')}>
+          <Callout variant="warn" title={t('BOUNDARIES_TITLE')}>
             <ul className="space-y-2 ps-5" style={{ listStyle: 'disc' }}>
-              {list<string>('boundaries.items').map((item) => (
+              {list<string>('BOUNDARIES_ITEMS').map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </Callout>
 
           <div className="rounded-2xl border border-border bg-card p-6">
-            <h2 className="text-lg font-semibold">{t('cta.title')}</h2>
-            <p className="mt-2 text-sm leading-[1.9] text-foreground/80">{t('cta.body')}</p>
+            <h2 className="text-lg font-semibold">{t('CTA_TITLE')}</h2>
+            <p className="mt-2 text-sm leading-[1.9] text-foreground/80">{t('CTA_BODY')}</p>
             <Button asChild size="lg" className="mt-4">
               <Link to="/activities">
-                {t('cta.button')}
+                {t('CTA_BUTTON')}
                 <ArrowLeft aria-hidden />
               </Link>
             </Button>
@@ -126,13 +126,13 @@ export default function HusbandRole() {
       <Section muted>
         <div className="space-y-8">
           <MedicalDisclaimer className="max-w-3xl" />
-          <SourceList items={list<string>('sources')} />
+          <SourceList items={list<string>('SOURCES')} />
           <RelatedPages
             links={[
-              { to: '/activities', label: tc('nav.activities') },
-              { to: '/symptoms', label: tc('nav.symptoms') },
-              { to: '/journey', label: tc('nav.journey') },
-              { to: '/faq', label: tc('nav.faq') },
+              { to: '/activities', label: tc('NAV_ACTIVITIES') },
+              { to: '/symptoms', label: tc('NAV_SYMPTOMS') },
+              { to: '/journey', label: tc('NAV_JOURNEY') },
+              { to: '/faq', label: tc('NAV_FAQ') },
             ]}
           />
         </div>

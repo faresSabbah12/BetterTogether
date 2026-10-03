@@ -22,15 +22,15 @@ type Activity = { id: string; title: string; purpose: string; duration: string; 
 
 export default function Home() {
   const { t, list } = useTranslate('home');
-  const { t: tc } = useTranslate('common');
+  const { t: tc } = useTranslate();
   const { list: resourceList } = useTranslate('resources');
   const { list: activityList } = useTranslate('activities');
 
-  usePageMeta(t('meta.title'), t('meta.description'));
+  usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
-  const topics = list<Topic>('topics.items');
-  const featuredResources = resourceList<ResourceItem>('items').slice(0, 3);
-  const featuredActivity = activityList<Activity>('items')[0];
+  const topics = list<Topic>('TOPICS_ITEMS');
+  const featuredResources = resourceList<ResourceItem>('ITEMS').slice(0, 3);
+  const featuredActivity = activityList<Activity>('ITEMS')[0];
 
   return (
     <>
@@ -39,33 +39,33 @@ export default function Home() {
         <div className="container-page grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:py-20">
           <div>
             <p className="mb-4 inline-flex rounded-full border border-primary/20 bg-card/70 px-3 py-1 text-xs font-medium text-primary">
-              {t('hero.eyebrow')}
+              {t('HERO_EYEBROW')}
             </p>
             <h1 className="text-3xl leading-[1.35] sm:text-4xl lg:text-[2.85rem]">
-              {t('hero.title')}
+              {t('HERO_TITLE')}
             </h1>
             <p className="mt-6 max-w-xl text-base leading-[1.95] text-foreground/80">
-              {t('hero.lead')}
+              {t('HERO_LEAD')}
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg" className="h-11 px-5 text-[0.95rem]">
                 <Link to="/journey">
-                  {t('hero.primaryCta')}
+                  {t('HERO_PRIMARY_CTA')}
                   <ArrowLeft aria-hidden />
                 </Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="h-11 px-5 text-[0.95rem]">
-                <Link to="/activities">{t('hero.secondaryCta')}</Link>
+                <Link to="/activities">{t('HERO_SECONDARY_CTA')}</Link>
               </Button>
             </div>
 
             <p className="mt-7 max-w-xl rounded-xl border border-border bg-card/60 px-4 py-3 text-sm leading-[1.85] text-muted-foreground">
-              {t('hero.note')}
+              {t('HERO_NOTE')}
             </p>
 
             <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
-              {list<Stat>('stats').map((stat) => (
+              {list<Stat>('STATS').map((stat) => (
                 <div key={stat.label}>
                   <dt className="text-xs text-muted-foreground">{stat.label}</dt>
                   <dd className="text-lg font-semibold text-primary">{stat.value}</dd>
@@ -75,27 +75,27 @@ export default function Home() {
           </div>
 
           <NursePresenter
-            alt={t('nurse.alt')}
-            caption={t('nurse.caption')}
-            placeholderTitle={t('nurse.placeholderTitle')}
-            placeholderHint={t('nurse.placeholderHint')}
+            alt={t('NURSE_ALT')}
+            caption={t('NURSE_CAPTION')}
+            placeholderTitle={t('NURSE_PLACEHOLDER_TITLE')}
+            placeholderHint={t('NURSE_PLACEHOLDER_HINT')}
             className="mx-auto max-w-sm lg:max-w-none"
           />
         </div>
       </section>
 
       {/* ---------- Welcome video ---------- */}
-      <Section title={t('video.title')} lead={t('video.description')}>
+      <Section title={t('VIDEO_TITLE')} lead={t('VIDEO_DESCRIPTION')}>
         <VideoBlock
-          title={t('video.title')}
-          transcript={t('video.transcript')}
-          transcriptTitle={t('video.transcriptTitle')}
+          title={t('VIDEO_TITLE')}
+          transcript={t('VIDEO_TRANSCRIPT')}
+          transcriptTitle={t('VIDEO_TRANSCRIPT_TITLE')}
           className="max-w-3xl"
         />
       </Section>
 
       {/* ---------- Topics ---------- */}
-      <Section muted title={t('topics.title')} lead={t('topics.lead')}>
+      <Section muted title={t('TOPICS_TITLE')} lead={t('TOPICS_LEAD')}>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {topics.map((topic) => {
             const nav = NAV_ITEMS.find((item) => item.to === topic.to);
@@ -117,8 +117,8 @@ export default function Home() {
       <Section>
         <div className="grid gap-10 lg:grid-cols-[1fr_0.85fr]">
           <div>
-            <h2 className="text-2xl sm:text-3xl">{t('resources.title')}</h2>
-            <p className="mt-3 max-w-xl text-foreground/75">{t('resources.lead')}</p>
+            <h2 className="text-2xl sm:text-3xl">{t('RESOURCES_TITLE')}</h2>
+            <p className="mt-3 max-w-xl text-foreground/75">{t('RESOURCES_LEAD')}</p>
 
             <ul className="mt-6 space-y-3">
               {featuredResources.map((item) => (
@@ -137,7 +137,7 @@ export default function Home() {
                     <p className="font-semibold">{item.title}</p>
                     <p className="mt-1 text-sm text-foreground/70">{item.description}</p>
                     <p className="mt-1.5 text-xs text-muted-foreground">
-                      {item.format} · {tc('labels.placeholder')}
+                      {item.format} · {tc('LABELS_PLACEHOLDER')}
                     </p>
                   </div>
                 </li>
@@ -146,7 +146,7 @@ export default function Home() {
 
             <Button asChild variant="outline" size="lg" className="mt-5">
               <Link to="/resources">
-                {t('resources.cta')}
+                {t('RESOURCES_CTA')}
                 <ArrowLeft aria-hidden />
               </Link>
             </Button>
@@ -154,21 +154,21 @@ export default function Home() {
 
           {featuredActivity && (
             <div className="rounded-3xl border border-border bg-secondary/35 p-6">
-              <p className="text-xs font-medium text-secondary-foreground">{t('activity.title')}</p>
+              <p className="text-xs font-medium text-secondary-foreground">{t('ACTIVITY_TITLE')}</p>
               <h3 className="mt-2 text-xl font-semibold">{featuredActivity.title}</h3>
 
               <dl className="mt-4 space-y-2 text-sm">
                 <div className="flex gap-2">
                   <dt className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
                     <Target aria-hidden className="size-4" />
-                    {tc('labels.purpose')}:
+                    {tc('LABELS_PURPOSE')}:
                   </dt>
                   <dd className="text-foreground/80">{featuredActivity.purpose}</dd>
                 </div>
                 <div className="flex gap-2">
                   <dt className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
                     <Clock aria-hidden className="size-4" />
-                    {tc('labels.duration')}:
+                    {tc('LABELS_DURATION')}:
                   </dt>
                   <dd className="text-foreground/80">{featuredActivity.duration}</dd>
                 </div>
@@ -185,7 +185,7 @@ export default function Home() {
 
               <Button asChild size="lg" className="mt-5">
                 <Link to={`/activities#${featuredActivity.id}`}>
-                  {t('activity.cta')}
+                  {t('ACTIVITY_CTA')}
                   <ArrowLeft aria-hidden />
                 </Link>
               </Button>
@@ -198,11 +198,11 @@ export default function Home() {
       <Section muted>
         <div className="grid gap-8 lg:grid-cols-2">
           <div>
-            <h2 className="text-2xl sm:text-3xl">{t('about.title')}</h2>
-            <p className="mt-4 max-w-xl leading-[1.95] text-foreground/80">{t('about.body')}</p>
+            <h2 className="text-2xl sm:text-3xl">{t('ABOUT_TITLE')}</h2>
+            <p className="mt-4 max-w-xl leading-[1.95] text-foreground/80">{t('ABOUT_BODY')}</p>
             <Button asChild variant="outline" size="lg" className="mt-5">
               <Link to="/about">
-                {t('about.cta')}
+                {t('ABOUT_CTA')}
                 <ArrowLeft aria-hidden />
               </Link>
             </Button>

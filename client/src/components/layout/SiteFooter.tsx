@@ -4,27 +4,27 @@ import { useTranslate } from '@/i18n';
 import { NAV_ITEMS, PROJECT_INFO } from '@/lib/site';
 
 export function SiteFooter() {
-  const { t } = useTranslate('common');
+  const { t } = useTranslate();
 
   return (
     <footer className="border-t border-border bg-muted/50">
       <div className="container-page grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <p className="text-base font-semibold">{t('brand.name')}</p>
+          <p className="text-base font-semibold">{t('BRAND_NAME')}</p>
           <p className="latin text-xs text-muted-foreground">Better Together</p>
           <p className="mt-4 max-w-sm text-sm leading-[1.9] text-foreground/70">
-            {t('footer.about')}
+            {t('FOOTER_ABOUT')}
           </p>
           <p className="mt-4 text-xs text-muted-foreground">
-            {t('footer.credit', {
+            {t('FOOTER_CREDIT', {
               researcher: PROJECT_INFO.researcher,
               institution: PROJECT_INFO.institution,
             })}
           </p>
         </div>
 
-        <nav aria-label={t('footer.sections')}>
-          <h2 className="mb-3 text-sm font-semibold">{t('footer.sections')}</h2>
+        <nav aria-label={t('FOOTER_SECTIONS')}>
+          <h2 className="mb-3 text-sm font-semibold">{t('FOOTER_SECTIONS')}</h2>
           <ul className="space-y-2">
             {NAV_ITEMS.map((item) => (
               <li key={item.to}>
@@ -40,14 +40,14 @@ export function SiteFooter() {
         </nav>
 
         <div>
-          <h2 className="mb-3 text-sm font-semibold">{t('footer.legal')}</h2>
+          <h2 className="mb-3 text-sm font-semibold">{t('FOOTER_LEGAL')}</h2>
           <ul className="space-y-2">
             <li>
               <Link
                 to="/about#privacy"
                 className="text-sm text-foreground/70 underline-offset-4 hover:text-primary hover:underline"
               >
-                {t('footer.privacy')}
+                {t('FOOTER_PRIVACY')}
               </Link>
             </li>
             <li>
@@ -55,7 +55,7 @@ export function SiteFooter() {
                 to="/about#accessibility"
                 className="text-sm text-foreground/70 underline-offset-4 hover:text-primary hover:underline"
               >
-                {t('footer.accessibility')}
+                {t('FOOTER_ACCESSIBILITY')}
               </Link>
             </li>
             <li>
@@ -63,7 +63,7 @@ export function SiteFooter() {
                 to="/about#disclaimer"
                 className="text-sm text-foreground/70 underline-offset-4 hover:text-primary hover:underline"
               >
-                {t('footer.disclaimer')}
+                {t('FOOTER_DISCLAIMER')}
               </Link>
             </li>
             <li>
@@ -71,7 +71,7 @@ export function SiteFooter() {
                 to="/about#contact"
                 className="text-sm text-foreground/70 underline-offset-4 hover:text-primary hover:underline"
               >
-                {t('footer.contact')}
+                {t('FOOTER_CONTACT')}
               </Link>
             </li>
           </ul>
@@ -81,7 +81,7 @@ export function SiteFooter() {
       <div className="border-t border-border">
         <div className="container-page flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs leading-relaxed text-muted-foreground">
-            {t('disclaimer.short')} {t('footer.rights')}
+            {t('DISCLAIMER_SHORT')} {t('FOOTER_RIGHTS')}
           </p>
           <button
             type="button"
@@ -89,7 +89,7 @@ export function SiteFooter() {
             className="no-print inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-muted"
           >
             <ArrowUp aria-hidden className="size-3.5" />
-            {t('footer.backToTop')}
+            {t('FOOTER_BACK_TO_TOP')}
           </button>
         </div>
       </div>

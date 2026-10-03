@@ -23,13 +23,13 @@ export function AssistantLauncher() {
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={t('launcherAria')}
+        aria-label={t('LAUNCHER_ARIA')}
         aria-expanded={open}
         hidden={open}
         className="no-print fixed bottom-5 start-5 z-40 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-lg transition-transform hover:scale-[1.02] focus-visible:outline-offset-4"
       >
         <MessagesSquare aria-hidden className="size-5" />
-        <span className="hidden sm:inline">{t('launcher')}</span>
+        <span className="hidden sm:inline">{t('LAUNCHER')}</span>
       </button>
 
       {open && <AssistantPanel onClose={() => setOpen(false)} />}

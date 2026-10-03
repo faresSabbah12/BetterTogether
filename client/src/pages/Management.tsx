@@ -23,29 +23,33 @@ type Option = {
 
 export default function Management() {
   const { t, list } = useTranslate('management');
-  const { t: tc } = useTranslate('common');
+  const { t: tc } = useTranslate();
 
-  usePageMeta(t('meta.title'), t('meta.description'));
+  usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
-  const options = list<Option>('options');
+  const options = list<Option>('OPTIONS');
 
   return (
     <>
       <PageHero
-        eyebrow={t('hero.eyebrow')}
-        title={t('hero.title')}
-        lead={t('hero.lead')}
-        note={t('hero.reviewNote')}
+        eyebrow={t('HERO_EYEBROW')}
+        title={t('HERO_TITLE')}
+        lead={t('HERO_LEAD')}
+        note={t('HERO_REVIEW_NOTE')}
       >
         <ReviewBadge />
       </PageHero>
 
       <Section>
-        <Callout variant="warn" title={tc('labels.needsClinicalReview')} className="mb-9 max-w-3xl">
-          <p>{t('hero.warning')}</p>
+        <Callout
+          variant="warn"
+          title={tc('LABELS_NEEDS_CLINICAL_REVIEW')}
+          className="mb-9 max-w-3xl"
+        >
+          <p>{t('HERO_WARNING')}</p>
         </Callout>
 
-        <nav aria-label={tc('labels.onThisPage')} className="mb-10">
+        <nav aria-label={tc('LABELS_ON_THIS_PAGE')} className="mb-10">
           <ul className="flex flex-wrap gap-2">
             {options.map((option) => (
               <li key={option.id}>
@@ -89,17 +93,17 @@ export default function Management() {
         </div>
       </Section>
 
-      <Section id="questions" muted title={t('questions.title')} lead={t('questions.lead')}>
+      <Section id="questions" muted title={t('QUESTIONS_TITLE')} lead={t('QUESTIONS_LEAD')}>
         <div className="max-w-3xl rounded-3xl border border-border bg-card p-6 print-block">
           <div className="mb-4 flex items-center justify-between gap-4">
             <span className="flex items-center gap-2 text-sm font-medium text-primary">
               <ClipboardList aria-hidden className="size-4" />
-              {t('questions.title')}
+              {t('QUESTIONS_TITLE')}
             </span>
             <PrintButton />
           </div>
           <ul className="space-y-3">
-            {list<string>('questions.items').map((question) => (
+            {list<string>('QUESTIONS_ITEMS').map((question) => (
               <li key={question} className="flex gap-3 text-sm leading-[1.9]">
                 <span
                   aria-hidden
@@ -116,13 +120,13 @@ export default function Management() {
         <div className="space-y-8">
           <UrgentCareBox className="max-w-3xl" />
           <MedicalDisclaimer className="max-w-3xl" />
-          <SourceList items={list<string>('sources')} />
+          <SourceList items={list<string>('SOURCES')} />
           <RelatedPages
             links={[
-              { to: '/symptoms', label: tc('nav.symptoms') },
-              { to: '/myths', label: tc('nav.myths') },
-              { to: '/faq', label: tc('nav.faq') },
-              { to: '/tracker', label: tc('nav.tracker') },
+              { to: '/symptoms', label: tc('NAV_SYMPTOMS') },
+              { to: '/myths', label: tc('NAV_MYTHS') },
+              { to: '/faq', label: tc('NAV_FAQ') },
+              { to: '/tracker', label: tc('NAV_TRACKER') },
             ]}
           />
         </div>

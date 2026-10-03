@@ -27,12 +27,12 @@ type Group = {
 
 export default function Symptoms() {
   const { t, list } = useTranslate('symptoms');
-  const { t: tc } = useTranslate('common');
+  const { t: tc } = useTranslate();
   const [query, setQuery] = useState('');
 
-  usePageMeta(t('meta.title'), t('meta.description'));
+  usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
-  const groups = list<Group>('groups');
+  const groups = list<Group>('GROUPS');
 
   const filtered = useMemo(() => {
     const needle = normalize(query);
@@ -47,10 +47,10 @@ export default function Symptoms() {
   return (
     <>
       <PageHero
-        eyebrow={t('hero.eyebrow')}
-        title={t('hero.title')}
-        lead={t('hero.lead')}
-        note={t('hero.note')}
+        eyebrow={t('HERO_EYEBROW')}
+        title={t('HERO_TITLE')}
+        lead={t('HERO_LEAD')}
+        note={t('HERO_NOTE')}
       >
         <ReviewBadge />
       </PageHero>
@@ -58,7 +58,7 @@ export default function Symptoms() {
       <Section>
         <div className="mb-8 max-w-md">
           <label htmlFor="symptom-filter" className="mb-2 block text-sm font-medium">
-            {t('filterLabel')}
+            {t('FILTER_LABEL')}
           </label>
           <div className="relative">
             <Search
@@ -69,7 +69,7 @@ export default function Symptoms() {
               id="symptom-filter"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('filterPlaceholder')}
+              placeholder={t('FILTER_PLACEHOLDER')}
               className="h-10 ps-9"
               type="search"
             />
@@ -77,7 +77,7 @@ export default function Symptoms() {
         </div>
 
         {/* Quick jump list — doubles as an on-page table of contents */}
-        <nav aria-label={tc('labels.onThisPage')} className="mb-10">
+        <nav aria-label={tc('LABELS_ON_THIS_PAGE')} className="mb-10">
           <ul className="flex flex-wrap gap-2">
             {groups.map((group) => (
               <li key={group.id}>
@@ -93,7 +93,7 @@ export default function Symptoms() {
         </nav>
 
         {filtered.length === 0 ? (
-          <p className="text-muted-foreground">{t('emptyResult')}</p>
+          <p className="text-muted-foreground">{t('EMPTY_RESULT')}</p>
         ) : (
           <div className="space-y-6">
             {filtered.map((group) => (
@@ -110,7 +110,7 @@ export default function Symptoms() {
                   <div className="rounded-2xl bg-success-soft/45 p-5">
                     <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-success">
                       <Lightbulb aria-hidden className="size-4" />
-                      {tc('labels.practicalIdeas')}
+                      {tc('LABELS_PRACTICAL_IDEAS')}
                     </h3>
                     <ul
                       className="space-y-2 ps-5 text-sm leading-[1.9] text-foreground/85"
@@ -125,7 +125,7 @@ export default function Symptoms() {
                   <div className="rounded-2xl bg-warning-soft/45 p-5">
                     <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-warning">
                       <Stethoscope aria-hidden className="size-4" />
-                      {tc('labels.whenToSeekHelp')}
+                      {tc('LABELS_WHEN_TO_SEEK_HELP')}
                     </h3>
                     <ul
                       className="space-y-2 ps-5 text-sm leading-[1.9] text-foreground/85"
@@ -147,11 +147,11 @@ export default function Symptoms() {
         <div className="grid gap-6 lg:grid-cols-2">
           <UrgentCareBox />
           <div className="rounded-2xl border border-border bg-card p-6">
-            <h2 className="text-lg font-semibold">{t('trackerCta.title')}</h2>
-            <p className="mt-2 text-sm leading-[1.9] text-foreground/80">{t('trackerCta.body')}</p>
+            <h2 className="text-lg font-semibold">{t('TRACKER_CTA_TITLE')}</h2>
+            <p className="mt-2 text-sm leading-[1.9] text-foreground/80">{t('TRACKER_CTA_BODY')}</p>
             <Button asChild size="lg" className="mt-4">
               <Link to="/tracker">
-                {t('trackerCta.cta')}
+                {t('TRACKER_CTA_CTA')}
                 <ArrowLeft aria-hidden />
               </Link>
             </Button>
@@ -162,13 +162,13 @@ export default function Symptoms() {
       <Section>
         <div className="space-y-8">
           <MedicalDisclaimer className="max-w-3xl" />
-          <SourceList items={list<string>('sources')} />
+          <SourceList items={list<string>('SOURCES')} />
           <RelatedPages
             links={[
-              { to: '/management', label: tc('nav.management') },
-              { to: '/journey', label: tc('nav.journey') },
-              { to: '/husband', label: tc('nav.husband') },
-              { to: '/myths', label: tc('nav.myths') },
+              { to: '/management', label: tc('NAV_MANAGEMENT') },
+              { to: '/journey', label: tc('NAV_JOURNEY') },
+              { to: '/husband', label: tc('NAV_HUSBAND') },
+              { to: '/myths', label: tc('NAV_MYTHS') },
             ]}
           />
         </div>

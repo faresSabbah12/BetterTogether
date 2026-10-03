@@ -31,41 +31,41 @@ export type NavItem = {
  * Add a page here, add a route in App.tsx, add its label to common.json.
  */
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/journey', labelKey: 'nav.journey', topic: 'journey', icon: Route, primary: true },
-  { to: '/symptoms', labelKey: 'nav.symptoms', topic: 'symptoms', icon: Sparkles, primary: true },
+  { to: '/journey', labelKey: 'NAV_JOURNEY', topic: 'journey', icon: Route, primary: true },
+  { to: '/symptoms', labelKey: 'NAV_SYMPTOMS', topic: 'symptoms', icon: Sparkles, primary: true },
   {
     to: '/management',
-    labelKey: 'nav.management',
+    labelKey: 'NAV_MANAGEMENT',
     topic: 'management',
     icon: Stethoscope,
     primary: true,
   },
   {
     to: '/husband',
-    labelKey: 'nav.husband',
+    labelKey: 'NAV_HUSBAND',
     topic: 'husband',
     icon: HeartHandshake,
     primary: true,
   },
   {
     to: '/activities',
-    labelKey: 'nav.activities',
+    labelKey: 'NAV_ACTIVITIES',
     topic: 'activities',
     icon: CalendarHeart,
     primary: true,
   },
   {
     to: '/resources',
-    labelKey: 'nav.resources',
+    labelKey: 'NAV_RESOURCES',
     topic: 'resources',
     icon: BookOpen,
     primary: true,
   },
-  { to: '/stories', labelKey: 'nav.stories', topic: 'stories', icon: Users },
-  { to: '/faq', labelKey: 'nav.faq', topic: 'faq', icon: HelpCircle },
-  { to: '/myths', labelKey: 'nav.myths', topic: 'myths', icon: Lightbulb },
-  { to: '/tracker', labelKey: 'nav.tracker', topic: 'tracker', icon: ClipboardList },
-  { to: '/about', labelKey: 'nav.about', topic: 'about', icon: Info },
+  { to: '/stories', labelKey: 'NAV_STORIES', topic: 'stories', icon: Users },
+  { to: '/faq', labelKey: 'NAV_FAQ', topic: 'faq', icon: HelpCircle },
+  { to: '/myths', labelKey: 'NAV_MYTHS', topic: 'myths', icon: Lightbulb },
+  { to: '/tracker', labelKey: 'NAV_TRACKER', topic: 'tracker', icon: ClipboardList },
+  { to: '/about', labelKey: 'NAV_ABOUT', topic: 'about', icon: Info },
 ];
 
 export const SECONDARY_NAV: NavItem[] = NAV_ITEMS.filter((item) => !item.primary);
@@ -91,6 +91,6 @@ export const PROJECT_INFO = {
 
 /** Local emergency / support numbers — confirm before publishing. */
 export const EMERGENCY_CONTACTS = [
-  { labelKey: 'emergency.ambulance', value: '911' },
-  { labelKey: 'emergency.familyProtection', value: '911' },
+  { labelKey: 'EMERGENCY_AMBULANCE', value: '911' },
+  { labelKey: 'EMERGENCY_FAMILY_PROTECTION', value: '911' },
 ] as const;

@@ -1,7 +1,10 @@
+import type { Bundle } from '@/i18n/flat';
+
 /**
  * All translation files are loaded from `src/locales/<lang>/<namespace>.json`.
  * Drop a new JSON file in and it is available immediately as
- * `useTranslate('<namespace>')` — no registration step.
+ * `useTranslate('<namespace>')` — no registration step. Keys are flat UPPER_SNAKE_CASE
+ * (see flat.ts); `useTranslate()` with no argument reads `common.json`.
  */
 export const LANGUAGES = ['ar', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -15,12 +18,10 @@ export const DIRECTION: Record<Language, 'rtl' | 'ltr'> = { ar: 'rtl', en: 'ltr'
 
 export const LANGUAGE_LABEL: Record<Language, string> = { ar: 'العربية', en: 'English' };
 
-type Dict = Record<string, unknown>;
-
-const files = import.meta.glob<{ default: Dict }>('../locales/*/*.json', { eager: true });
+const files = import.meta.glob<{ default: Bundle }>('../locales/*/*.json', { eager: true });
 
 /** { ar: { home: {...}, common: {...} }, en: { ... } } */
-export const resources = Object.entries(files).reduce<Record<string, Record<string, Dict>>>(
+export const resources = Object.entries(files).reduce<Record<string, Record<string, Bundle>>>(
   (acc, [path, mod]) => {
     const match = path.match(/locales\/([^/]+)\/([^/]+)\.json$/);
     if (!match) return acc;
@@ -30,13 +31,3 @@ export const resources = Object.entries(files).reduce<Record<string, Record<stri
   },
   {},
 );
-
-/** Resolve a dot path ("hero.title", "topics.items.0.label") inside a namespace object. */
-export function resolvePath(source: unknown, path: string): unknown {
-  return path
-    .split('.')
-    .reduce<unknown>(
-      (value, key) => (value == null ? undefined : (value as Record<string, unknown>)[key]),
-      source,
-    );
-}

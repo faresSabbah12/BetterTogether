@@ -13,17 +13,17 @@ import { useTranslate } from '@/i18n';
 
 export function LanguageToggle() {
   const { lang, setLang, available } = useLanguage();
-  const { t } = useTranslate('common');
+  const { t } = useTranslate();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-lg" aria-label={t('language.toggle')}>
+        <Button variant="ghost" size="icon-lg" aria-label={t('LANGUAGE_TOGGLE')}>
           <Languages aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
-        <DropdownMenuLabel>{t('language.label')}</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('LANGUAGE_LABEL')}</DropdownMenuLabel>
         {LANGUAGES.map((value) => {
           const enabled = available.includes(value);
           return (
@@ -38,7 +38,7 @@ export function LanguageToggle() {
               {lang === value && <Check aria-hidden className="size-4 text-primary" />}
               {!enabled && (
                 <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[0.7rem] text-warning">
-                  {t('language.soon')}
+                  {t('LANGUAGE_SOON')}
                 </span>
               )}
             </DropdownMenuItem>

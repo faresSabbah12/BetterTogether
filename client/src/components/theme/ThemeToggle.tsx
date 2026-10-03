@@ -12,25 +12,25 @@ import type { Theme } from '@/components/theme/ThemeProvider';
 import { useTranslate } from '@/i18n';
 
 const OPTIONS: { value: Theme; icon: typeof Sun; labelKey: string }[] = [
-  { value: 'light', icon: Sun, labelKey: 'theme.light' },
-  { value: 'dark', icon: Moon, labelKey: 'theme.dark' },
-  { value: 'system', icon: Monitor, labelKey: 'theme.system' },
+  { value: 'light', icon: Sun, labelKey: 'THEME_LIGHT' },
+  { value: 'dark', icon: Moon, labelKey: 'THEME_DARK' },
+  { value: 'system', icon: Monitor, labelKey: 'THEME_SYSTEM' },
 ];
 
 export function ThemeToggle() {
   const { theme, resolved, setTheme } = useTheme();
-  const { t } = useTranslate('common');
+  const { t } = useTranslate();
   const Icon = resolved === 'dark' ? Moon : Sun;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-lg" aria-label={t('theme.toggle')}>
+        <Button variant="ghost" size="icon-lg" aria-label={t('THEME_TOGGLE')}>
           <Icon aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-40">
-        <DropdownMenuLabel>{t('theme.label')}</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('THEME_LABEL')}</DropdownMenuLabel>
         {OPTIONS.map((option) => (
           <DropdownMenuItem
             key={option.value}

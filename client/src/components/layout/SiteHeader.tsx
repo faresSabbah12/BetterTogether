@@ -23,7 +23,7 @@ function linkClasses({ isActive }: { isActive: boolean }) {
 }
 
 export function SiteHeader() {
-  const { t } = useTranslate('common');
+  const { t } = useTranslate();
   const [open, setOpen] = useState(false);
 
   return (
@@ -40,14 +40,14 @@ export function SiteHeader() {
             م
           </span>
           <span className="flex flex-col leading-tight">
-            <span className="text-[0.95rem]">{t('brand.name')}</span>
+            <span className="text-[0.95rem]">{t('BRAND_NAME')}</span>
             <span className="latin text-[0.65rem] font-normal text-muted-foreground">
               Better Together
             </span>
           </span>
         </Link>
 
-        <nav aria-label={t('nav.mainNav')} className="mx-auto hidden lg:block">
+        <nav aria-label={t('NAV_MAIN_NAV')} className="mx-auto hidden lg:block">
           <ul className="flex items-center gap-0.5">
             {PRIMARY_NAV.map((item) => (
               <li key={item.to}>
@@ -60,7 +60,7 @@ export function SiteHeader() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="lg" className="text-sm font-medium">
-                    {t('nav.more')}
+                    {t('NAV_MORE')}
                     <ChevronDown aria-hidden />
                   </Button>
                 </DropdownMenuTrigger>
@@ -89,25 +89,25 @@ export function SiteHeader() {
                 variant="ghost"
                 size="icon-lg"
                 className="lg:hidden"
-                aria-label={t('nav.openMenu')}
+                aria-label={t('NAV_OPEN_MENU')}
               >
                 <Menu aria-hidden />
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-[88%] max-w-sm p-0 sm:max-w-sm">
               <div className="flex h-16 items-center justify-between border-b border-border px-5">
-                <SheetTitle className="text-base">{t('nav.sections')}</SheetTitle>
+                <SheetTitle className="text-base">{t('NAV_SECTIONS')}</SheetTitle>
                 <Button
                   variant="ghost"
                   size="icon-lg"
-                  aria-label={t('nav.closeMenu')}
+                  aria-label={t('NAV_CLOSE_MENU')}
                   onClick={() => setOpen(false)}
                 >
                   <X aria-hidden />
                 </Button>
               </div>
               <nav
-                aria-label={t('nav.mainNav')}
+                aria-label={t('NAV_MAIN_NAV')}
                 className="overflow-y-auto p-3"
                 onClick={() => setOpen(false)}
               >
@@ -123,7 +123,7 @@ export function SiteHeader() {
                         )
                       }
                     >
-                      {t('nav.home')}
+                      {t('NAV_HOME')}
                     </NavLink>
                   </li>
                   {NAV_ITEMS.map((item) => (
