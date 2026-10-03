@@ -138,7 +138,7 @@ export default function Activities() {
               )}
 
               {activity.tips && (
-                <div className="mt-6 rounded-2xl bg-sage-soft/45 p-4">
+                <div className="mt-6 rounded-2xl bg-success-soft/45 p-4">
                   <ul
                     className="space-y-2 ps-5 text-sm leading-[1.85] text-foreground/85"
                     style={{ listStyle: 'disc' }}

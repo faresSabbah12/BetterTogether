@@ -48,24 +48,21 @@ export default function HusbandRole() {
               <p className="mt-2 max-w-3xl leading-[1.95] text-foreground/80">{principle.body}</p>
 
               <div className="mt-6 grid gap-4 md:grid-cols-2">
-                <div className="rounded-2xl bg-sage-soft/45 p-5">
+                <div className="rounded-2xl bg-success-soft/45 p-5">
                   <ul className="space-y-2.5">
                     {principle.do.map((item) => (
                       <li key={item} className="flex gap-2.5 text-sm leading-[1.85]">
-                        <Check
-                          aria-hidden
-                          className="mt-1 size-4 shrink-0 text-accent-foreground"
-                        />
+                        <Check aria-hidden className="mt-1 size-4 shrink-0 text-success" />
                         <span>{item}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div className="rounded-2xl bg-secondary/45 p-5">
+                <div className="rounded-2xl bg-warning-soft/45 p-5">
                   <ul className="space-y-2.5">
                     {principle.avoid.map((item) => (
                       <li key={item} className="flex gap-2.5 text-sm leading-[1.85]">
-                        <X aria-hidden className="mt-1 size-4 shrink-0 text-secondary-foreground" />
+                        <X aria-hidden className="mt-1 size-4 shrink-0 text-warning" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -83,16 +80,10 @@ export default function HusbandRole() {
             <caption className="sr-only">{t('phrases.title')}</caption>
             <thead className="bg-card">
               <tr>
-                <th
-                  scope="col"
-                  className="w-1/2 p-4 text-start font-semibold text-accent-foreground"
-                >
+                <th scope="col" className="w-1/2 p-4 text-start font-semibold text-success">
                   {t('phrases.helpfulLabel')}
                 </th>
-                <th
-                  scope="col"
-                  className="w-1/2 p-4 text-start font-semibold text-secondary-foreground"
-                >
+                <th scope="col" className="w-1/2 p-4 text-start font-semibold text-warning">
                   {t('phrases.avoidLabel')}
                 </th>
               </tr>

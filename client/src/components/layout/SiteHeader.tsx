@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { LanguageToggle } from '@/components/theme/LanguageToggle';
 import { useTranslate } from '@/i18n';
 import { NAV_ITEMS, PRIMARY_NAV, SECONDARY_NAV } from '@/lib/site';
 import { cn } from '@/lib/utils';
@@ -79,6 +80,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="ms-auto flex items-center gap-1 lg:ms-0">
+          <LanguageToggle />
           <ThemeToggle />
 
           <Sheet open={open} onOpenChange={setOpen}>

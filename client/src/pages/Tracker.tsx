@@ -354,7 +354,7 @@ function TrackerSummary({
             <span className="w-32 shrink-0 truncate">{labelOf(id)}</span>
             <span className="h-2 grow rounded-full bg-muted">
               <span
-                className="block h-full rounded-full bg-mauve"
+                className="block h-full rounded-full bg-primary"
                 style={{ width: `${(count / summary.count) * 100}%` }}
               />
             </span>

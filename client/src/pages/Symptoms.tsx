@@ -107,8 +107,8 @@ export default function Symptoms() {
                 <p className="mt-4 max-w-3xl leading-[1.95] text-foreground/85">{group.detail}</p>
 
                 <div className="mt-6 grid gap-5 md:grid-cols-2">
-                  <div className="rounded-2xl bg-sage-soft/45 p-5">
-                    <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-accent-foreground">
+                  <div className="rounded-2xl bg-success-soft/45 p-5">
+                    <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-success">
                       <Lightbulb aria-hidden className="size-4" />
                       {tc('labels.practicalIdeas')}
                     </h3>
@@ -122,8 +122,8 @@ export default function Symptoms() {
                     </ul>
                   </div>
 
-                  <div className="rounded-2xl bg-secondary/45 p-5">
-                    <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-secondary-foreground">
+                  <div className="rounded-2xl bg-warning-soft/45 p-5">
+                    <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-warning">
                       <Stethoscope aria-hidden className="size-4" />
                       {tc('labels.whenToSeekHelp')}
                     </h3>

@@ -77,8 +77,8 @@ const calloutStyles = {
     Icon: Info,
   },
   warn: {
-    box: 'border-secondary-foreground/25 bg-secondary/50',
-    icon: 'text-secondary-foreground',
+    box: 'border-warning/30 bg-warning-soft/50',
+    icon: 'text-warning',
     Icon: TriangleAlert,
   },
   urgent: {
@@ -87,8 +87,8 @@ const calloutStyles = {
     Icon: TriangleAlert,
   },
   good: {
-    box: 'border-sage/30 bg-sage-soft/50',
-    icon: 'text-accent-foreground',
+    box: 'border-success/30 bg-success-soft/50',
+    icon: 'text-success',
     Icon: CheckCircle2,
   },
 } as const;

@@ -24,8 +24,8 @@ export default function About() {
 
       <Section title={t('scope.title')}>
         <div className="grid gap-5 lg:grid-cols-2">
-          <div className="rounded-3xl border border-border bg-sage-soft/40 p-6">
-            <h3 className="text-base font-semibold text-accent-foreground">{t('scope.isTitle')}</h3>
+          <div className="rounded-3xl border border-border bg-success-soft/40 p-6">
+            <h3 className="text-base font-semibold text-success">{t('scope.isTitle')}</h3>
             <ul
               className="mt-4 space-y-2.5 ps-5 text-sm leading-[1.9]"
               style={{ listStyle: 'disc' }}
@@ -35,10 +35,8 @@ export default function About() {
               ))}
             </ul>
           </div>
-          <div className="rounded-3xl border border-border bg-secondary/40 p-6">
-            <h3 className="text-base font-semibold text-secondary-foreground">
-              {t('scope.isNotTitle')}
-            </h3>
+          <div className="rounded-3xl border border-border bg-warning-soft/40 p-6">
+            <h3 className="text-base font-semibold text-warning">{t('scope.isNotTitle')}</h3>
             <ul
               className="mt-4 space-y-2.5 ps-5 text-sm leading-[1.9]"
               style={{ listStyle: 'disc' }}
@@ -321,9 +319,7 @@ function ContactForm() {
 
       <p aria-live="polite" className="mt-4 text-sm">
         {error && <span className="text-destructive">{error}</span>}
-        {status === 'done' && (
-          <span className="text-accent-foreground">{t('contact.success')}</span>
-        )}
+        {status === 'done' && <span className="text-success">{t('contact.success')}</span>}
         {status === 'error' && <span className="text-destructive">{t('contact.error')}</span>}
       </p>
     </form>
