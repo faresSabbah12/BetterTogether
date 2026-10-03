@@ -19,8 +19,16 @@ export function PageHero({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="border-b border-border bg-gradient-to-bl from-brand-soft/60 via-background to-secondary/40">
-      <div className="container-page py-10 sm:py-14">
+    <header className="relative overflow-hidden border-b border-border bg-aurora">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-24 -end-16 size-72 animate-float rounded-full bg-accent-violet/15 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-28 start-1/4 size-64 animate-float rounded-full bg-accent-teal/15 blur-3xl [animation-delay:-4s]"
+      />
+      <div className="container-page relative animate-fade-up py-10 sm:py-14">
         {eyebrow && (
           <p className="mb-3 text-sm font-medium tracking-wide text-primary">{eyebrow}</p>
         )}
@@ -60,7 +68,7 @@ export function Section({
       id={id}
       className={cn('scroll-mt-24 border-b border-border last:border-0', muted && 'bg-muted/40')}
     >
-      <div className={cn('container-page py-10 sm:py-14', className)}>
+      <div className={cn('container-page reveal py-10 sm:py-14', className)}>
         {title && <h2 className="text-2xl sm:text-3xl">{title}</h2>}
         {lead && <p className="mt-3 max-w-2xl text-foreground/75">{lead}</p>}
         {(title || lead) && <div className="mt-7">{children}</div>}
@@ -170,7 +178,7 @@ export function RelatedPages({ links }: { links: { to: string; label: string }[]
           <li key={link.to}>
             <Link
               to={link.to}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm transition-colors hover:border-primary/40 hover:bg-brand-soft/50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-brand-soft/50 hover:shadow-md hover:shadow-primary/10"
             >
               {link.label}
               <ArrowLeft aria-hidden className="size-3.5 text-primary" />

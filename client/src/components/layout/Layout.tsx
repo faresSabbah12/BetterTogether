@@ -23,6 +23,7 @@ function useScrollBehaviour() {
 
 export function Layout() {
   const { t } = useTranslate();
+  const { pathname } = useLocation();
   useScrollBehaviour();
 
   return (
@@ -36,7 +37,12 @@ export function Layout() {
 
       <SiteHeader />
 
-      <main id="main" tabIndex={-1} className="grow focus:outline-none">
+      <main
+        key={pathname}
+        id="main"
+        tabIndex={-1}
+        className="grow animate-fade-up focus:outline-none"
+      >
         <Outlet />
       </main>
 

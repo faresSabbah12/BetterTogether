@@ -64,6 +64,14 @@
   --color-info-soft: var(--info-soft);
   --color-info-foreground: var(--info-foreground);
 
+  --color-accent-teal: var(--accent-teal);
+  --color-accent-violet: var(--accent-violet);
+  --color-accent-rose: var(--accent-rose);
+  --color-accent-amber: var(--accent-amber);
+
+  --animate-fade-up: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-float: float 9s ease-in-out infinite;
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -82,127 +90,179 @@
    `secondary` and `accent` are deliberately neutral — shadcn uses them for
    button and hover states, so a tint there colours every ghost hover. */
 :root {
-  --radius: 0.75rem;
+  --radius: 0.875rem;
 
-  --background: oklch(0.972 0.006 255.5);
-  --foreground: oklch(0.242 0.025 261.1);
+  /* Main surfaces */
+  --background: oklch(0.982 0.008 240);
+  --foreground: oklch(0.235 0.03 255);
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.242 0.025 261.1);
+  --card: oklch(0.995 0.004 240);
+  --card-foreground: oklch(0.235 0.03 255);
+
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.242 0.025 261.1);
+  --popover-foreground: oklch(0.235 0.03 255);
 
-  --primary: oklch(0.474 0.141 253);
+  /* Main brand — calm healthcare blue */
+  --primary: oklch(0.57 0.15 245);
   --primary-foreground: oklch(1 0 0);
 
-  --secondary: oklch(0.945 0.009 258.3);
-  --secondary-foreground: oklch(0.3 0.025 259);
+  /* Secondary — soft family teal */
+  --secondary: oklch(0.94 0.028 190);
+  --secondary-foreground: oklch(0.3 0.05 210);
 
-  --muted: oklch(0.945 0.009 258.3);
-  --muted-foreground: oklch(0.506 0.028 254.1);
+  /* Neutral surfaces */
+  --muted: oklch(0.955 0.012 245);
+  --muted-foreground: oklch(0.51 0.035 250);
 
-  --accent: oklch(0.945 0.009 258.3);
-  --accent-foreground: oklch(0.3 0.025 259);
+  /* Hover / subtle interaction */
+  --accent: oklch(0.945 0.025 225);
+  --accent-foreground: oklch(0.3 0.055 240);
 
-  /* Clinical status scale — the lab-result convention: green normal, amber
-     borderline, red critical. On this palette it is the ONLY colour outside
-     the blue, so it stays legible as meaning rather than decoration. */
-  --destructive: oklch(0.539 0.177 28.6);
+  /* Error */
+  --destructive: oklch(0.59 0.19 25);
   --destructive-foreground: oklch(1 0 0);
-  --destructive-soft: oklch(0.945 0.02 25.2);
+  --destructive-soft: oklch(0.955 0.035 25);
 
-  --success: oklch(0.49 0.136 149.1);
-  --success-soft: oklch(0.949 0.022 155.9);
+  /* Success */
+  --success: oklch(0.57 0.14 155);
+  --success-soft: oklch(0.95 0.035 155);
   --success-foreground: oklch(1 0 0);
-  --warning: oklch(0.515 0.125 66);
-  --warning-soft: oklch(0.954 0.026 76.8);
-  --warning-foreground: oklch(1 0 0);
-  --info: oklch(0.474 0.141 253);
-  --info-soft: oklch(0.942 0.017 250.8);
+
+  /* Warning */
+  --warning: oklch(0.67 0.15 75);
+  --warning-soft: oklch(0.96 0.045 82);
+  --warning-foreground: oklch(0.25 0.04 75);
+
+  /* Informational */
+  --info: oklch(0.57 0.15 245);
+  --info-soft: oklch(0.95 0.03 245);
   --info-foreground: oklch(1 0 0);
 
-  --border: oklch(0.913 0.014 254.6);
-  --input: oklch(0.869 0.02 252.9);
-  --ring: oklch(0.474 0.141 253);
+  /* Borders */
+  --border: oklch(0.905 0.018 245);
+  --input: oklch(0.87 0.022 245);
+  --ring: oklch(0.57 0.15 245);
 
-  --brand: oklch(0.474 0.141 253);
-  --brand-soft: oklch(0.942 0.017 250.8);
+  /* Brand */
+  --brand: oklch(0.57 0.15 245);
+  --brand-soft: oklch(0.94 0.035 240);
 
-  --chart-1: oklch(0.474 0.141 253);
-  --chart-2: oklch(0.711 0.119 246.9);
-  --chart-3: oklch(0.49 0.136 149.1);
-  --chart-4: oklch(0.545 0.131 66);
-  --chart-5: oklch(0.506 0.028 254.1);
+  /* Charts */
+  --chart-1: oklch(0.57 0.15 245);
+  --chart-2: oklch(0.62 0.12 190);
+  --chart-3: oklch(0.57 0.14 155);
+  --chart-4: oklch(0.67 0.15 75);
+  --chart-5: oklch(0.62 0.12 300);
 
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.242 0.025 261.1);
-  --sidebar-primary: oklch(0.474 0.141 253);
+  /*
+   * Supporting family-oriented accents.
+   * Use these sparingly for icon chips, illustrations,
+   * profile areas and decorative elements.
+   */
+
+  --accent-teal: oklch(0.61 0.11 190);
+  --accent-teal-soft: oklch(0.95 0.035 190);
+
+  --accent-violet: oklch(0.61 0.12 295);
+  --accent-violet-soft: oklch(0.955 0.03 295);
+
+  --accent-rose: oklch(0.64 0.12 15);
+  --accent-rose-soft: oklch(0.96 0.035 15);
+
+  --accent-amber: oklch(0.68 0.13 80);
+  --accent-amber-soft: oklch(0.96 0.04 85);
+
+  /* Sidebar */
+  --sidebar: oklch(0.995 0.005 240);
+  --sidebar-foreground: oklch(0.235 0.03 255);
+
+  --sidebar-primary: oklch(0.57 0.15 245);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.945 0.009 258.3);
-  --sidebar-accent-foreground: oklch(0.3 0.025 259);
-  --sidebar-border: oklch(0.913 0.014 254.6);
-  --sidebar-ring: oklch(0.474 0.141 253);
+
+  --sidebar-accent: oklch(0.945 0.025 225);
+  --sidebar-accent-foreground: oklch(0.3 0.055 240);
+
+  --sidebar-border: oklch(0.905 0.018 245);
+  --sidebar-ring: oklch(0.57 0.15 245);
 }
 
 /* ---------- Dark theme: sterile clinical ----------
    Same one-hue discipline, matched hue-for-hue to light. Never pure black:
    a deep blue-slate is the standard for low-light clinical reading. */
 .dark {
-  --background: oklch(0.208 0.024 262.3);
-  --foreground: oklch(0.944 0.01 252.8);
+  --background: oklch(0.19 0.035 255);
+  --foreground: oklch(0.945 0.012 240);
 
-  --card: oklch(0.258 0.025 258.3);
-  --card-foreground: oklch(0.944 0.01 252.8);
-  --popover: oklch(0.258 0.025 258.3);
-  --popover-foreground: oklch(0.944 0.01 252.8);
+  --card: oklch(0.245 0.035 255);
+  --card-foreground: oklch(0.945 0.012 240);
 
-  --primary: oklch(0.711 0.119 246.9);
-  --primary-foreground: oklch(0.208 0.024 262.3);
+  --popover: oklch(0.245 0.035 255);
+  --popover-foreground: oklch(0.945 0.012 240);
 
-  --secondary: oklch(0.294 0.029 256.8);
-  --secondary-foreground: oklch(0.9 0.015 253);
+  --primary: oklch(0.72 0.12 240);
+  --primary-foreground: oklch(0.18 0.03 255);
 
-  --muted: oklch(0.294 0.029 256.8);
-  --muted-foreground: oklch(0.723 0.025 250.2);
+  --secondary: oklch(0.29 0.045 195);
+  --secondary-foreground: oklch(0.91 0.025 190);
 
-  --accent: oklch(0.294 0.029 256.8);
-  --accent-foreground: oklch(0.9 0.015 253);
+  --muted: oklch(0.29 0.035 255);
+  --muted-foreground: oklch(0.73 0.025 245);
 
-  --destructive: oklch(0.667 0.165 27.2);
-  --destructive-foreground: oklch(0.208 0.024 262.3);
-  --destructive-soft: oklch(0.257 0.037 25.3);
+  --accent: oklch(0.31 0.045 230);
+  --accent-foreground: oklch(0.92 0.02 235);
 
-  --success: oklch(0.677 0.138 151);
-  --success-soft: oklch(0.283 0.045 153.8);
-  --success-foreground: oklch(0.208 0.024 262.3);
-  --warning: oklch(0.756 0.137 77);
-  --warning-soft: oklch(0.276 0.038 82.3);
-  --warning-foreground: oklch(0.208 0.024 262.3);
-  --info: oklch(0.711 0.119 246.9);
-  --info-soft: oklch(0.293 0.039 253.5);
-  --info-foreground: oklch(0.208 0.024 262.3);
+  --destructive: oklch(0.69 0.17 25);
+  --destructive-foreground: oklch(0.19 0.035 255);
+  --destructive-soft: oklch(0.29 0.055 25);
 
-  --border: oklch(1 0 0 / 14%);
-  --input: oklch(1 0 0 / 20%);
-  --ring: oklch(0.711 0.119 246.9);
+  --success: oklch(0.71 0.13 155);
+  --success-soft: oklch(0.3 0.05 155);
+  --success-foreground: oklch(0.19 0.035 255);
 
-  --brand: oklch(0.711 0.119 246.9);
-  --brand-soft: oklch(0.293 0.039 253.5);
+  --warning: oklch(0.78 0.14 80);
+  --warning-soft: oklch(0.31 0.045 80);
+  --warning-foreground: oklch(0.19 0.035 255);
 
-  --chart-1: oklch(0.711 0.119 246.9);
-  --chart-2: oklch(0.474 0.141 253);
-  --chart-3: oklch(0.677 0.138 151);
-  --chart-4: oklch(0.756 0.137 77);
-  --chart-5: oklch(0.723 0.025 250.2);
+  --info: oklch(0.72 0.12 240);
+  --info-soft: oklch(0.3 0.05 240);
+  --info-foreground: oklch(0.19 0.035 255);
 
-  --sidebar: oklch(0.258 0.025 258.3);
-  --sidebar-foreground: oklch(0.944 0.01 252.8);
-  --sidebar-primary: oklch(0.711 0.119 246.9);
-  --sidebar-primary-foreground: oklch(0.208 0.024 262.3);
-  --sidebar-accent: oklch(0.294 0.029 256.8);
-  --sidebar-accent-foreground: oklch(0.9 0.015 253);
-  --sidebar-border: oklch(1 0 0 / 14%);
-  --sidebar-ring: oklch(0.711 0.119 246.9);
+  --border: oklch(1 0 0 / 13%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.72 0.12 240);
+
+  --brand: oklch(0.72 0.12 240);
+  --brand-soft: oklch(0.3 0.05 240);
+
+  --chart-1: oklch(0.72 0.12 240);
+  --chart-2: oklch(0.72 0.1 190);
+  --chart-3: oklch(0.71 0.13 155);
+  --chart-4: oklch(0.78 0.14 80);
+  --chart-5: oklch(0.72 0.11 295);
+
+  --accent-teal: oklch(0.74 0.1 190);
+  --accent-teal-soft: oklch(0.3 0.045 190);
+
+  --accent-violet: oklch(0.75 0.1 295);
+  --accent-violet-soft: oklch(0.3 0.05 295);
+
+  --accent-rose: oklch(0.76 0.11 15);
+  --accent-rose-soft: oklch(0.31 0.05 15);
+
+  --accent-amber: oklch(0.8 0.11 80);
+  --accent-amber-soft: oklch(0.31 0.045 80);
+
+  --sidebar: oklch(0.225 0.035 255);
+  --sidebar-foreground: oklch(0.945 0.012 240);
+
+  --sidebar-primary: oklch(0.72 0.12 240);
+  --sidebar-primary-foreground: oklch(0.19 0.035 255);
+
+  --sidebar-accent: oklch(0.3 0.04 235);
+  --sidebar-accent-foreground: oklch(0.92 0.02 235);
+
+  --sidebar-border: oklch(1 0 0 / 13%);
+  --sidebar-ring: oklch(0.72 0.12 240);
 }
 
 @layer base {
@@ -252,6 +312,82 @@
   ::selection {
     background: var(--brand-soft);
     color: var(--foreground);
+  }
+}
+
+/* ---------- Colour + motion ---------- */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes float {
+  50% {
+    transform: translate3d(0, -14px, 0) scale(1.04);
+  }
+}
+@keyframes aurora {
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Icon-chip tones: set --tone / --tone-soft once, children read them. */
+@utility tone-blue {
+  --tone: var(--primary);
+  --tone-soft: var(--brand-soft);
+}
+@utility tone-teal {
+  --tone: var(--accent-teal);
+  --tone-soft: var(--accent-teal-soft);
+}
+@utility tone-violet {
+  --tone: var(--accent-violet);
+  --tone-soft: var(--accent-violet-soft);
+}
+@utility tone-rose {
+  --tone: var(--accent-rose);
+  --tone-soft: var(--accent-rose-soft);
+}
+@utility tone-amber {
+  --tone: var(--accent-amber);
+  --tone-soft: var(--accent-amber-soft);
+}
+
+/* Slowly drifting multi-hue wash behind heroes. */
+@utility bg-aurora {
+  background-image: linear-gradient(
+    120deg,
+    color-mix(in oklch, var(--brand-soft) 90%, transparent),
+    var(--background) 38%,
+    color-mix(in oklch, var(--accent-teal-soft) 80%, transparent) 62%,
+    color-mix(in oklch, var(--accent-violet-soft) 80%, transparent)
+  );
+  background-size: 220% 220%;
+  animation: aurora 18s ease-in-out infinite;
+}
+
+@utility bg-aurora {
+  background-image: linear-gradient(
+    120deg,
+    color-mix(in oklch, var(--brand-soft) 85%, transparent),
+    var(--background) 35%,
+    color-mix(in oklch, var(--accent-teal-soft) 65%, transparent) 65%,
+    color-mix(in oklch, var(--accent-violet-soft) 50%, transparent)
+  );
+
+  background-size: 220% 220%;
+  animation: aurora 18s ease-in-out infinite;
+}
+
+/* Scroll-driven reveal: pure CSS, no observer. Browsers without
+   animation-timeline simply show the content. */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: fade-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
   }
 }
 

@@ -33,12 +33,11 @@ export function SiteHeader() {
           to="/"
           className="flex shrink-0 items-center gap-2.5 rounded-lg px-1 py-1 font-semibold"
         >
-          <span
-            aria-hidden
-            className="flex size-9 items-center justify-center rounded-xl bg-primary text-[0.95rem] font-bold text-primary-foreground"
-          >
-            م
-          </span>
+          <img
+            src="/logo.svg"
+            alt=""
+            className="size-9 rounded-xl shadow-sm shadow-primary/30 transition-transform duration-300 hover:rotate-6 hover:scale-105"
+          />
           <span className="flex flex-col leading-tight">
             <span className="text-[0.95rem]">{t('BRAND_NAME')}</span>
             <span className="latin text-[0.65rem] font-normal text-muted-foreground">

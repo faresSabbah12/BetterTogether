@@ -20,6 +20,8 @@ type ResourceItem = {
 };
 type Activity = { id: string; title: string; purpose: string; duration: string; steps: string[] };
 
+const TONES = ['blue', 'teal', 'violet', 'rose', 'amber'] as const;
+
 export default function Home() {
   const { t, list } = useTranslate('home');
   const { t: tc } = useTranslate();
@@ -35,8 +37,16 @@ export default function Home() {
   return (
     <>
       {/* ---------- Hero ---------- */}
-      <section className="border-b border-border bg-gradient-to-bl from-brand-soft/70 via-background to-secondary/45">
-        <div className="container-page grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:py-20">
+      <section className="relative overflow-hidden border-b border-border bg-aurora">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-32 -start-24 size-96 animate-float rounded-full bg-primary/15 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-32 end-0 size-96 animate-float rounded-full bg-accent-rose/12 blur-3xl [animation-delay:-5s]"
+        />
+        <div className="container-page relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:py-20">
           <div>
             <p className="mb-4 inline-flex rounded-full border border-primary/20 bg-card/70 px-3 py-1 text-xs font-medium text-primary">
               {t('HERO_EYEBROW')}
@@ -68,7 +78,7 @@ export default function Home() {
               {list<Stat>('STATS').map((stat) => (
                 <div key={stat.label}>
                   <dt className="text-xs text-muted-foreground">{stat.label}</dt>
-                  <dd className="text-lg font-semibold text-primary">{stat.value}</dd>
+                  <dd className="text-gradient text-lg font-semibold">{stat.value}</dd>
                 </div>
               ))}
             </dl>
@@ -97,7 +107,7 @@ export default function Home() {
       {/* ---------- Topics ---------- */}
       <Section muted title={t('TOPICS_TITLE')} lead={t('TOPICS_LEAD')}>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {topics.map((topic) => {
+          {topics.map((topic, i) => {
             const nav = NAV_ITEMS.find((item) => item.to === topic.to);
             return (
               <li key={topic.to}>
@@ -106,6 +116,7 @@ export default function Home() {
                   title={topic.title}
                   description={topic.description}
                   icon={nav?.icon}
+                  tone={TONES[i % TONES.length]}
                 />
               </li>
             );

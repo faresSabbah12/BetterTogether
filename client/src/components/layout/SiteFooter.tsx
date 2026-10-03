@@ -10,8 +10,13 @@ export function SiteFooter() {
     <footer className="border-t border-border bg-muted/50">
       <div className="container-page grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <p className="text-base font-semibold">{t('BRAND_NAME')}</p>
-          <p className="latin text-xs text-muted-foreground">Better Together</p>
+          <div className="flex items-center gap-3">
+            <img src="/logo.svg" alt="" className="size-10 rounded-xl shadow-sm shadow-primary/30" />
+            <div>
+              <p className="text-base font-semibold">{t('BRAND_NAME')}</p>
+              <p className="latin text-xs text-muted-foreground">Better Together</p>
+            </div>
+          </div>
           <p className="mt-4 max-w-sm text-sm leading-[1.9] text-foreground/70">
             {t('FOOTER_ABOUT')}
           </p>
