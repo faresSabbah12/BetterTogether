@@ -56,7 +56,7 @@
   "PRIVACY_ITEMS_3_LABEL": "Your preferences",
   "PRIVACY_ITEMS_3_TEXT": "We save only your light or dark theme preference and your language in the browser.",
   "PRIVACY_ITEMS_4_LABEL": "Site assistant",
-  "PRIVACY_ITEMS_4_TEXT": "The assistant currently works in demo mode: it searches the site's content on your device, does not send what you type to any outside party, and does not save the conversation text. If it is later connected to an AI provider, a clear notice will appear and your permission will be requested first.",
+  "PRIVACY_ITEMS_4_TEXT": "To compose an answer, the assistant Noor sends your question together with excerpts from this site's content to the AI model provider Groq, whose own policy governs the processing on their side. We do not store the conversation text or link it to your identity, it disappears when you close the page, and we do not ask you for a name or an email. If the provider cannot be reached, the assistant falls back to searching the site's content on your device. Please do not type information that identifies you. If you use the voice feature, your browser is what turns your speech into text and may send the audio to the browser's provider; the audio never reaches us and we do not store it. This notice also appears inside the assistant panel before you use it.",
   "PRIVACY_ITEMS_5_LABEL": "Personal experiences",
   "PRIVACY_ITEMS_5_TEXT": "If receiving experiences is enabled, a submitted experience is stored on the project's server for review and publication only, and you can ask for it to be deleted at any time.",
   "PRIVACY_ITEMS_6_LABEL": "Analytics and advertising",
