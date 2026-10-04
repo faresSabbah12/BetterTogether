@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Clock, Download, Target } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MedicalDisclaimer, Section } from '@/components/common/Page';
-import { NursePresenter } from '@/components/common/NursePresenter';
+import { NoorHero } from '@/components/assistant/NoorHero';
 import { TopicCard } from '@/components/common/TopicCard';
 import { VideoBlock } from '@/components/common/VideoBlock';
 import { usePageMeta } from '@/hooks/usePageMeta';
@@ -84,13 +84,7 @@ export default function Home() {
             </dl>
           </div>
 
-          <NursePresenter
-            alt={t('NURSE_ALT')}
-            caption={t('NURSE_CAPTION')}
-            placeholderTitle={t('NURSE_PLACEHOLDER_TITLE')}
-            placeholderHint={t('NURSE_PLACEHOLDER_HINT')}
-            className="mx-auto max-w-sm lg:max-w-none"
-          />
+          <NoorHero className="mx-auto max-w-sm lg:max-w-none" />
         </div>
       </section>
 
