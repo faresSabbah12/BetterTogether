@@ -1,36 +1,171 @@
-# صور نور | Noor's character art
+# نور ثلاثية الأبعاد | Noor's 3D model
 
-ضعي ملفات نور هنا وتظهر تلقائيًا. قبل إضافتها يظهر رمز بديل، ولا يتعطّل شيء.
+**لا يلزم وجود أي ملف هنا الآن.** نور مرسومة بالكامل داخل
+`src/components/assistant/NoorAvatar.tsx` كرسم متجهي (SVG): تظهر دائمًا، ولا
+تُحمَّل أي ملفات، وتبقى حادّة من 28 بكسل في الزرّ العائم إلى الصورة الكبيرة في
+الصفحة الرئيسية.
 
-Drop Noor's artwork here and it appears automatically. Until then an icon avatar
-is shown instead — nothing breaks.
+**Nothing is required in this folder today.** Noor is drawn entirely inside
+`src/components/assistant/NoorAvatar.tsx` as vector art: she is always present,
+downloads nothing, and stays sharp from 28px in the launcher to the large
+portrait on the home page.
 
-| الملف / File | الحالة / State | متى تظهر / Shown when |
+هذا الملف يصف الأصل ثلاثي الأبعاد الذي سيحلّ محلّ الرسم المتجهي لاحقًا.
+This file specifies the 3D asset that will replace that drawing later.
+
+---
+
+## 1. الملف المطلوب | The file to deliver
+
+| | |
+|---|---|
+| **المسار / Path** | `client/public/media/noor/noor.glb` |
+| **الصيغة / Format** | glTF 2.0 binary (`.glb`) — ملف واحد بخامات مدمجة / one file, textures embedded |
+| **الحجم / Size budget** | ≤ 5 MB (أقلّ ما يمكن / as small as possible) |
+
+المسار مُعرَّف مسبقًا في الكود باسم `NOOR_MODEL_URL` في `src/lib/noor.ts`.
+The path is already declared in code as `NOOR_MODEL_URL` in `src/lib/noor.ts`.
+
+> `.gltf` + ملفات منفصلة مقبولة لكنها أبطأ (عدّة طلبات شبكة). الأفضل `.glb`.
+> A `.gltf` plus loose files works but costs extra requests. Prefer `.glb`.
+
+---
+
+## 2. الشكل | What she must look like
+
+نور **صدريّة** (رأس وكتفان)، تواجه الكاميرا مباشرة، بتعبير هادئ ودود.
+Noor is a **bust** — head and shoulders — facing the camera, calm and friendly.
+
+- امرأة بالغة، مهنية المظهر، دافئة.
+  An adult woman, professional, warm.
+- رسم ثلاثي الأبعاد مصقول أو شبه واقعي. **ليست** أنمي، ولا كرتونًا طفوليًا.
+  Polished 3D or semi-realistic. **Not** anime, not childish cartoon.
+- ملابس محتشمة بسيطة بألوان الموقع الهادئة.
+  Modest, simple clothing in the site's soft palette.
+
+### ممنوع | Forbidden
+
+هذان القيدان ليسا تفضيلًا جماليًا — نصّ المساعد يَعِد الزائرات بهما:
+These two are not taste; they are promises the assistant's copy makes:
+
+1. **ألّا تبدو إنسانة حقيقية بعينها.** لا مسح ضوئي لوجه شخص، ولا واقعية فوتوغرافية
+   تجعل الزائرة تظنّ أنها تحادث إنسانة.
+   **She must not look like a real, identifiable person.** No face scans, no
+   photoreal rendering that could make a visitor think she is human.
+2. **ألّا تبدو كادرًا طبيًا.** لا معطف أبيض، ولا ملابس عمليات، ولا سمّاعة طبيب،
+   ولا بطاقة تعريف، ولا شارة صليب/هلال.
+   **She must not look like clinical staff.** No white coat, no scrubs, no
+   stethoscope, no ID badge, no medical cross or crescent.
+
+> نور ليست الممرضة الرقمية في الفيديو الترحيبي، وليست ممرضة ولا طبيبة.
+> Noor is not the digital nurse of the welcome video, and not a nurse or doctor.
+
+---
+
+## 3. المواصفات التقنية | Technical specification
+
+### الهندسة | Geometry
+
+| البند / Item | المطلوب / Required |
+|---|---|
+| عدد المثلثات / Triangles | 15,000 – 30,000 (صدريّة فقط / bust only) |
+| المقياس / Scale | بالأمتار، ارتفاع الرأس ≈ 0.23 م / metres, head ≈ 0.23 m tall |
+| الاتجاه / Orientation | Y لأعلى، الوجه نحو +Z / Y-up, facing +Z |
+| نقطة الأصل / Origin | بين عظمتي الترقوة / between the collarbones |
+| القصّ / Crop | أسفل الصدر مباشرة / just below the chest |
+
+### الخامات | Textures
+
+PBR metallic-roughness، 1024×1024 أو 2048×2048، بصيغة WebP أو PNG:
+PBR metallic-roughness, 1024² or 2048², as WebP or PNG:
+
+- `baseColor` — مطلوبة / required
+- `normal` — مطلوبة للبشرة والقماش / required, for skin and fabric
+- `occlusionRoughnessMetallic` (ORM، قناة واحدة مدمجة) — مطلوبة / required, packed
+- خريطة منفصلة للشعر مع ألفا / a separate hair map with alpha, if hair uses cards
+
+### العظام | Rig
+
+الحدّ الأدنى — لا حاجة لهيكل كامل:
+The minimum — no full-body skeleton is needed:
+
+```
+Root
+└── Spine
+    └── Neck
+        └── Head
+            ├── Eye.L
+            └── Eye.R
+```
+
+---
+
+## 4. حركات مطلوبة | Required animations
+
+مقاطع منفصلة داخل الملف، بهذه الأسماء بالضبط — الكود يناديها بها:
+Separate clips inside the file, named **exactly** this — the code calls them by name:
+
+| الاسم / Clip | الوصف / What it does | الطول / Length |
 |---|---|---|
-| `noor-avatar.png` | `idle` | الحالة العادية / resting state |
-| `noor-welcome.png` | `welcome` | الترحيب، وصورتها الكبيرة في الصفحة الرئيسية / greeting, and her large portrait on the home page |
-| `noor-thinking.png` | `thinking` | أثناء البحث عن إجابة / while an answer is being fetched |
-| `noor-explaining.png` | `explaining` | عند عرض نتيجة من الموقع / when results from the site are shown |
-| `noor-success.png` | `success` | عند إتمام خطوة بنجاح / when a flow completes |
-| `noor-attention.png` | `attention` | رسائل السلامة والأخطاء / safety messages and errors |
+| `idle` | تنفّس خفيف وحركة رأس دقيقة، حلقة متصلة / gentle breathing and micro head motion, seamless loop | 4–8 ث / s |
+| `listening` | ميل رأس طفيف للأمام، انتباه / slight forward head tilt, attentive | 2–4 ث / s |
+| `thinking` | نظرة جانبية قصيرة ثم عودة / brief glance aside and back | 2–3 ث / s |
+| `speaking` | إيماءات رأس خفيفة مصاحبة للكلام / light head gestures that accompany speech | 3–5 ث / s |
+| `attention` | رفع الحاجبين، تعبير مركّز / raised brows, a focused expression | 2 ث / s |
 
-## المواصفات | Specification
+الأسماء نفسها هي قيم `NoorAvatarState` في `src/lib/noor.ts`.
+Those names are exactly the values of `NoorAvatarState` in `src/lib/noor.ts`.
 
-- مربّعة (1:1)، 512×512 بكسل على الأقل — square, at least 512×512.
-- خلفية شفّافة PNG — transparent PNG.
-- الوجه في وسط الإطار؛ تُقصّ الصورة دائريًا في الزرّ العائم.
-  Keep the face centred: the launcher crops the image to a circle.
-- رسمة ثلاثية الأبعاد أو شبه واقعية، وليست صورة فوتوغرافية ولا أنمي.
-  Polished 3D or semi-realistic illustration — not a photograph, not anime.
+---
 
-## تنبيه | Important
+## 5. أشكال المزج للتزامن الشفهي | Blend shapes for lip sync
 
-نور شخصية رسومية لمساعِد ذكاء اصطناعي. هي ليست الممرضة الرقمية في الفيديو
-الترحيبي ولا إنسانًا، ويجب ألّا توحي الصورة بأنها ممرضة أو طبيبة حقيقية — نصّ
-المساعد ينصّ على ذلك صراحةً.
+**هذا أهمّ جزء في المواصفة.** بدونه لا يمكن تحريك الشفاه لاحقًا، وإعادة تصدير
+النموذج أغلى كثيرًا من إضافتها الآن.
 
-Noor is the illustrated face of an AI tool. She is **not** the digital nurse of
-the welcome video and not a person. The artwork must not imply she is a real
-nurse or doctor; the assistant's own copy states this explicitly.
+**This is the most important part of the specification.** Without it, real lip
+sync is impossible later, and re-exporting the model costs far more than adding
+these now.
 
-لتغيير المسارات: `src/lib/noor.ts` — To change the paths: `src/lib/noor.ts`.
+مطلوب **مجموعة Oculus/Ready Player Me القياسية للـ visemes** (15 شكلًا)، بهذه
+الأسماء حرفيًا:
+Required: the **standard Oculus / Ready Player Me viseme set** (15 shapes), named
+literally:
+
+```
+viseme_sil   viseme_PP   viseme_FF   viseme_TH   viseme_DD
+viseme_kk    viseme_CH   viseme_SS   viseme_nn   viseme_RR
+viseme_aa    viseme_E    viseme_I    viseme_O    viseme_U
+```
+
+بالإضافة إلى / plus:
+
+```
+eyeBlinkLeft   eyeBlinkRight   browInnerUp   browDownLeft   browDownRight
+mouthSmile     jawOpen
+```
+
+كل شكل يتراوح بين 0 و1، و0 هو الوجه المحايد.
+Each morph target ranges 0 → 1, with 0 as the neutral face.
+
+> **أسهل مصدر:** أفاتار نصفيّ من [Ready Player Me](https://readyplayer.me) يُصدَّر
+> `.glb` مع هذه الأشكال جاهزة. يصلح كنقطة بداية ثم يُعدَّل فنيًا.
+> **Easiest source:** a half-body [Ready Player Me](https://readyplayer.me)
+> avatar exports a `.glb` with this exact set already in place. It is a good
+> starting point to then art-direct.
+
+---
+
+## 6. ماذا يحدث بعد التسليم | What happens once it is delivered
+
+1. يُوضع الملف هنا باسم `noor.glb`.
+   Drop the file here as `noor.glb`.
+2. يُضاف مُحمِّل ثلاثي الأبعاد داخل `NoorAvatar.tsx` فقط — لا شيء آخر يتغيّر،
+   لأن بقية الموقع لا تعرف عن نور سوى `state` و`size`.
+   A 3D loader goes inside `NoorAvatar.tsx` and nowhere else: the rest of the
+   site knows nothing about Noor beyond `state` and `size`.
+3. يبقى الرسم المتجهي كبديل للأجهزة الضعيفة ولحالات فشل التحميل.
+   The vector drawing stays as the fallback for weak devices and failed loads.
+
+التفاصيل الكاملة في / Full detail in
+[`Docs/06-noor-ai-assistant.md`](../../../../Docs/06-noor-ai-assistant.md).

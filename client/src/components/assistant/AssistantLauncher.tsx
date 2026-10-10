@@ -69,11 +69,7 @@ export function AssistantLauncher({ showHint = true }: { showHint?: boolean }) {
           hidden={open}
           className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary p-2 text-sm font-medium text-primary-foreground shadow-lg transition-transform hover:scale-[1.02] focus-visible:outline-offset-4 sm:pe-4"
         >
-          <NoorAvatar
-            state={hintVisible ? 'welcome' : 'idle'}
-            size="sm"
-            className="rounded-full bg-primary-foreground/15 text-primary-foreground"
-          />
+          <NoorAvatar size="sm" className="rounded-full bg-primary-foreground/15" />
           <span className="hidden sm:inline">{t('LAUNCHER')}</span>
         </button>
       </div>

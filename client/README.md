@@ -38,7 +38,7 @@ That is the whole site. No database, no API key, no backend required.
 | `src/lib/` | `site.ts` (routes + project facts), `api.ts`, `assistant*.ts` (Noor), `speech.ts` |
 | `src/index.css` | Tailwind config, **all** colour tokens, base styles, print rules |
 | `api/noor.ts` | Serverless function holding `GROQ_API_KEY`. Not served by `npm run dev` — use `npx vercel dev`. |
-| `public/media/` | Videos, PDFs, Noor's artwork. See the READMEs in there. |
+| `public/media/` | Videos and PDFs. See the READMEs in there. Noor is drawn in code, not stored here — `media/noor/` only holds the spec for her future 3D model. |
 | `scripts/` | The three self-checks |
 
 ---

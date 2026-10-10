@@ -33,7 +33,7 @@ That is the whole site. No database, no API key, no backend.
 BetterTogether/
 ├── client/                     ← the website (part 1) + Noor's function (part 2)
 │   ├── api/noor.ts             ← serverless function; holds the AI key server-side
-│   ├── public/media/           ← videos, PDFs, Noor's artwork
+│   ├── public/media/           ← videos and PDFs (Noor herself is drawn in code)
 │   ├── scripts/                ← the three self-checks (`npm run check`)
 │   └── src/
 │       ├── locales/ar/*.json   ← ALL site text lives here
