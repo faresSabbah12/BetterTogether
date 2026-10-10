@@ -7,11 +7,11 @@ clinic.
 
 It is made of three parts, and only the first one is required:
 
-| # | Part | Technology | Required? |
-|---|---|---|---|
-| 1 | **The website** — every page, the symptom tracker, Noor the AI assistant | React 19 + TypeScript + Vite + Tailwind 4 | **Yes.** This is the product. |
-| 2 | **Noor's model call** — one serverless function that talks to an AI provider | Vercel Edge Function + Groq | No. Without it Noor still answers from the site's own content. |
-| 3 | **The API** — story moderation and the contact form | ASP.NET Core 9 + SQLite | No. Without it those two forms show "قريبًا" (coming soon). |
+| #   | Part                                                                         | Technology                                | Required?                                                      |
+| --- | ---------------------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------- |
+| 1   | **The website** — every page, the symptom tracker, Noor the AI assistant     | React 19 + TypeScript + Vite + Tailwind 4 | **Yes.** This is the product.                                  |
+| 2   | **Noor's model call** — one serverless function that talks to an AI provider | Vercel Edge Function + Groq               | No. Without it Noor still answers from the site's own content. |
+| 3   | **The API** — story moderation and the contact form                          | ASP.NET Core 9 + SQLite                   | No. Without it those two forms show "قريبًا" (coming soon).    |
 
 ---
 
@@ -61,15 +61,15 @@ and takes you from "I just cloned it" to "I can ship a change".
 
 Quick jumps:
 
-| I want to… | Read |
-|---|---|
-| Install and run everything | [`Docs/01-getting-started.md`](Docs/01-getting-started.md) |
-| Understand how the system fits together | [`Docs/02-architecture.md`](Docs/02-architecture.md) |
-| Change the site's text | [`Docs/04-content-and-i18n.md`](Docs/04-content-and-i18n.md) |
-| Understand Noor, the AI assistant | [`Docs/06-noor-ai-assistant.md`](Docs/06-noor-ai-assistant.md) |
-| Understand the C# backend (no C# needed) | [`Docs/07-backend-csharp.md`](Docs/07-backend-csharp.md) |
-| Deploy it | [`Docs/11-deployment.md`](Docs/11-deployment.md) |
-| Know what must be signed off before launch | [`Docs/12-review-checklist.md`](Docs/12-review-checklist.md) |
+| I want to…                                 | Read                                                           |
+| ------------------------------------------ | -------------------------------------------------------------- |
+| Install and run everything                 | [`Docs/01-getting-started.md`](Docs/01-getting-started.md)     |
+| Understand how the system fits together    | [`Docs/02-architecture.md`](Docs/02-architecture.md)           |
+| Change the site's text                     | [`Docs/04-content-and-i18n.md`](Docs/04-content-and-i18n.md)   |
+| Understand Noor, the AI assistant          | [`Docs/06-noor-ai-assistant.md`](Docs/06-noor-ai-assistant.md) |
+| Understand the C# backend (no C# needed)   | [`Docs/07-backend-csharp.md`](Docs/07-backend-csharp.md)       |
+| Deploy it                                  | [`Docs/11-deployment.md`](Docs/11-deployment.md)               |
+| Know what must be signed off before launch | [`Docs/12-review-checklist.md`](Docs/12-review-checklist.md)   |
 
 ---
 

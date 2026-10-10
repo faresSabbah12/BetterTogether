@@ -17,11 +17,11 @@ This file specifies the 3D asset that will replace that drawing later.
 
 ## 1. الملف المطلوب | The file to deliver
 
-| | |
-|---|---|
-| **المسار / Path** | `client/public/media/noor/noor.glb` |
-| **الصيغة / Format** | glTF 2.0 binary (`.glb`) — ملف واحد بخامات مدمجة / one file, textures embedded |
-| **الحجم / Size budget** | ≤ 5 MB (أقلّ ما يمكن / as small as possible) |
+|                         |                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| **المسار / Path**       | `client/public/media/noor/noor.glb`                                            |
+| **الصيغة / Format**     | glTF 2.0 binary (`.glb`) — ملف واحد بخامات مدمجة / one file, textures embedded |
+| **الحجم / Size budget** | ≤ 5 MB (أقلّ ما يمكن / as small as possible)                                   |
 
 المسار مُعرَّف مسبقًا في الكود باسم `NOOR_MODEL_URL` في `src/lib/noor.ts`.
 The path is already declared in code as `NOOR_MODEL_URL` in `src/lib/noor.ts`.
@@ -66,13 +66,13 @@ These two are not taste; they are promises the assistant's copy makes:
 
 ### الهندسة | Geometry
 
-| البند / Item | المطلوب / Required |
-|---|---|
-| عدد المثلثات / Triangles | 15,000 – 30,000 (صدريّة فقط / bust only) |
-| المقياس / Scale | بالأمتار، ارتفاع الرأس ≈ 0.23 م / metres, head ≈ 0.23 m tall |
-| الاتجاه / Orientation | Y لأعلى، الوجه نحو +Z / Y-up, facing +Z |
-| نقطة الأصل / Origin | بين عظمتي الترقوة / between the collarbones |
-| القصّ / Crop | أسفل الصدر مباشرة / just below the chest |
+| البند / Item             | المطلوب / Required                                           |
+| ------------------------ | ------------------------------------------------------------ |
+| عدد المثلثات / Triangles | 15,000 – 30,000 (صدريّة فقط / bust only)                     |
+| المقياس / Scale          | بالأمتار، ارتفاع الرأس ≈ 0.23 م / metres, head ≈ 0.23 m tall |
+| الاتجاه / Orientation    | Y لأعلى، الوجه نحو +Z / Y-up, facing +Z                      |
+| نقطة الأصل / Origin      | بين عظمتي الترقوة / between the collarbones                  |
+| القصّ / Crop             | أسفل الصدر مباشرة / just below the chest                     |
 
 ### الخامات | Textures
 
@@ -105,13 +105,13 @@ Root
 مقاطع منفصلة داخل الملف، بهذه الأسماء بالضبط — الكود يناديها بها:
 Separate clips inside the file, named **exactly** this — the code calls them by name:
 
-| الاسم / Clip | الوصف / What it does | الطول / Length |
-|---|---|---|
-| `idle` | تنفّس خفيف وحركة رأس دقيقة، حلقة متصلة / gentle breathing and micro head motion, seamless loop | 4–8 ث / s |
-| `listening` | ميل رأس طفيف للأمام، انتباه / slight forward head tilt, attentive | 2–4 ث / s |
-| `thinking` | نظرة جانبية قصيرة ثم عودة / brief glance aside and back | 2–3 ث / s |
-| `speaking` | إيماءات رأس خفيفة مصاحبة للكلام / light head gestures that accompany speech | 3–5 ث / s |
-| `attention` | رفع الحاجبين، تعبير مركّز / raised brows, a focused expression | 2 ث / s |
+| الاسم / Clip | الوصف / What it does                                                                           | الطول / Length |
+| ------------ | ---------------------------------------------------------------------------------------------- | -------------- |
+| `idle`       | تنفّس خفيف وحركة رأس دقيقة، حلقة متصلة / gentle breathing and micro head motion, seamless loop | 4–8 ث / s      |
+| `listening`  | ميل رأس طفيف للأمام، انتباه / slight forward head tilt, attentive                              | 2–4 ث / s      |
+| `thinking`   | نظرة جانبية قصيرة ثم عودة / brief glance aside and back                                        | 2–3 ث / s      |
+| `speaking`   | إيماءات رأس خفيفة مصاحبة للكلام / light head gestures that accompany speech                    | 3–5 ث / s      |
+| `attention`  | رفع الحاجبين، تعبير مركّز / raised brows, a focused expression                                 | 2 ث / s        |
 
 الأسماء نفسها هي قيم `NoorAvatarState` في `src/lib/noor.ts`.
 Those names are exactly the values of `NoorAvatarState` in `src/lib/noor.ts`.
