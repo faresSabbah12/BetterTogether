@@ -15,10 +15,13 @@
  */
 export type NoorState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'attention';
 
+/** Noor's rendered portrait, used by `NoorAvatar` at every size. */
+export const NOOR_PORTRAIT_URL = '/media/noor/noor-portrait.jpg';
+
 /**
- * Where a 3D Noor would be loaded from once a model exists — see
+ * Where a rigged 3D Noor would be loaded from once a model exists — see
  * `client/public/media/noor/README.md` for the asset specification. Nothing
- * loads this yet: `NoorAvatar` draws her as vector art, which needs no files.
+ * loads this yet: `NoorAvatar` shows the portrait above.
  */
 export const NOOR_MODEL_URL = '/media/noor/noor.glb';
 

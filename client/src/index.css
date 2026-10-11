@@ -343,32 +343,6 @@
     transform: translateY(1.6px) scaleY(1.004);
   }
 }
-/* Blinks are rare and fast; most of the cycle is the eyes simply open. */
-@keyframes noor-blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  95% {
-    transform: scaleY(0.08);
-  }
-}
-@keyframes noor-talk {
-  0%,
-  100% {
-    transform: scaleY(0.45);
-  }
-  30% {
-    transform: scaleY(1.5);
-  }
-  60% {
-    transform: scaleY(0.7);
-  }
-  80% {
-    transform: scaleY(1.2);
-  }
-}
 @keyframes noor-think {
   50% {
     transform: rotate(-2.5deg);
@@ -387,17 +361,6 @@
 
 @utility animate-noor-breathe {
   animation: noor-breathe 5s ease-in-out infinite;
-}
-/* `fill-box` keeps the origin on the shape itself, not the whole SVG canvas. */
-@utility animate-noor-blink {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: noor-blink 6.5s ease-in-out infinite;
-}
-@utility animate-noor-talk {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: noor-talk 0.42s ease-in-out infinite;
 }
 @utility animate-noor-think {
   transform-origin: 50% 75%;

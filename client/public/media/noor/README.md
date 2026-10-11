@@ -1,17 +1,16 @@
 # نور ثلاثية الأبعاد | Noor's 3D model
 
-**لا يلزم وجود أي ملف هنا الآن.** نور مرسومة بالكامل داخل
-`src/components/assistant/NoorAvatar.tsx` كرسم متجهي (SVG): تظهر دائمًا، ولا
-تُحمَّل أي ملفات، وتبقى حادّة من 28 بكسل في الزرّ العائم إلى الصورة الكبيرة في
-الصفحة الرئيسية.
+**نور اليوم صورة واحدة:** `noor-portrait.jpg` (600×600، شخصية ثلاثية الأبعاد
+شبه واقعية، من الرأس إلى الخصر). يعرضها `src/components/assistant/NoorAvatar.tsx`
+بكل الأحجام، ويقرّب على الوجه في الأحجام الصغيرة.
 
-**Nothing is required in this folder today.** Noor is drawn entirely inside
-`src/components/assistant/NoorAvatar.tsx` as vector art: she is always present,
-downloads nothing, and stays sharp from 28px in the launcher to the large
-portrait on the home page.
+**Noor today is one image:** `noor-portrait.jpg` (600×600, a semi-realistic 3D
+character, head to waist). `src/components/assistant/NoorAvatar.tsx` shows it at
+every size, zooming on her face when small. To change her look, replace that
+file with another square portrait, face in the upper middle.
 
-هذا الملف يصف الأصل ثلاثي الأبعاد الذي سيحلّ محلّ الرسم المتجهي لاحقًا.
-This file specifies the 3D asset that will replace that drawing later.
+هذا الملف يصف النموذج ثلاثي الأبعاد المتحرّك الذي قد يحلّ محلّ الصورة لاحقًا.
+This file specifies the rigged 3D model that could replace the portrait later.
 
 ---
 
@@ -164,8 +163,8 @@ Each morph target ranges 0 → 1, with 0 as the neutral face.
    لأن بقية الموقع لا تعرف عن نور سوى `state` و`size`.
    A 3D loader goes inside `NoorAvatar.tsx` and nowhere else: the rest of the
    site knows nothing about Noor beyond `state` and `size`.
-3. يبقى الرسم المتجهي كبديل للأجهزة الضعيفة ولحالات فشل التحميل.
-   The vector drawing stays as the fallback for weak devices and failed loads.
+3. تبقى الصورة كبديل للأجهزة الضعيفة ولحالات فشل التحميل.
+   The portrait stays as the fallback for weak devices and failed loads.
 
 التفاصيل الكاملة في / Full detail in
 [`Docs/06-noor-ai-assistant.md`](../../../../Docs/06-noor-ai-assistant.md).
