@@ -29,7 +29,6 @@ export function LanguageToggle() {
           return (
             <DropdownMenuItem
               key={value}
-              disabled={!enabled}
               onSelect={() => setLang(value)}
               aria-current={lang === value}
               className={lang === value ? 'bg-muted' : undefined}
