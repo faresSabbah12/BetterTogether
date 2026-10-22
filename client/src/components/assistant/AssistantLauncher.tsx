@@ -11,7 +11,8 @@ import { NOOR_HINT_STORAGE_KEY, NOOR_OPEN_EVENT } from '@/lib/noor';
  * thumb-reachable on mobile, and hidden when printing.
  *
  * `showHint` offers the one-line "need help?" prompt. Once the visitor dismisses
- * it — or opens Noor — it stays gone on this browser.
+ * it — or opens Noor — it stays gone on this browser, and so does the slow
+ * ripple that invites a first click: returning visitors get a still launcher.
  */
 export function AssistantLauncher({ showHint = true }: { showHint?: boolean }) {
   const { t } = useTranslate('assistant');
@@ -41,15 +42,15 @@ export function AssistantLauncher({ showHint = true }: { showHint?: boolean }) {
 
   return (
     <>
-      <div className="no-print fixed bottom-5 start-5 z-40 flex flex-col items-start gap-2">
+      <div className="no-print fixed bottom-5 start-5 z-40 flex animate-fade-up flex-col items-start gap-2 [animation-delay:400ms]">
         {hintVisible && (
-          <div className="animate-fade-up flex max-w-56 items-center gap-1.5 rounded-2xl rounded-es-sm border border-border bg-card px-3 py-2 shadow-md">
-            <p className="text-xs leading-snug text-foreground/80">{t('HINT')}</p>
+          <div className="flex max-w-60 animate-message-in items-center gap-1.5 rounded-2xl rounded-es-sm border border-border bg-card/95 px-3.5 py-2.5 shadow-lg backdrop-blur-sm [animation-delay:1200ms]">
+            <p className="text-xs leading-snug text-foreground/85">{t('HINT')}</p>
             <button
               type="button"
               onClick={() => setHintDismissed(true)}
               aria-label={t('HINT_DISMISS')}
-              className="-me-1 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
+              className="-me-1 rounded-full p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <X aria-hidden className="size-3.5" />
             </button>
@@ -67,7 +68,7 @@ export function AssistantLauncher({ showHint = true }: { showHint?: boolean }) {
           aria-label={t('LAUNCHER_ARIA')}
           aria-expanded={open}
           hidden={open}
-          className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary p-2 text-sm font-medium text-primary-foreground shadow-lg transition-transform hover:scale-[1.02] focus-visible:outline-offset-4 sm:pe-4"
+          className="group relative inline-flex items-center gap-2.5 rounded-full border border-primary/20 bg-primary p-1.5 text-sm font-medium text-primary-foreground shadow-lg transition-[translate,box-shadow,scale] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-offset-4 active:scale-[0.96] active:duration-100 sm:pe-5"
         >
           <NoorAvatar size="sm" className="rounded-full bg-primary-foreground/15" />
           <span className="hidden sm:inline">{t('LAUNCHER')}</span>

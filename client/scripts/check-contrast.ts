@@ -1,7 +1,7 @@
 /**
  * Self-check for the colour tokens: `npm run check:contrast`
  *
- * Guards the two rules Docs/DESIGN-SYSTEM.md states — every pair that carries
+ * Guards the rules Docs/05-design-system.md states — every pair that carries
  * small text clears WCAG AA (4.5:1), and cards stay visibly raised above the
  * page. Both are easy to break by eye when retuning a palette in OKLCH, since
  * equal lightness steps across different hues are not equally legible.
@@ -56,10 +56,13 @@ function contrast(foreground: string, background: string): number {
 const TEXT_PAIRS: [string, string][] = [
   ['foreground', 'background'],
   ['foreground', 'card'],
+  ['foreground', 'muted'],
   ['muted-foreground', 'background'],
   ['muted-foreground', 'card'],
+  ['muted-foreground', 'muted'],
   ['primary', 'background'],
   ['primary', 'card'],
+  ['primary', 'muted'],
   ['primary', 'brand-soft'],
   ['primary-foreground', 'primary'],
   ['destructive', 'card'],
@@ -71,6 +74,12 @@ const TEXT_PAIRS: [string, string][] = [
   ['warning', 'warning-soft'],
   ['warning', 'card'],
   ['info', 'info-soft'],
+  // Icon chips and their labels (the tone-* utilities), and the gradient text's far end.
+  ['accent-sage', 'accent-sage-soft'],
+  ['accent-lavender', 'accent-lavender-soft'],
+  ['accent-peach', 'accent-peach-soft'],
+  ['accent-amber', 'accent-amber-soft'],
+  ['accent-lavender', 'background'],
 ];
 
 /** Neutrals that must stay neutral. `secondary` and `accent` drive shadcn's
@@ -88,20 +97,20 @@ for (const [theme, values] of Object.entries(THEMES)) {
     );
   }
 
-  // Cards are raised by lightness alone — this system uses no shadows.
+  // Cards are raised by lightness first; shadows are kept for hover and floating layers.
   const gap = parse(values.card)[0] - parse(values.background)[0];
   assert.ok(
     Math.abs(gap) >= 0.02,
     `${theme}: --card and --background are ${Math.abs(gap).toFixed(3)} apart; cards will look flat`,
   );
 
-  // Below ~0.09 chroma a mid-lightness blue reads as grey and stops looking interactive.
+  // Below ~0.07 chroma a mid-lightness teal reads as grey and stops looking interactive.
   assert.ok(
-    parse(values.primary)[1] >= 0.09,
+    parse(values.primary)[1] >= 0.07,
     `${theme}: --primary chroma ${parse(values.primary)[1]} is too low to read as a colour`,
   );
 
-  // The one-hue rule: surfaces stay grey so colour only ever means status.
+  // Surfaces stay near-neutral so colour only ever means action or status.
   for (const token of NEUTRALS) {
     const chroma = parse(values[token])[1];
     assert.ok(
@@ -110,12 +119,12 @@ for (const [theme, values] of Object.entries(THEMES)) {
     );
   }
 
-  // Everything that does carry colour sits on one hue, bar the status scale.
+  // Every action colour sits on the one Noor teal hue, bar the status scale.
   for (const token of ['primary', 'brand', 'ring', 'info']) {
     const hue = parse(values[token])[2];
     assert.ok(
-      hue >= 235 && hue <= 270,
-      `${theme}: --${token} is at hue ${hue}, outside the clinical blue band (235-270)`,
+      hue >= 170 && hue <= 200,
+      `${theme}: --${token} is at hue ${hue}, outside the Noor teal band (170-200)`,
     );
   }
 }

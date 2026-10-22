@@ -22,8 +22,22 @@ const Tracker = lazy(() => import('@/pages/Tracker'));
 const About = lazy(() => import('@/pages/About'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 
+/** Three quiet dots, held back 300ms so a fast load never flashes them. */
 function PageFallback() {
-  return <div className="container-page py-24" aria-busy="true" />;
+  return (
+    <div
+      className="container-page flex animate-fade-in justify-center gap-1.5 py-32 [animation-delay:300ms]"
+      aria-busy="true"
+    >
+      {[0, 150, 300].map((delay) => (
+        <span
+          key={delay}
+          className="size-2 animate-noor-typing rounded-full bg-primary/60"
+          style={{ animationDelay: `${delay}ms` }}
+        />
+      ))}
+    </div>
+  );
 }
 
 function App() {

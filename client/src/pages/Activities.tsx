@@ -64,7 +64,7 @@ export default function Activities() {
               <li key={activity.id}>
                 <a
                   href={`#${activity.id}`}
-                  className="inline-block rounded-full border border-border bg-card px-3.5 py-1.5 text-sm transition-colors hover:border-primary/40 hover:bg-brand-soft/40"
+                  className="inline-block rounded-full border border-border bg-card px-3.5 py-1.5 text-sm shadow-xs transition-[translate,border-color,background-color,color] duration-200 hover:-translate-y-px hover:border-primary/35 hover:bg-brand-soft/50 hover:text-primary active:translate-y-0"
                 >
                   {activity.title}
                 </a>

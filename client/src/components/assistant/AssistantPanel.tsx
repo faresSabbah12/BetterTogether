@@ -77,6 +77,9 @@ export function AssistantPanel({
   /** Set when the microphone never opened — denied, or no device. */
   const [voiceError, setVoiceError] = useState(false);
   const [micSupported] = useState(voiceInputSupported);
+  /** Playing the exit animation; `onClose` runs when it ends. */
+  const [closing, setClosing] = useState(false);
+  const requestClose = useCallback(() => setClosing(true), []);
   const cancelListenRef = useRef<(() => void) | null>(null);
   const submitRef = useRef<(text: string, aloud?: boolean) => void>(() => {});
   const logRef = useRef<HTMLDivElement>(null);
@@ -103,7 +106,7 @@ export function AssistantPanel({
   // Escape closes; focus stays inside the panel while it is open.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') requestClose();
       if (event.key !== 'Tab' || !panelRef.current) return;
       const focusables = panelRef.current.querySelectorAll<HTMLElement>(
         'button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])',
@@ -121,7 +124,7 @@ export function AssistantPanel({
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [requestClose]);
 
   /** What Noor says out loud — the model's reply, or the same text the panel shows. */
   function spokenAnswer(answer: AssistantAnswer) {
@@ -243,22 +246,35 @@ export function AssistantPanel({
       role="dialog"
       aria-modal="true"
       aria-labelledby="assistant-title"
-      className="fixed inset-0 z-50 flex flex-col bg-card shadow-2xl sm:inset-auto sm:bottom-24 sm:start-6 sm:h-[min(42rem,calc(100vh-8rem))] sm:w-[26rem] sm:rounded-3xl sm:border sm:border-border"
+      // Grows out of the launcher's corner (bottom-start) and sinks back into it.
+      onAnimationEnd={(event) => {
+        if (closing && event.target === event.currentTarget) onClose();
+      }}
+      className={cn(
+        'fixed inset-0 z-50 flex origin-bottom-left flex-col overflow-hidden bg-card shadow-2xl sm:inset-auto sm:bottom-24 sm:start-6 sm:h-[min(42rem,calc(100dvh-8rem))] sm:w-[26rem] sm:rounded-3xl sm:border sm:border-border rtl:origin-bottom-right',
+        closing ? 'animate-panel-out' : 'animate-panel-in',
+      )}
     >
-      <div className="flex items-start gap-3 border-b border-border p-4">
-        <NoorAvatar state={state} />
+      <div className="flex items-center gap-3 border-b border-border bg-[linear-gradient(120deg,color-mix(in_oklch,var(--sage)_30%,var(--card)),color-mix(in_oklch,var(--lavender)_28%,var(--card)))] p-4">
+        <NoorAvatar state={state} className="rounded-full shadow-sm ring-2 ring-card" />
         <div className="min-w-0 grow">
           <div className="flex items-center gap-2">
             <h2 id="assistant-title" className="text-base font-semibold">
               {t('PANEL_TITLE')}
             </h2>
-            <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[0.65rem] font-medium text-secondary-foreground">
+            <span className="rounded-full bg-card/80 px-2 py-0.5 text-[0.65rem] font-medium text-secondary-foreground">
               {t('BADGE')}
             </span>
           </div>
           <p className="text-xs text-muted-foreground">{t('PANEL_SUBTITLE')}</p>
         </div>
-        <Button variant="ghost" size="icon-sm" aria-label={t('CLOSE')} onClick={onClose}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="rounded-full hover:bg-card/70"
+          aria-label={t('CLOSE')}
+          onClick={requestClose}
+        >
           <X aria-hidden />
         </Button>
       </div>
@@ -297,8 +313,8 @@ export function AssistantPanel({
           {pending && (
             <div className="space-y-2">
               <UserBubble>{pending}</UserBubble>
-              <div className="flex items-center gap-2.5">
-                <NoorAvatar state="thinking" size="sm" />
+              <div className="flex animate-message-in items-center gap-2.5">
+                <NoorAvatar state="thinking" size="sm" className="rounded-full ring-2 ring-card" />
                 <TypingIndicator label={t('THINKING')} />
               </div>
             </div>
@@ -307,12 +323,24 @@ export function AssistantPanel({
           {failed && (
             <div className="space-y-2">
               <UserBubble>{failed}</UserBubble>
-              <div className="w-fit max-w-[92%] rounded-2xl rounded-ss-sm border border-border bg-muted px-3.5 py-3">
-                <p className="text-sm leading-[1.85]">{t('ERROR')}</p>
-                <Button variant="outline" size="sm" className="mt-2" onClick={() => submit(failed)}>
-                  <RotateCcw aria-hidden />
-                  {t('RETRY')}
-                </Button>
+              <div className="flex animate-message-in items-start gap-2.5">
+                <NoorAvatar
+                  state="attention"
+                  size="sm"
+                  className="mt-0.5 rounded-full ring-2 ring-card"
+                />
+                <div className="w-fit max-w-[92%] rounded-2xl rounded-ss-md border border-border/70 bg-muted px-4 py-3">
+                  <p className="text-sm leading-[1.85]">{t('ERROR')}</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => submit(failed)}
+                  >
+                    <RotateCcw aria-hidden />
+                    {t('RETRY')}
+                  </Button>
+                </div>
               </div>
             </div>
           )}
@@ -346,7 +374,7 @@ export function AssistantPanel({
                     type="button"
                     onClick={() => submit(preset)}
                     disabled={Boolean(pending)}
-                    className="rounded-full border border-border bg-background px-3 py-1.5 text-start text-xs transition-colors hover:border-primary/40 hover:bg-brand-soft/40 disabled:opacity-50"
+                    className="rounded-full border border-border bg-card px-3 py-1.5 text-start text-xs shadow-xs transition-[translate,border-color,background-color,color] duration-200 hover:-translate-y-px hover:border-primary/35 hover:bg-brand-soft/50 hover:text-primary active:translate-y-0 disabled:pointer-events-none disabled:opacity-50"
                   >
                     {preset}
                   </button>
@@ -357,7 +385,9 @@ export function AssistantPanel({
         )}
 
         <details className="mt-5 rounded-xl border border-border bg-muted/50 p-3 text-xs">
-          <summary className="cursor-pointer font-medium">{t('LIMITS_TITLE')}</summary>
+          <summary className="cursor-pointer font-medium transition-colors hover:text-primary">
+            {t('LIMITS_TITLE')}
+          </summary>
           <ul className="mt-2 space-y-1 ps-4 text-muted-foreground" style={{ listStyle: 'disc' }}>
             {list<string>('LIMITS_ITEMS').map((item) => (
               <li key={item}>{item}</li>
@@ -367,7 +397,7 @@ export function AssistantPanel({
       </div>
 
       <form
-        className="border-t border-border p-3"
+        className="border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onSubmit={(event) => {
           event.preventDefault();
           submit(question);
@@ -383,7 +413,7 @@ export function AssistantPanel({
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             placeholder={t('INPUT_PLACEHOLDER')}
-            className="h-10"
+            className="h-10 rounded-full px-4"
             autoComplete="off"
           />
           {micSupported && (
@@ -404,6 +434,7 @@ export function AssistantPanel({
           <Button
             type="submit"
             size="icon-lg"
+            className="rounded-full"
             aria-label={pending ? t('SENDING') : t('SEND')}
             disabled={!question.trim() || Boolean(pending)}
           >
@@ -417,7 +448,7 @@ export function AssistantPanel({
               setTurns([]);
               setFailed(null);
             }}
-            className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            className="mt-2 inline-flex items-center gap-1.5 rounded-md px-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
           >
             <Trash2 aria-hidden className="size-3.5" />
             {t('CLEAR')}
@@ -430,7 +461,7 @@ export function AssistantPanel({
 
 function UserBubble({ children }: { children: string }) {
   return (
-    <p className="ms-auto w-fit max-w-[85%] rounded-2xl rounded-se-sm bg-primary px-3.5 py-2 text-sm text-primary-foreground">
+    <p className="ms-auto w-fit max-w-[85%] animate-message-in rounded-2xl rounded-se-md bg-primary px-4 py-2.5 text-sm text-primary-foreground shadow-xs">
       {children}
     </p>
   );
@@ -439,13 +470,13 @@ function UserBubble({ children }: { children: string }) {
 /** Three dots for sighted visitors, a sentence for screen readers. */
 function TypingIndicator({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-2xl rounded-ss-sm bg-muted px-3.5 py-3">
+    <span className="inline-flex items-center gap-1.5 rounded-2xl rounded-ss-md border border-border/70 bg-muted px-4 py-3.5">
       <span className="sr-only">{label}</span>
       {[0, 150, 300].map((delay) => (
         <span
           key={delay}
           aria-hidden
-          className="size-1.5 animate-bounce rounded-full bg-muted-foreground/70"
+          className="size-1.5 animate-noor-typing rounded-full bg-primary/70"
           style={{ animationDelay: `${delay}ms` }}
         />
       ))}
@@ -471,82 +502,92 @@ function AnswerBubble({ answer }: { answer: AssistantAnswer }) {
     </div>
   );
 
+  // Her small portrait sits beside every reply, so the column reads as hers.
   return (
-    <div className="animate-fade-up space-y-2">
-      {safetyBlock}
+    <div className="flex animate-message-in items-start gap-2.5">
+      <NoorAvatar
+        state={answer.safety ? 'attention' : 'idle'}
+        size="sm"
+        className="mt-0.5 rounded-full ring-2 ring-card"
+      />
+      <div className="min-w-0 grow space-y-2">
+        {safetyBlock}
 
-      {answer.text ? (
-        <div className="w-fit max-w-[92%] space-y-2 rounded-2xl rounded-ss-sm bg-muted px-3.5 py-3">
-          <p className="whitespace-pre-line text-sm leading-[1.85]">{answer.text}</p>
-          {answer.matches.length > 0 && (
-            <>
-              <p className="text-xs font-medium text-muted-foreground">{t('SOURCES_LABEL')}</p>
-              <ul className="flex flex-wrap gap-1.5">
-                {answer.matches.map((match) => (
-                  <li key={match.id}>
-                    <Link
-                      to={match.to}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs hover:border-primary/40"
-                    >
-                      <Sparkles aria-hidden className="size-3 text-primary" />
-                      {match.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          <p className="text-[0.7rem] text-muted-foreground">{tc('DISCLAIMER_SHORT')}</p>
-        </div>
-      ) : answer.matches.length > 0 ? (
-        <div className="w-fit max-w-[92%] space-y-2 rounded-2xl rounded-ss-sm bg-muted px-3.5 py-3">
-          <p className="text-sm">{t('ANSWER_INTRO')}</p>
-          {answer.matches.map((match) => (
-            <div key={match.id} className="rounded-xl border border-border bg-card p-3">
-              <p className="text-sm font-semibold">{match.title}</p>
-              <p className="mt-1 line-clamp-4 text-xs leading-[1.8] text-foreground/75">
-                {match.text}
-              </p>
-              <Link
-                to={match.to}
-                className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
-              >
-                <ArrowLeft aria-hidden className="size-3" />
-                {match.page}
-              </Link>
-            </div>
-          ))}
-          <p className="text-[0.7rem] text-muted-foreground">{tc('DISCLAIMER_SHORT')}</p>
-        </div>
-      ) : (
-        !answer.safety && (
-          <div className="w-fit max-w-[92%] space-y-2 rounded-2xl rounded-ss-sm bg-muted px-3.5 py-3">
-            <p className="text-sm leading-[1.85]">{t('FALLBACK')}</p>
-            <p className="text-xs font-medium text-muted-foreground">{t('FALLBACK_LINKS_LABEL')}</p>
-            <ul className="flex flex-wrap gap-1.5">
-              {FALLBACK_LINKS.map((to) => {
-                const item = NAV_ITEMS.find((navItem) => navItem.to === to);
-                if (!item) return null;
-                return (
-                  <li key={to}>
-                    <Link
-                      to={to}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs hover:border-primary/40"
-                    >
-                      <Sparkles aria-hidden className="size-3 text-primary" />
-                      {tc(item.labelKey)}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+        {answer.text ? (
+          <div className="w-fit max-w-[92%] space-y-2 rounded-2xl rounded-ss-md border border-border/70 bg-muted px-4 py-3">
+            <p className="whitespace-pre-line text-sm leading-[1.85]">{answer.text}</p>
+            {answer.matches.length > 0 && (
+              <>
+                <p className="text-xs font-medium text-muted-foreground">{t('SOURCES_LABEL')}</p>
+                <ul className="flex flex-wrap gap-1.5">
+                  {answer.matches.map((match) => (
+                    <li key={match.id}>
+                      <Link
+                        to={match.to}
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs transition-colors hover:border-primary/40 hover:text-primary"
+                      >
+                        <Sparkles aria-hidden className="size-3 text-primary" />
+                        {match.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <p className="text-[0.7rem] text-muted-foreground">{tc('DISCLAIMER_SHORT')}</p>
           </div>
-        )
-      )}
+        ) : answer.matches.length > 0 ? (
+          <div className="w-fit max-w-[92%] space-y-2 rounded-2xl rounded-ss-md border border-border/70 bg-muted px-4 py-3">
+            <p className="text-sm">{t('ANSWER_INTRO')}</p>
+            {answer.matches.map((match) => (
+              <div key={match.id} className="rounded-xl border border-border bg-card p-3">
+                <p className="text-sm font-semibold">{match.title}</p>
+                <p className="mt-1 line-clamp-4 text-xs leading-[1.8] text-foreground/75">
+                  {match.text}
+                </p>
+                <Link
+                  to={match.to}
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  <ArrowLeft aria-hidden className="size-3 ltr:-scale-x-100" />
+                  {match.page}
+                </Link>
+              </div>
+            ))}
+            <p className="text-[0.7rem] text-muted-foreground">{tc('DISCLAIMER_SHORT')}</p>
+          </div>
+        ) : (
+          !answer.safety && (
+            <div className="w-fit max-w-[92%] space-y-2 rounded-2xl rounded-ss-md border border-border/70 bg-muted px-4 py-3">
+              <p className="text-sm leading-[1.85]">{t('FALLBACK')}</p>
+              <p className="text-xs font-medium text-muted-foreground">
+                {t('FALLBACK_LINKS_LABEL')}
+              </p>
+              <ul className="flex flex-wrap gap-1.5">
+                {FALLBACK_LINKS.map((to) => {
+                  const item = NAV_ITEMS.find((navItem) => navItem.to === to);
+                  if (!item) return null;
+                  return (
+                    <li key={to}>
+                      <Link
+                        to={to}
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs transition-colors hover:border-primary/40 hover:text-primary"
+                      >
+                        <Sparkles aria-hidden className="size-3 text-primary" />
+                        {tc(item.labelKey)}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )
+        )}
 
-      {answer.safety && answer.matches.length === 0 && (
-        <p className="text-xs text-muted-foreground">{t('INDIVIDUAL_CARE')}</p>
-      )}
+        {answer.safety && answer.matches.length === 0 && (
+          <p className="text-xs text-muted-foreground">{t('INDIVIDUAL_CARE')}</p>
+        )}
+      </div>
     </div>
   );
 }

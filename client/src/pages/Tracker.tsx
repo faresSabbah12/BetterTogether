@@ -87,7 +87,7 @@ export default function Tracker() {
           <button
             type="button"
             onClick={onDeleteAll}
-            className="no-print mt-3 inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10"
+            className="no-print mt-3 inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
           >
             <Trash2 aria-hidden className="size-3.5" />
             {t('PRIVACY_DELETE_ALL')}
@@ -250,7 +250,7 @@ export default function Tracker() {
                           type="button"
                           onClick={() => remove(entry.id)}
                           aria-label={t('LIST_DELETE_ROW')}
-                          className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 aria-hidden className="size-4" />
                         </button>

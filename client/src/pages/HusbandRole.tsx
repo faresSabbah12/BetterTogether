@@ -116,7 +116,7 @@ export default function HusbandRole() {
             <Button asChild size="lg" className="mt-4">
               <Link to="/activities">
                 {t('CTA_BUTTON')}
-                <ArrowLeft aria-hidden />
+                <ArrowLeft aria-hidden className="ltr:-scale-x-100" />
               </Link>
             </Button>
           </div>

@@ -17,30 +17,36 @@ import { cn } from '@/lib/utils';
 
 function linkClasses({ isActive }: { isActive: boolean }) {
   return cn(
-    'rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted',
-    isActive && 'bg-brand-soft/70 text-primary',
+    'rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-foreground/80 transition-colors hover:bg-accent hover:text-accent-foreground',
+    isActive && 'bg-brand-soft text-primary hover:bg-brand-soft hover:text-primary',
   );
 }
 
 export function SiteHeader() {
-  const { t } = useTranslate();
+  const { t, dir, lang } = useTranslate();
   const [open, setOpen] = useState(false);
+  // English labels run about twice as long as the Arabic ones: only three fit
+  // beside the logo, so the rest lead the "more" menu instead of wrapping.
+  const inBar = lang === 'ar' ? PRIMARY_NAV.length : 3;
+  const barItems = PRIMARY_NAV.slice(0, inBar);
+  const moreItems = [...PRIMARY_NAV.slice(inBar), ...SECONDARY_NAV];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
+    <header className="header-elevate sticky top-0 z-40 border-b border-border bg-background/75 backdrop-blur-lg backdrop-saturate-150">
       <div className="container-page flex h-16 items-center gap-2">
         <Link
           to="/"
-          className="flex shrink-0 items-center gap-2.5 rounded-lg px-1 py-1 font-semibold"
+          className="group flex shrink-0 items-center gap-2.5 rounded-lg px-1 py-1 font-semibold"
         >
           <img
             src="/logo.svg"
             alt=""
-            className="size-9 rounded-xl shadow-sm shadow-primary/30 transition-transform duration-300 hover:rotate-6 hover:scale-105"
+            className="size-9 rounded-xl shadow-sm transition-transform duration-300 ease-out group-hover:scale-105"
           />
           <span className="flex flex-col leading-tight">
             <span className="text-[0.95rem]">{t('BRAND_NAME')}</span>
-            <span className="latin text-[0.65rem] font-normal text-muted-foreground">
+            {/* The Latin name under the Arabic one; in English it would repeat itself. */}
+            <span className="latin text-[0.65rem] font-normal text-muted-foreground ltr:hidden">
               Better Together
             </span>
           </span>
@@ -48,7 +54,7 @@ export function SiteHeader() {
 
         <nav aria-label={t('NAV_MAIN_NAV')} className="mx-auto hidden lg:block">
           <ul className="flex items-center gap-0.5">
-            {PRIMARY_NAV.map((item) => (
+            {barItems.map((item) => (
               <li key={item.to}>
                 <NavLink to={item.to} className={linkClasses}>
                   {t(item.labelKey)}
@@ -58,13 +64,20 @@ export function SiteHeader() {
             <li>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="lg" className="text-sm font-medium">
+                  <Button
+                    variant="ghost"
+                    size="lg"
+                    className="px-3 text-sm font-medium text-foreground/80"
+                  >
                     {t('NAV_MORE')}
-                    <ChevronDown aria-hidden />
+                    <ChevronDown
+                      aria-hidden
+                      className="transition-transform duration-200 group-aria-expanded/button:rotate-180"
+                    />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-56">
-                  {SECONDARY_NAV.map((item) => (
+                  {moreItems.map((item) => (
                     <DropdownMenuItem key={item.to} asChild>
                       <Link to={item.to}>
                         <item.icon aria-hidden />
@@ -93,7 +106,12 @@ export function SiteHeader() {
                 <Menu aria-hidden />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[88%] max-w-sm p-0 sm:max-w-sm">
+            {/* Opens from the start edge: right in Arabic, left in English. */}
+            <SheetContent
+              side={dir === 'rtl' ? 'right' : 'left'}
+              showCloseButton={false}
+              className="w-[88%] max-w-sm gap-0 p-0 sm:max-w-sm"
+            >
               <div className="flex h-16 items-center justify-between border-b border-border px-5">
                 <SheetTitle className="text-base">{t('NAV_SECTIONS')}</SheetTitle>
                 <Button
@@ -117,8 +135,8 @@ export function SiteHeader() {
                       end
                       className={({ isActive }) =>
                         cn(
-                          'flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors hover:bg-muted',
-                          isActive && 'bg-brand-soft/70 text-primary',
+                          'flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground',
+                          isActive && 'bg-brand-soft text-primary',
                         )
                       }
                     >
@@ -131,8 +149,8 @@ export function SiteHeader() {
                         to={item.to}
                         className={({ isActive }) =>
                           cn(
-                            'flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors hover:bg-muted',
-                            isActive && 'bg-brand-soft/70 text-primary',
+                            'flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground',
+                            isActive && 'bg-brand-soft text-primary',
                           )
                         }
                       >
