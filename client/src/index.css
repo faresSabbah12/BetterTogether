@@ -333,6 +333,43 @@
   }
 }
 
+/* ---------- Noor's idle life (see components/assistant/NoorAvatar.tsx) ----------
+   She must look alive rather than placed. The global reduced-motion rule below
+   stops all of it for visitors who ask for that, which is why none of these
+   animations carry meaning on their own — the panel always says in words what
+   Noor is doing. */
+@keyframes noor-breathe {
+  50% {
+    transform: translateY(1.6px) scaleY(1.004);
+  }
+}
+@keyframes noor-think {
+  50% {
+    transform: rotate(-2.5deg);
+  }
+}
+@keyframes noor-listen {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+@utility animate-noor-breathe {
+  animation: noor-breathe 5s ease-in-out infinite;
+}
+@utility animate-noor-think {
+  transform-origin: 50% 75%;
+  animation: noor-think 2.6s ease-in-out infinite;
+}
+@utility animate-noor-listen {
+  animation: noor-listen 1.6s ease-out infinite;
+}
+
 /* Icon-chip tones: set --tone / --tone-soft once, children read them. */
 @utility tone-blue {
   --tone: var(--primary);

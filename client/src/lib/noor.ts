@@ -9,22 +9,21 @@
  * Her wording lives in the locale files; only her visual configuration is here.
  */
 
-/** The visual states Noor can present. Each one may carry its own artwork. */
-export type NoorState = 'idle' | 'welcome' | 'thinking' | 'explaining' | 'success' | 'attention';
+/**
+ * What Noor is doing right now. The avatar reads this and nothing else, so a new
+ * way of drawing her (a 3D model, say) only has to understand these five words.
+ */
+export type NoorState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'attention';
+
+/** Noor's rendered portrait, used by `NoorAvatar` at every size. */
+export const NOOR_PORTRAIT_URL = '/media/noor/noor-portrait.jpg';
 
 /**
- * Where Noor's character art lives. Drop the files in `client/public/media/noor/`
- * and they appear automatically; until then every state falls back to an icon
- * avatar, so the UI never depends on the artwork existing.
+ * Where a rigged 3D Noor would be loaded from once a model exists — see
+ * `client/public/media/noor/README.md` for the asset specification. Nothing
+ * loads this yet: `NoorAvatar` shows the portrait above.
  */
-export const NOOR_IMAGES: Record<NoorState, string> = {
-  idle: '/media/noor/noor-avatar.png',
-  welcome: '/media/noor/noor-welcome.png',
-  thinking: '/media/noor/noor-thinking.png',
-  explaining: '/media/noor/noor-explaining.png',
-  success: '/media/noor/noor-success.png',
-  attention: '/media/noor/noor-attention.png',
-};
+export const NOOR_MODEL_URL = '/media/noor/noor.glb';
 
 /** Remembers that the visitor dismissed the launcher hint. Browser-only, never sent anywhere. */
 export const NOOR_HINT_STORAGE_KEY = 'bt.noor.hint-dismissed';

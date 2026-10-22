@@ -81,16 +81,66 @@ export function listen(lang: string, { onStart, onResult, onEnd }: Handlers): ()
   return () => recognition.abort();
 }
 
-/** Reads Noor's answer aloud, replacing anything already being spoken. */
-export function speak(text: string, lang: string) {
-  if (!voiceOutputSupported() || !text) return;
+/**
+ * The installed voice closest to `locale`, preferring an exact tag (`ar-JO`)
+ * over the same language (`ar-EG`). Undefined means "let the browser choose" —
+ * every platform ships a different set, and a missing Arabic voice must not
+ * stop Noor speaking.
+ */
+function voiceFor(locale: string) {
+  const voices = window.speechSynthesis.getVoices();
+  const language = locale.split('-')[0];
+  return (
+    voices.find((voice) => voice.lang.replace('_', '-') === locale) ??
+    voices.find((voice) => voice.lang.startsWith(language))
+  );
+}
+
+/**
+ * Reads Noor's answer aloud, replacing anything already being spoken.
+ *
+ * `onStart`/`onEnd` drive her mouth and the voice button's label, so they must
+ * both fire or neither: an unsupported browser calls `onEnd` immediately rather
+ * than leaving the interface waiting on a voice that will never arrive.
+ */
+export function speak(text: string, lang: string, onStart?: () => void, onEnd?: () => void) {
+  if (!voiceOutputSupported() || !text) {
+    onEnd?.();
+    return;
+  }
+  silenceCurrent();
   window.speechSynthesis.cancel();
+
+  const locale = localeOf(lang);
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = localeOf(lang);
+  utterance.lang = locale;
   utterance.rate = 0.95;
+  // Chrome loads voices asynchronously; an empty list here just means default.
+  const match = voiceFor(locale);
+  if (match) utterance.voice = match;
+
+  utterance.onstart = () => onStart?.();
+  utterance.onend = () => onEnd?.();
+  utterance.onerror = () => onEnd?.();
+  current = utterance;
   window.speechSynthesis.speak(utterance);
 }
 
+/**
+ * The utterance being spoken, kept only so its callbacks can be detached before
+ * it is cancelled. Without this, cancelling fires the old utterance's `onend`
+ * — sometimes after the replacement has already started — and the interface
+ * decides Noor stopped talking while she is mid-sentence.
+ */
+let current: SpeechSynthesisUtterance | null = null;
+
+function silenceCurrent() {
+  if (current) current.onstart = current.onend = current.onerror = null;
+  current = null;
+}
+
 export function stopSpeaking() {
-  if (voiceOutputSupported()) window.speechSynthesis.cancel();
+  if (!voiceOutputSupported()) return;
+  silenceCurrent();
+  window.speechSynthesis.cancel();
 }

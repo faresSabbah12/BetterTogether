@@ -1,6 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, Info, Mic, RotateCcw, Send, Sparkles, Square, Trash2, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  Info,
+  Loader2,
+  Mic,
+  MicOff,
+  RotateCcw,
+  Send,
+  Sparkles,
+  Square,
+  Trash2,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { NoorAvatar } from '@/components/assistant/NoorAvatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,15 +29,29 @@ type Turn = { id: number; question: string; answer: AssistantAnswer };
 
 const FALLBACK_LINKS = ['/journey', '/symptoms', '/management', '/faq'];
 
-/** Which face Noor wears, derived from the conversation — no separate state to keep in sync. */
-function noorState(turns: Turn[], pending: string | null, failed: string | null): NoorState {
+/**
+ * Which face Noor wears, derived from what is already happening — there is no
+ * separate avatar state to keep in sync. Order matters: what she is doing right
+ * now outranks how the last answer turned out.
+ */
+function noorState({
+  listening,
+  speaking,
+  pending,
+  failed,
+  turns,
+}: {
+  listening: boolean;
+  speaking: boolean;
+  pending: string | null;
+  failed: string | null;
+  turns: Turn[];
+}): NoorState {
+  if (listening) return 'listening';
   if (pending) return 'thinking';
+  if (speaking) return 'speaking';
   if (failed) return 'attention';
-  if (turns.length === 0) return 'welcome';
-
-  const last = turns[turns.length - 1].answer;
-  if (last.safety) return 'attention';
-  return last.matches.length > 0 ? 'explaining' : 'idle';
+  return turns[turns.length - 1]?.answer.safety ? 'attention' : 'idle';
 }
 
 export function AssistantPanel({
@@ -44,6 +72,10 @@ export function AssistantPanel({
   /** The question whose answer failed, kept so it can be retried. */
   const [failed, setFailed] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
+  /** True while the browser is actually reading an answer aloud. */
+  const [speaking, setSpeaking] = useState(false);
+  /** Set when the microphone never opened — denied, or no device. */
+  const [voiceError, setVoiceError] = useState(false);
   const [micSupported] = useState(voiceInputSupported);
   const cancelListenRef = useRef<(() => void) | null>(null);
   const submitRef = useRef<(text: string, aloud?: boolean) => void>(() => {});
@@ -55,13 +87,16 @@ export function AssistantPanel({
   const topic = current?.topic ?? 'default';
   const presets = list<string>(toKey('PRESETS', topic));
   const pageLabel = current ? tc(current.labelKey) : tc('NAV_HOME');
-  const state = noorState(turns, pending, failed);
+  const state = noorState({ listening, speaking, pending, failed, turns });
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
+  // Follow the conversation as it grows — but not on open, where scrolling to
+  // the bottom would skip straight past Noor to the empty end of the panel.
   useEffect(() => {
+    if (!turns.length && !pending && !failed) return;
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: 'smooth' });
   }, [turns, pending, failed]);
 
@@ -96,18 +131,32 @@ export function AssistantPanel({
     return t('FALLBACK');
   }
 
+  /** Silence Noor. `stopSpeaking` detaches the callbacks, so clear the flag here. */
+  function hush() {
+    stopSpeaking();
+    setSpeaking(false);
+  }
+
   async function submit(text: string, aloud = false) {
     const value = text.trim();
     if (!value || pending) return;
 
-    stopSpeaking();
+    hush();
     setQuestion('');
     setFailed(null);
+    setVoiceError(false);
     setPending(value);
     try {
       const answer = await ask(value);
       setTurns((previous) => [...previous, { id: Date.now(), question: value, answer }]);
-      if (aloud) speak(spokenAnswer(answer), lang);
+      if (aloud) {
+        speak(
+          spokenAnswer(answer),
+          lang,
+          () => setSpeaking(true),
+          () => setSpeaking(false),
+        );
+      }
     } catch {
       // Never surface the underlying error to the visitor — offer the retry instead.
       setFailed(value);
@@ -123,12 +172,61 @@ export function AssistantPanel({
 
   const startListening = useCallback(() => {
     stopSpeaking();
+    // The microphone going live is the only proof it was allowed: if `onEnd`
+    // arrives without it, the visitor was never heard and should be told so.
+    // Clearing the other flags there too keeps this function free of
+    // synchronous state updates, so the auto-start effect below is safe.
+    let live = false;
     cancelListenRef.current = listen(lang, {
-      onStart: () => setListening(true),
+      onStart: () => {
+        live = true;
+        setListening(true);
+        setSpeaking(false);
+        setVoiceError(false);
+      },
       onResult: (transcript) => submitRef.current(transcript, true),
-      onEnd: () => setListening(false),
+      onEnd: () => {
+        setListening(false);
+        if (!live) setVoiceError(true);
+      },
     });
   }, [lang]);
+
+  /**
+   * The microphone button's five states. Each one names itself out loud, so the
+   * button is never a mystery icon whose meaning depends on an animation.
+   */
+  const mic = pending
+    ? ({
+        Icon: Loader2,
+        label: t('VOICE_PROCESSING'),
+        variant: 'outline',
+        animate: 'animate-spin',
+        onClick: () => {},
+      } as const)
+    : listening
+      ? ({
+          Icon: Square,
+          label: t('VOICE_STOP'),
+          variant: 'default',
+          animate: 'animate-pulse',
+          onClick: () => cancelListenRef.current?.(),
+        } as const)
+      : speaking
+        ? ({
+            Icon: VolumeX,
+            label: t('VOICE_STOP_SPEAKING'),
+            variant: 'default',
+            animate: '',
+            onClick: hush,
+          } as const)
+        : ({
+            Icon: voiceError ? MicOff : Mic,
+            label: t('VOICE_START'),
+            variant: voiceError ? 'destructive' : 'outline',
+            animate: '',
+            onClick: startListening,
+          } as const);
 
   // Opened by voice? Start listening. Leaving always stops the mic and the voice.
   useEffect(() => {
@@ -166,6 +264,16 @@ export function AssistantPanel({
       </div>
 
       <div ref={logRef} className="grow overflow-y-auto p-4">
+        {/* Before the first question Noor herself opens the panel — she is the
+            identity, so she comes before the words about her. She disappears
+            as soon as there is a conversation to make room for. */}
+        {turns.length === 0 && !pending && !failed && (
+          <div className="animate-fade-up mb-4 flex flex-col items-center text-center">
+            <NoorAvatar state={state} size="xl" className="aspect-square max-w-40" />
+            <p className="mt-3 text-sm leading-[1.85] text-foreground/75">{t('GREETING')}</p>
+          </div>
+        )}
+
         <div className="rounded-xl border border-primary/20 bg-brand-soft/30 p-3 text-xs leading-[1.85] text-foreground/80">
           <p className="flex gap-2">
             <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" />
@@ -179,15 +287,6 @@ export function AssistantPanel({
         </p>
 
         <div aria-live="polite" className="mt-4 space-y-4" role="log" aria-label={t('PANEL_TITLE')}>
-          {turns.length === 0 && !pending && !failed && (
-            <div className="flex items-start gap-2.5">
-              <NoorAvatar state="welcome" size="sm" />
-              <p className="animate-fade-up text-sm leading-[1.85] text-foreground/75">
-                {t('GREETING')}
-              </p>
-            </div>
-          )}
-
           {turns.map((turn) => (
             <div key={turn.id} className="space-y-2">
               <UserBubble>{turn.question}</UserBubble>
@@ -218,12 +317,23 @@ export function AssistantPanel({
             </div>
           )}
 
+          {/* What Noor is doing, in words. Her animation says the same thing, but
+              it is cancelled under reduced motion and invisible to a screen reader. */}
           {listening && (
             <p className="flex items-center gap-2 text-xs font-medium text-primary">
               <Mic aria-hidden className="size-3.5 animate-pulse" />
               {t('VOICE_LISTENING')}
             </p>
           )}
+
+          {speaking && (
+            <p className="flex items-center gap-2 text-xs font-medium text-primary">
+              <Volume2 aria-hidden className="size-3.5" />
+              {t('VOICE_SPEAKING')}
+            </p>
+          )}
+
+          {voiceError && <p className="text-xs text-muted-foreground">{t('VOICE_ERROR')}</p>}
         </div>
 
         {presets.length > 0 && (
@@ -280,13 +390,15 @@ export function AssistantPanel({
             <Button
               type="button"
               size="icon-lg"
-              variant={listening ? 'default' : 'outline'}
-              aria-label={listening ? t('VOICE_STOP') : t('VOICE_START')}
-              aria-pressed={listening}
+              variant={mic.variant}
+              aria-label={mic.label}
+              aria-pressed={Boolean(pending || listening || speaking)}
+              // No repeat presses while an answer is in flight; stopping the
+              // microphone or Noor's voice stays available at every other point.
               disabled={Boolean(pending)}
-              onClick={() => (listening ? cancelListenRef.current?.() : startListening())}
+              onClick={mic.onClick}
             >
-              {listening ? <Square aria-hidden className="animate-pulse" /> : <Mic aria-hidden />}
+              <mic.Icon aria-hidden className={mic.animate} />
             </Button>
           )}
           <Button
