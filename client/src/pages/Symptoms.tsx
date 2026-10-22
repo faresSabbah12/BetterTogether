@@ -83,7 +83,7 @@ export default function Symptoms() {
               <li key={group.id}>
                 <a
                   href={`#${group.id}`}
-                  className="inline-block rounded-full border border-border bg-card px-3.5 py-1.5 text-sm transition-colors hover:border-primary/40 hover:bg-brand-soft/40"
+                  className="inline-block rounded-full border border-border bg-card px-3.5 py-1.5 text-sm shadow-xs transition-[translate,border-color,background-color,color] duration-200 hover:-translate-y-px hover:border-primary/35 hover:bg-brand-soft/50 hover:text-primary active:translate-y-0"
                 >
                   {group.title}
                 </a>
@@ -152,7 +152,7 @@ export default function Symptoms() {
             <Button asChild size="lg" className="mt-4">
               <Link to="/tracker">
                 {t('TRACKER_CTA_CTA')}
-                <ArrowLeft aria-hidden />
+                <ArrowLeft aria-hidden className="ltr:-scale-x-100" />
               </Link>
             </Button>
           </div>

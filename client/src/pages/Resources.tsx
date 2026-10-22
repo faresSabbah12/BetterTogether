@@ -130,7 +130,7 @@ export default function Resources() {
                         <Button asChild size="lg" variant="ghost">
                           <Link to={item.linkTo}>
                             {tc('ACTIONS_VIEW')}
-                            <ArrowLeft aria-hidden />
+                            <ArrowLeft aria-hidden className="ltr:-scale-x-100" />
                           </Link>
                         </Button>
                       )}
@@ -151,7 +151,7 @@ export default function Resources() {
                 href={reference.url}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="flex h-full flex-col rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/40"
+                className="flex h-full flex-col rounded-2xl border border-border bg-card p-4 shadow-xs transition-[translate,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md"
               >
                 <span className="latin text-sm font-medium">{reference.title}</span>
                 <span className="latin mt-1 text-xs text-muted-foreground">

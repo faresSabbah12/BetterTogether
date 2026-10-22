@@ -1,4 +1,5 @@
 import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import { Direction } from 'radix-ui';
 import { DEFAULT_LANGUAGE, DIRECTION, ENABLED_LANGUAGES, type Language } from '@/i18n/resources';
 
 const STORAGE_KEY = 'bt.lang';
@@ -45,5 +46,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     [lang, setLang],
   );
 
-  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+  // Radix menus, radio groups and accordions read direction from here, so arrow
+  // keys and alignment follow the page in both languages.
+  return (
+    <LanguageContext.Provider value={value}>
+      <Direction.Provider dir={value.dir}>{children}</Direction.Provider>
+    </LanguageContext.Provider>
+  );
 }

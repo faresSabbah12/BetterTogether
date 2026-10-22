@@ -11,8 +11,8 @@ export type Language = (typeof LANGUAGES)[number];
 
 export const DEFAULT_LANGUAGE: Language = 'ar';
 
-/** Languages the UI is actually complete in. Add 'en' once every namespace is translated. */
-export const ENABLED_LANGUAGES: Language[] = ['ar'];
+/** Languages the UI is complete in — every namespace translated. */
+export const ENABLED_LANGUAGES: Language[] = ['ar', 'en'];
 
 export const DIRECTION: Record<Language, 'rtl' | 'ltr'> = { ar: 'rtl', en: 'ltr' };
 

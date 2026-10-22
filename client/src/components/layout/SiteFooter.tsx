@@ -7,7 +7,7 @@ export function SiteFooter() {
   const { t } = useTranslate();
 
   return (
-    <footer className="border-t border-border bg-muted/50">
+    <footer className="border-t border-border bg-[linear-gradient(180deg,var(--muted),color-mix(in_oklch,var(--sage)_18%,var(--muted)))]">
       <div className="container-page grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-3">
@@ -18,7 +18,7 @@ export function SiteFooter() {
             />
             <div>
               <p className="text-base font-semibold">{t('BRAND_NAME')}</p>
-              <p className="latin text-xs text-muted-foreground">Better Together</p>
+              <p className="latin text-xs text-muted-foreground ltr:hidden">Better Together</p>
             </div>
           </div>
           <p className="mt-4 max-w-sm text-sm leading-[1.9] text-foreground/70">
@@ -39,7 +39,7 @@ export function SiteFooter() {
               <li key={item.to}>
                 <Link
                   to={item.to}
-                  className="text-sm text-foreground/70 underline-offset-4 hover:text-primary hover:underline"
+                  className="text-sm text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline"
                 >
                   {t(item.labelKey)}
                 </Link>
@@ -54,7 +54,7 @@ export function SiteFooter() {
             <li>
               <Link
                 to="/about#privacy"
-                className="text-sm text-foreground/70 underline-offset-4 hover:text-primary hover:underline"
+                className="text-sm text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline"
               >
                 {t('FOOTER_PRIVACY')}
               </Link>
@@ -62,7 +62,7 @@ export function SiteFooter() {
             <li>
               <Link
                 to="/about#accessibility"
-                className="text-sm text-foreground/70 underline-offset-4 hover:text-primary hover:underline"
+                className="text-sm text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline"
               >
                 {t('FOOTER_ACCESSIBILITY')}
               </Link>
@@ -70,7 +70,7 @@ export function SiteFooter() {
             <li>
               <Link
                 to="/about#disclaimer"
-                className="text-sm text-foreground/70 underline-offset-4 hover:text-primary hover:underline"
+                className="text-sm text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline"
               >
                 {t('FOOTER_DISCLAIMER')}
               </Link>
@@ -78,7 +78,7 @@ export function SiteFooter() {
             <li>
               <Link
                 to="/about#contact"
-                className="text-sm text-foreground/70 underline-offset-4 hover:text-primary hover:underline"
+                className="text-sm text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline"
               >
                 {t('FOOTER_CONTACT')}
               </Link>
@@ -95,9 +95,12 @@ export function SiteFooter() {
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="no-print inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-muted"
+            className="no-print group inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-accent"
           >
-            <ArrowUp aria-hidden className="size-3.5" />
+            <ArrowUp
+              aria-hidden
+              className="size-3.5 transition-transform duration-200 group-hover:-translate-y-0.5"
+            />
             {t('FOOTER_BACK_TO_TOP')}
           </button>
         </div>

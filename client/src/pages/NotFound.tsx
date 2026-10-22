@@ -18,7 +18,7 @@ export default function NotFound() {
       <Button asChild size="lg" className="mt-7 h-11 px-5">
         <Link to="/">
           {t('ACTIONS_BACK_HOME')}
-          <ArrowLeft aria-hidden />
+          <ArrowLeft aria-hidden className="ltr:-scale-x-100" />
         </Link>
       </Button>
 
@@ -27,7 +27,7 @@ export default function NotFound() {
           <li key={item.to}>
             <Link
               to={item.to}
-              className="inline-block rounded-full border border-border bg-card px-3.5 py-1.5 text-sm hover:border-primary/40"
+              className="inline-block rounded-full border border-border bg-card px-3.5 py-1.5 text-sm shadow-xs transition-[translate,border-color,background-color,color] duration-200 hover:-translate-y-px hover:border-primary/35 hover:bg-brand-soft/50 hover:text-primary active:translate-y-0"
             >
               {t(item.labelKey)}
             </Link>

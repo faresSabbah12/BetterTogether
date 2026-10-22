@@ -3,7 +3,7 @@ import { ArrowLeft, BookOpen, Clock, Download, Target } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MedicalDisclaimer, Section } from '@/components/common/Page';
 import { NoorHero } from '@/components/assistant/NoorHero';
-import { TopicCard } from '@/components/common/TopicCard';
+import { TopicCard, type Tone } from '@/components/common/TopicCard';
 import { VideoBlock } from '@/components/common/VideoBlock';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useTranslate } from '@/i18n';
@@ -20,7 +20,7 @@ type ResourceItem = {
 };
 type Activity = { id: string; title: string; purpose: string; duration: string; steps: string[] };
 
-const TONES = ['blue', 'teal', 'violet', 'rose', 'amber'] as const;
+const TONES: Tone[] = ['brand', 'sage', 'lavender', 'peach', 'amber'];
 
 export default function Home() {
   const { t, list } = useTranslate('home');
@@ -40,15 +40,16 @@ export default function Home() {
       <section className="relative overflow-hidden border-b border-border bg-aurora">
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-32 -start-24 size-96 animate-float rounded-full bg-primary/15 blur-3xl"
+          className="pointer-events-none absolute -top-32 -start-24 size-96 animate-float rounded-full bg-sage/50 blur-3xl will-change-transform"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -bottom-32 end-0 size-96 animate-float rounded-full bg-accent-rose/12 blur-3xl [animation-delay:-5s]"
+          className="pointer-events-none absolute -bottom-32 end-0 size-96 animate-float rounded-full bg-peach/60 blur-3xl will-change-transform [animation-delay:-6s] dark:bg-peach/30"
         />
         <div className="container-page relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:py-20">
           <div>
-            <p className="mb-4 inline-flex rounded-full border border-primary/20 bg-card/70 px-3 py-1 text-xs font-medium text-primary">
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-card/70 px-3 py-1 text-xs font-medium text-primary shadow-xs backdrop-blur-sm">
+              <span aria-hidden className="size-1.5 rounded-full bg-primary/70" />
               {t('HERO_EYEBROW')}
             </p>
             <h1 className="text-3xl leading-[1.35] sm:text-4xl lg:text-[2.85rem]">
@@ -62,7 +63,7 @@ export default function Home() {
               <Button asChild size="lg" className="h-11 px-5 text-[0.95rem]">
                 <Link to="/journey">
                   {t('HERO_PRIMARY_CTA')}
-                  <ArrowLeft aria-hidden />
+                  <ArrowLeft aria-hidden className="ltr:-scale-x-100" />
                 </Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="h-11 px-5 text-[0.95rem]">
@@ -70,7 +71,7 @@ export default function Home() {
               </Button>
             </div>
 
-            <p className="mt-7 max-w-xl rounded-xl border border-border bg-card/60 px-4 py-3 text-sm leading-[1.85] text-muted-foreground">
+            <p className="mt-7 max-w-xl rounded-xl border border-border bg-card/70 px-4 py-3 text-sm leading-[1.85] text-muted-foreground backdrop-blur-sm">
               {t('HERO_NOTE')}
             </p>
 
@@ -129,9 +130,9 @@ export default function Home() {
               {featuredResources.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4"
+                  className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs"
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft/70 text-primary">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-primary">
                     {item.type === 'booklet' ? (
                       <BookOpen aria-hidden className="size-5" />
                     ) : (
@@ -152,13 +153,13 @@ export default function Home() {
             <Button asChild variant="outline" size="lg" className="mt-5">
               <Link to="/resources">
                 {t('RESOURCES_CTA')}
-                <ArrowLeft aria-hidden />
+                <ArrowLeft aria-hidden className="ltr:-scale-x-100" />
               </Link>
             </Button>
           </div>
 
           {featuredActivity && (
-            <div className="rounded-3xl border border-border bg-secondary/35 p-6">
+            <div className="rounded-3xl border border-border bg-[linear-gradient(160deg,var(--secondary),color-mix(in_oklch,var(--lavender)_35%,var(--card)))] p-6 shadow-xs sm:p-7">
               <p className="text-xs font-medium text-secondary-foreground">{t('ACTIVITY_TITLE')}</p>
               <h3 className="mt-2 text-xl font-semibold">{featuredActivity.title}</h3>
 
@@ -191,7 +192,7 @@ export default function Home() {
               <Button asChild size="lg" className="mt-5">
                 <Link to={`/activities#${featuredActivity.id}`}>
                   {t('ACTIVITY_CTA')}
-                  <ArrowLeft aria-hidden />
+                  <ArrowLeft aria-hidden className="ltr:-scale-x-100" />
                 </Link>
               </Button>
             </div>
@@ -208,7 +209,7 @@ export default function Home() {
             <Button asChild variant="outline" size="lg" className="mt-5">
               <Link to="/about">
                 {t('ABOUT_CTA')}
-                <ArrowLeft aria-hidden />
+                <ArrowLeft aria-hidden className="ltr:-scale-x-100" />
               </Link>
             </Button>
           </div>

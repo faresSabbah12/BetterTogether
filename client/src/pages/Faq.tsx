@@ -97,7 +97,7 @@ export default function FaqPage() {
                             to={item.link}
                             className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
                           >
-                            <ArrowLeft aria-hidden className="size-3.5" />
+                            <ArrowLeft aria-hidden className="size-3.5 ltr:-scale-x-100" />
                             {tc('ACTIONS_READ_MORE')}
                           </Link>
                         )}
@@ -120,7 +120,7 @@ export default function FaqPage() {
               to="/about#contact"
               className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
-              <ArrowLeft aria-hidden className="size-4" />
+              <ArrowLeft aria-hidden className="size-4 ltr:-scale-x-100" />
               {t('CTA_CONTACT')}
             </Link>
           </div>

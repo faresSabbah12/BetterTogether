@@ -22,22 +22,25 @@ export function PageHero({
     <header className="relative overflow-hidden border-b border-border bg-aurora">
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-24 -end-16 size-72 animate-float rounded-full bg-accent-violet/15 blur-3xl"
+        className="pointer-events-none absolute -top-24 -end-16 size-72 animate-float rounded-full bg-lavender/60 blur-3xl will-change-transform"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute -bottom-28 start-1/4 size-64 animate-float rounded-full bg-accent-teal/15 blur-3xl [animation-delay:-4s]"
+        className="pointer-events-none absolute -bottom-28 start-1/4 size-64 animate-float rounded-full bg-sage/45 blur-3xl will-change-transform [animation-delay:-6s]"
       />
       <div className="container-page relative animate-fade-up py-10 sm:py-14">
         {eyebrow && (
-          <p className="mb-3 text-sm font-medium tracking-wide text-primary">{eyebrow}</p>
+          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-card/70 px-3 py-1 text-xs font-medium text-primary shadow-xs backdrop-blur-sm">
+            <span aria-hidden className="size-1.5 rounded-full bg-primary/70" />
+            {eyebrow}
+          </p>
         )}
         <h1 className="max-w-3xl text-3xl sm:text-4xl lg:text-[2.6rem]">{title}</h1>
         {lead && (
           <p className="mt-5 max-w-2xl text-base leading-[1.95] text-foreground/80">{lead}</p>
         )}
         {note && (
-          <p className="mt-5 max-w-2xl rounded-xl border border-border bg-card/70 px-4 py-3 text-sm text-muted-foreground">
+          <p className="mt-5 max-w-2xl rounded-xl border border-border bg-card/75 px-4 py-3 text-sm text-muted-foreground backdrop-blur-sm">
             {note}
           </p>
         )}
@@ -80,7 +83,7 @@ export function Section({
 
 const calloutStyles = {
   info: {
-    box: 'border-primary/25 bg-brand-soft/40',
+    box: 'border-primary/20 bg-brand-soft/50',
     icon: 'text-primary',
     Icon: Info,
   },
@@ -153,8 +156,10 @@ export function SourceList({ items }: { items: string[] }) {
   if (!items.length) return null;
 
   return (
-    <details className="rounded-xl border border-border bg-card/60 px-4 py-3 text-sm">
-      <summary className="cursor-pointer font-medium">{t('LABELS_SOURCES')}</summary>
+    <details className="group rounded-xl border border-border bg-card/60 px-4 py-3 text-sm">
+      <summary className="cursor-pointer font-medium transition-colors hover:text-primary">
+        {t('LABELS_SOURCES')}
+      </summary>
       <ul className="mt-3 space-y-1.5 ps-5 text-muted-foreground" style={{ listStyle: 'disc' }}>
         {items.map((item) => (
           <li key={item} className="latin text-start">
@@ -178,10 +183,13 @@ export function RelatedPages({ links }: { links: { to: string; label: string }[]
           <li key={link.to}>
             <Link
               to={link.to}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-brand-soft/50 hover:shadow-md hover:shadow-primary/10"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm shadow-xs transition-[translate,box-shadow,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-brand-soft/50 hover:shadow-md active:translate-y-0"
             >
               {link.label}
-              <ArrowLeft aria-hidden className="size-3.5 text-primary" />
+              <ArrowLeft
+                aria-hidden
+                className="size-3.5 text-primary transition-transform duration-200 ltr:-scale-x-100 ltr:group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5"
+              />
             </Link>
           </li>
         ))}
@@ -241,7 +249,7 @@ export function PrintButton({
       type="button"
       onClick={() => window.print()}
       className={cn(
-        'no-print inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium transition-colors hover:bg-muted',
+        'no-print inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium shadow-xs transition-[background-color,border-color,scale] hover:border-primary/30 hover:bg-accent active:scale-[0.97]',
         variant === 'secondary' && 'bg-secondary text-secondary-foreground',
         variant === 'default' && 'border-transparent bg-primary text-primary-foreground',
         className,
