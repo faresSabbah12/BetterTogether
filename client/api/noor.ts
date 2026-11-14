@@ -14,7 +14,7 @@
  */
 import { SYSTEM } from './noorPrompt';
 
-const MODEL = 'google/gemini-3-flash-preview';
+const MODEL = 'google/gemini-3.1-flash-lite';
 
 type Excerpt = { title?: unknown; page?: unknown; text?: unknown };
 
