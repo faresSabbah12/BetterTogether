@@ -5,7 +5,6 @@ import {
   PageHero,
   PrintButton,
   RelatedPages,
-  ReviewBadge,
   Section,
   SourceList,
   UrgentCareBox,
@@ -36,9 +35,7 @@ export default function Management() {
         title={t('HERO_TITLE')}
         lead={t('HERO_LEAD')}
         note={t('HERO_REVIEW_NOTE')}
-      >
-        <ReviewBadge />
-      </PageHero>
+      ></PageHero>
 
       <Section>
         <Callout

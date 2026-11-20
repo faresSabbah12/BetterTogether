@@ -7,7 +7,6 @@ import {
   MedicalDisclaimer,
   PageHero,
   RelatedPages,
-  ReviewBadge,
   Section,
   SourceList,
   UrgentCareBox,
@@ -51,9 +50,7 @@ export default function Symptoms() {
         title={t('HERO_TITLE')}
         lead={t('HERO_LEAD')}
         note={t('HERO_NOTE')}
-      >
-        <ReviewBadge />
-      </PageHero>
+      ></PageHero>
 
       <Section>
         <div className="mb-8 max-w-md">
