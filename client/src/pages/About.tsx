@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Callout, PageHero, RelatedPages, ReviewBadge, Section } from '@/components/common/Page';
+import { Callout, PageHero, RelatedPages, Section } from '@/components/common/Page';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useTranslate } from '@/i18n';
 import { api, isApiConfigured } from '@/lib/api';
@@ -86,7 +86,6 @@ export default function About() {
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <ReviewBadge className="mt-5" />
       </Section>
 
       <Section id="contact" muted title={t('CONTACT_TITLE')} lead={t('CONTACT_LEAD')}>

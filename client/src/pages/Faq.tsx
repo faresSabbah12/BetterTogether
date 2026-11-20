@@ -8,13 +8,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Input } from '@/components/ui/input';
-import {
-  MedicalDisclaimer,
-  PageHero,
-  RelatedPages,
-  ReviewBadge,
-  Section,
-} from '@/components/common/Page';
+import { MedicalDisclaimer, PageHero, RelatedPages, Section } from '@/components/common/Page';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useTranslate } from '@/i18n';
 import { normalize } from '@/lib/assistant';
@@ -51,9 +45,7 @@ export default function FaqPage() {
         title={t('HERO_TITLE')}
         lead={t('HERO_LEAD')}
         note={t('HERO_NOTE')}
-      >
-        <ReviewBadge />
-      </PageHero>
+      ></PageHero>
 
       <Section>
         <div className="mb-8 max-w-md">
