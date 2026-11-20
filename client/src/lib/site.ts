@@ -82,9 +82,8 @@ export const PROJECT_INFO = {
   role: 'طالبة دكتوراه في التمريض',
   institution: 'كلية التمريض — الجامعة الأردنية',
   supervisor: '', // اتركيه فارغًا حتى تزويدنا بالاسم المعتمد
-  email: '', // مثال: better.together@example.jo
-  phone: '',
-  address: '',
+  email: 'hsabbah21@yahoo.com', // مثال: better.together@example.jo
+  phone: '+9627 9692 8214',
   approvalStatement: '', // نص الموافقة الأخلاقية كما اعتُمد حرفيًا، إن وُجد
   lastReviewed: '', // تاريخ آخر مراجعة طبية معتمدة، مثال: 2026-01-15
 } as const;
