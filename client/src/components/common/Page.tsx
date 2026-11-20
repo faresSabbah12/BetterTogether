@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Info, Printer, TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslate } from '@/i18n';
-import { PROJECT_INFO } from '@/lib/site';
 
 /** Page-wide top area: eyebrow + H1 + lead + optional note. */
 export function PageHero({
@@ -128,26 +127,6 @@ export function Callout({
         </div>
       </div>
     </div>
-  );
-}
-
-/** Shows the medical-review date, or an explicit "awaiting review" state. */
-export function ReviewBadge({ date, className }: { date?: string; className?: string }) {
-  const { t } = useTranslate();
-  const reviewed = date || PROJECT_INFO.lastReviewed;
-
-  return (
-    <p className={cn('text-xs text-muted-foreground', className)}>
-      {reviewed ? (
-        <>
-          {t('LABELS_LAST_REVIEWED')}: <span className="latin">{reviewed}</span>
-        </>
-      ) : (
-        <span className="rounded-md bg-secondary px-2 py-0.5 text-secondary-foreground">
-          {t('LABELS_NOT_REVIEWED_YET')}
-        </span>
-      )}
-    </p>
   );
 }
 
