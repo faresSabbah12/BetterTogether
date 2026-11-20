@@ -34,16 +34,11 @@ export default function Management() {
         eyebrow={t('HERO_EYEBROW')}
         title={t('HERO_TITLE')}
         lead={t('HERO_LEAD')}
-        note={t('HERO_REVIEW_NOTE')}
       ></PageHero>
 
       <Section>
-        <Callout
-          variant="warn"
-          title={tc('LABELS_NEEDS_CLINICAL_REVIEW')}
-          className="mb-9 max-w-3xl"
-        >
-          <p>{t('HERO_WARNING')}</p>
+        <Callout variant="warn" title={t('HERO_WARNING')} className="mb-9 max-w-3xl">
+          <p></p>
         </Callout>
 
         <nav aria-label={tc('LABELS_ON_THIS_PAGE')} className="mb-10">
