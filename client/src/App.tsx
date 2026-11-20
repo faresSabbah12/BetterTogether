@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { PageFallback, RequireAdmin, RequireAuth } from '@/components/auth/commonRouters';
 import { Layout } from '@/components/layout/Layout';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { LanguageProvider } from '@/i18n';
@@ -20,25 +21,9 @@ const Faq = lazy(() => import('@/pages/Faq'));
 const Myths = lazy(() => import('@/pages/Myths'));
 const Tracker = lazy(() => import('@/pages/Tracker'));
 const About = lazy(() => import('@/pages/About'));
+const Profile = lazy(() => import('@/pages/Profile'));
+const Admin = lazy(() => import('@/pages/Admin'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
-
-/** Three quiet dots, held back 300ms so a fast load never flashes them. */
-function PageFallback() {
-  return (
-    <div
-      className="container-page flex animate-fade-in justify-center gap-1.5 py-32 [animation-delay:300ms]"
-      aria-busy="true"
-    >
-      {[0, 150, 300].map((delay) => (
-        <span
-          key={delay}
-          className="size-2 animate-noor-typing rounded-full bg-primary/60"
-          style={{ animationDelay: `${delay}ms` }}
-        />
-      ))}
-    </div>
-  );
-}
 
 function App() {
   return (
@@ -58,8 +43,15 @@ function App() {
                 <Route path="stories" element={<Stories />} />
                 <Route path="faq" element={<Faq />} />
                 <Route path="myths" element={<Myths />} />
-                <Route path="tracker" element={<Tracker />} />
                 <Route path="about" element={<About />} />
+                <Route element={<RequireAuth />}>
+                  <Route path="tracker" element={<Tracker />} />
+                  <Route path="profile" element={<Profile />} />
+                  <Route path="profile/edit" element={<Profile />} />
+                </Route>
+                <Route element={<RequireAdmin />}>
+                  <Route path="admin" element={<Admin />} />
+                </Route>
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Routes>

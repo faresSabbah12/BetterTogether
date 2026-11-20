@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { AssistantLauncher } from '@/components/assistant/AssistantLauncher';
+import { Toaster } from '@/components/common/Toaster';
 import { useTranslate } from '@/i18n';
 
 /** Scrolls to the top on navigation, or to the #anchor when the URL carries one. */
@@ -48,6 +49,7 @@ export function Layout() {
 
       <SiteFooter />
       <AssistantLauncher />
+      <Toaster />
     </div>
   );
 }

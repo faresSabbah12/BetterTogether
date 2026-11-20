@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
+import { ClerkProvider } from '@clerk/clerk-react';
 import { LanguageProvider } from '@/i18n';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { Layout } from '@/components/layout/Layout';
@@ -41,18 +42,23 @@ const PAGES: [string, string, React.ComponentType][] = [
   ['/nope', 'لم نعثر على هذه الصفحة', NotFound],
 ];
 
+/** Well-formed but fake: Clerk never loads on the server, so nothing is contacted. */
+const PUBLISHABLE_KEY = `pk_test_${Buffer.from('example.clerk.accounts.dev$').toString('base64')}`;
+
 for (const [path, expected, Page] of PAGES) {
   let html: string;
   try {
     html = renderToString(
-      <LanguageProvider>
-        <ThemeProvider>
-          <MemoryRouter initialEntries={[path]}>
-            <Layout />
-            <Page />
-          </MemoryRouter>
-        </ThemeProvider>
-      </LanguageProvider>,
+      <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
+        <LanguageProvider>
+          <ThemeProvider>
+            <MemoryRouter initialEntries={[path]}>
+              <Layout />
+              <Page />
+            </MemoryRouter>
+          </ThemeProvider>
+        </LanguageProvider>
+      </ClerkProvider>,
     );
   } catch (error) {
     throw new Error(`${path} failed to render: ${(error as Error).message}`, { cause: error });

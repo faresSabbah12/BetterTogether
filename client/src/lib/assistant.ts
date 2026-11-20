@@ -43,15 +43,20 @@ export function askLocal(question: string): AssistantAnswer {
  *      a safety hit short-circuits here and never reaches the model.
  *   2. any failure (no key, offline, bad response) falls back to `askLocal`, so
  *      the assistant still answers from the site's content.
+ *
+ * `token` is the Clerk session token; `/api/noor` refuses to call the model without one.
  */
-export async function ask(question: string): Promise<AssistantAnswer> {
+export async function ask(question: string, token?: string | null): Promise<AssistantAnswer> {
   const local = askLocal(question);
   if (local.safety) return local;
 
   try {
     const response = await fetch('/api/noor', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
       body: JSON.stringify({ question, context: local.matches }),
     });
     if (!response.ok) return local;

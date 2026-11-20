@@ -9,9 +9,10 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "check:assistant": "node --experimental-strip-types scripts/check-assistant.ts",
+    "check:auth": "node --experimental-strip-types scripts/check-auth.ts",
     "check:contrast": "node --experimental-strip-types scripts/check-contrast.ts",
     "check:render": "vite build --ssr scripts/render-check.tsx --outDir .ssr-check --logLevel warn && node .ssr-check/render-check.js",
-    "check": "npm run check:assistant && npm run check:contrast && npm run check:render"
+    "check": "npm run check:assistant && npm run check:auth && npm run check:contrast && npm run check:render"
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.61.12",

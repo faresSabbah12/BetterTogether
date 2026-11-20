@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 
 namespace BetterTogether.Api;
 
@@ -39,3 +40,41 @@ public record ContactSubmission(
     [property: MaxLength(120)] string? Subject,
     [property: Required, MaxLength(2000)] string Message
 );
+
+// --- User management --------------------------------------------------------
+
+/// <summary>What an admin sends to change someone's role.</summary>
+public record RoleChange([property: Required, AllowedValues("admin", "user")] string Role);
+
+/// <summary>
+/// One user as the admin dashboard sees them. Deliberately narrow: the profile
+/// fields (birthday, phone, …) stay in Clerk and are not needed to manage roles.
+/// </summary>
+public record UserAdminView(
+    string Id,
+    string? FirstName,
+    string? LastName,
+    string? Email,
+    string Role,
+    DateTime CreatedAt,
+    DateTime? LastSignInAt
+);
+
+public record UserPage(List<UserAdminView> Users, int TotalCount);
+
+// --- Clerk Backend API shapes (snake_case on the wire) -----------------------
+
+public record ClerkUser(
+    string Id,
+    string? FirstName,
+    string? LastName,
+    string? PrimaryEmailAddressId,
+    List<ClerkEmail> EmailAddresses,
+    JsonElement PublicMetadata,
+    long CreatedAt,
+    long? LastSignInAt
+);
+
+public record ClerkEmail(string Id, string EmailAddress);
+
+public record ClerkCount(int TotalCount);
