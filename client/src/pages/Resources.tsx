@@ -8,7 +8,6 @@ import {
   MedicalDisclaimer,
   PageHero,
   RelatedPages,
-  ReviewBadge,
   Section,
 } from '@/components/common/Page';
 import { usePageMeta } from '@/hooks/usePageMeta';
@@ -60,9 +59,7 @@ export default function Resources() {
         title={t('HERO_TITLE')}
         lead={t('HERO_LEAD')}
         note={t('HERO_NOTE')}
-      >
-        <ReviewBadge />
-      </PageHero>
+      ></PageHero>
 
       <Section>
         <div role="group" aria-label={t('FILTERS_LABEL')} className="mb-8 flex flex-wrap gap-2">
@@ -111,8 +108,6 @@ export default function Resources() {
                     <p className="mt-3 text-xs text-muted-foreground">
                       {t(toKey('TYPE_LABELS', item.type))} · {item.format}
                     </p>
-                    <ReviewBadge date={item.reviewed} className="mt-1.5" />
-
                     <div className="mt-4 flex flex-wrap gap-2">
                       {item.placeholder ? (
                         <span className="inline-flex h-9 items-center rounded-lg border border-dashed border-border px-3 text-xs text-muted-foreground">
@@ -170,9 +165,6 @@ export default function Resources() {
 
       <Section>
         <div className="space-y-8">
-          <Callout variant="info" title={t('HOW_TO_ADD_TITLE')} className="max-w-3xl">
-            <p>{t('HOW_TO_ADD_BODY')}</p>
-          </Callout>
           <MedicalDisclaimer className="max-w-3xl" />
           <RelatedPages
             links={[
