@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { UserMenu } from '@/components/auth/UserMenu';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { LanguageToggle } from '@/components/theme/LanguageToggle';
 import { useTranslate } from '@/i18n';
@@ -94,6 +95,7 @@ export function SiteHeader() {
         <div className="ms-auto flex items-center gap-1 lg:ms-0">
           <LanguageToggle />
           <ThemeToggle />
+          <UserMenu />
 
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>

@@ -1,7 +1,12 @@
 using System.ComponentModel.DataAnnotations;
+using System.Net;
+using System.Security.Claims;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.RateLimiting;
 using BetterTogether.Api;
 using BetterTogether.Api.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,6 +34,42 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) }));
 });
 
+// Sign-in is Clerk. The browser sends its Clerk session token as a Bearer token;
+// we verify it against the instance's published keys (found via Clerk:Issuer).
+// With no issuer configured no token can validate, so every admin call is 401.
+var clerkIssuer = builder.Configuration["Clerk:Issuer"]?.TrimEnd('/');
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Authority = clerkIssuer;
+        options.MapInboundClaims = false; // keep Clerk's claim names: "sub", "role"
+        options.TokenValidationParameters.ValidIssuer = clerkIssuer;
+        options.TokenValidationParameters.ValidateAudience = false; // Clerk session tokens carry no aud
+        options.TokenValidationParameters.RoleClaimType = "role";
+        options.Events = new JwtBearerEvents
+        {
+            // Clerk's recommended check: the token was minted for one of our own origins.
+            OnTokenValidated = context =>
+            {
+                var azp = context.Principal?.FindFirstValue("azp");
+                if (azp is not null && !allowedOrigins.Contains(azp)) context.Fail("Unexpected azp claim.");
+                return Task.CompletedTask;
+            },
+        };
+    });
+
+// The "role" claim comes from Clerk's session token template:
+// { "role": "{{user.public_metadata.role}}" }. A missing role is never admin.
+builder.Services.AddAuthorizationBuilder().AddPolicy("Admin", policy => policy.RequireRole("admin"));
+
+// Clerk's Backend API, for user management. The secret key never leaves the server.
+builder.Services.AddHttpClient("clerk", client =>
+{
+    client.BaseAddress = new Uri("https://api.clerk.com/v1/");
+    client.DefaultRequestHeaders.Authorization = new("Bearer", builder.Configuration["Clerk:SecretKey"]);
+});
+
 var app = builder.Build();
 
 // ---------------------------------------------------------------------------
@@ -43,16 +84,20 @@ using (var scope = app.Services.CreateScope())
     scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
 }
 
-var adminKey = app.Configuration["Admin:ApiKey"];
-if (!app.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(adminKey))
+// Refuse to run outside Development with admin endpoints that cannot authenticate anyone.
+foreach (var setting in new[] { "Clerk:Issuer", "Clerk:SecretKey" })
 {
-    // Refuse to run an unprotected moderation API in production.
-    throw new InvalidOperationException(
-        "Admin:ApiKey is not configured. Set it before running outside Development.");
+    if (!app.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(app.Configuration[setting]))
+    {
+        throw new InvalidOperationException(
+            $"{setting} is not configured. Set it before running outside Development.");
+    }
 }
 
 app.UseCors();
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 // ---------------------------------------------------------------------------
 // Public endpoints
@@ -136,19 +181,11 @@ app.MapPost("/api/contact", async (ContactSubmission submission, AppDbContext db
 }).RequireRateLimiting("submit");
 
 // ---------------------------------------------------------------------------
-// Moderation endpoints — every one of them behind the X-Admin-Key header
+// Admin endpoints — every one of them needs a Clerk session with role "admin".
+// No token: 401. A valid token without the admin role: 403.
 // ---------------------------------------------------------------------------
 
-var admin = app.MapGroup("/api/admin").AddEndpointFilter(async (context, next) =>
-{
-    var provided = context.HttpContext.Request.Headers["X-Admin-Key"].ToString();
-    var expected = context.HttpContext.RequestServices
-        .GetRequiredService<IConfiguration>()["Admin:ApiKey"];
-
-    if (string.IsNullOrWhiteSpace(expected) || provided != expected) return Results.Unauthorized();
-
-    return await next(context);
-});
+var admin = app.MapGroup("/api/admin").RequireAuthorization("Admin");
 
 /// The moderation queue. `status` is pending | approved | rejected.
 admin.MapGet("/stories", async (AppDbContext db, string status = "pending") =>
@@ -197,6 +234,61 @@ admin.MapPost("/contact/{id:guid}/handled", async (Guid id, AppDbContext db) =>
     return Results.NoContent();
 });
 
+// --- User management, through Clerk's Backend API ---------------------------
+
+var clerkJson = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+{
+    PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+};
+const int usersPerPage = 50;
+
+/// Registered users, newest first, with the role each one holds.
+admin.MapGet("/users", async (IHttpClientFactory http, IConfiguration config, int offset = 0) =>
+{
+    if (string.IsNullOrWhiteSpace(config["Clerk:SecretKey"])) return ClerkNotConfigured();
+
+    var clerk = http.CreateClient("clerk");
+    try
+    {
+        var users = await clerk.GetFromJsonAsync<List<ClerkUser>>(
+            $"users?limit={usersPerPage}&offset={Math.Max(0, offset)}&order_by=-created_at", clerkJson);
+        var count = await clerk.GetFromJsonAsync<ClerkCount>("users/count", clerkJson);
+
+        return Results.Ok(new UserPage(users!.Select(ToAdminView).ToList(), count!.TotalCount));
+    }
+    catch (HttpRequestException)
+    {
+        return Results.Problem("Clerk's Backend API request failed.", statusCode: StatusCodes.Status502BadGateway);
+    }
+});
+
+/// Grants or removes admin. Written to publicMetadata, which only the secret key can change.
+admin.MapPut("/users/{id}/role", async (
+    string id, RoleChange change, ClaimsPrincipal caller, IHttpClientFactory http, IConfiguration config) =>
+{
+    if (Validate(change) is { } problem) return problem;
+    if (string.IsNullOrWhiteSpace(config["Clerk:SecretKey"])) return ClerkNotConfigured();
+
+    // Clerk user ids only — the id goes into a Backend API path.
+    if (!ClerkUserId().IsMatch(id)) return Results.NotFound();
+
+    // Nobody changes their own role: an admin cannot lock themselves out by accident.
+    if (id == caller.FindFirstValue("sub"))
+    {
+        return Results.Problem("You cannot change your own role.", statusCode: StatusCodes.Status409Conflict);
+    }
+
+    var response = await http.CreateClient("clerk").PatchAsJsonAsync(
+        $"users/{id}/metadata", new { public_metadata = new { role = change.Role } });
+
+    if (response.StatusCode == HttpStatusCode.NotFound) return Results.NotFound();
+    if (!response.IsSuccessStatusCode)
+    {
+        return Results.Problem("Clerk rejected the update.", statusCode: StatusCodes.Status502BadGateway);
+    }
+    return Results.NoContent();
+});
+
 app.Run();
 
 // ---------------------------------------------------------------------------
@@ -226,4 +318,26 @@ static async Task<IResult> Decide(Guid id, StoryStatus status, string? note, App
     await db.SaveChangesAsync();
 
     return Results.NoContent();
+}
+
+static IResult ClerkNotConfigured() =>
+    Results.Problem("Clerk:SecretKey is not configured.", statusCode: StatusCodes.Status503ServiceUnavailable);
+
+/// Admin only on an exact "admin"; missing or anything else is a plain user.
+static UserAdminView ToAdminView(ClerkUser user) => new(
+    user.Id,
+    user.FirstName,
+    user.LastName,
+    user.EmailAddresses.FirstOrDefault(email => email.Id == user.PrimaryEmailAddressId)?.EmailAddress,
+    user.PublicMetadata.ValueKind == JsonValueKind.Object
+        && user.PublicMetadata.TryGetProperty("role", out var role)
+        && role.ValueKind == JsonValueKind.String
+        && role.GetString() == "admin" ? "admin" : "user",
+    DateTimeOffset.FromUnixTimeMilliseconds(user.CreatedAt).UtcDateTime,
+    user.LastSignInAt is { } signedIn ? DateTimeOffset.FromUnixTimeMilliseconds(signedIn).UtcDateTime : null);
+
+partial class Program
+{
+    [GeneratedRegex("^user_[A-Za-z0-9]+$")]
+    private static partial Regex ClerkUserId();
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '@clerk/clerk-react';
 import {
   ArrowLeft,
   Info,
@@ -64,6 +65,7 @@ export function AssistantPanel({
 }) {
   const { t, list, lang } = useTranslate('assistant');
   const { t: tc } = useTranslate();
+  const { getToken } = useAuth();
   const location = useLocation();
   const [question, setQuestion] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -150,7 +152,7 @@ export function AssistantPanel({
     setVoiceError(false);
     setPending(value);
     try {
-      const answer = await ask(value);
+      const answer = await ask(value, await getToken());
       setTurns((previous) => [...previous, { id: Date.now(), question: value, answer }]);
       if (aloud) {
         speak(

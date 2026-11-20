@@ -11,15 +11,75 @@
  * told to answer from them or say it does not know. Safety phrases (self-harm,
  * coercion, emergencies, diagnosis, prescription) are caught client-side in
  * `src/lib/assistantCore.ts` and never reach this endpoint.
+ *
+ * Talking with Noor needs an account: every request must carry a valid Clerk
+ * session token (`Authorization: Bearer …`), checked here — the browser's
+ * sign-in gate alone would not stop anyone spending the OpenRouter credit.
  */
-import { SYSTEM } from './noorPrompt';
+import { createPublicKey, verify, type JsonWebKey } from 'node:crypto';
+import { SYSTEM } from './noorPrompt.ts';
 
-const MODEL = 'google/gemini-3-flash-preview';
+const MODEL = 'google/gemini-3.1-flash-lite';
 
 type Excerpt = { title?: unknown; page?: unknown; text?: unknown };
 
+/**
+ * Clerk's Frontend API origin, which is also the session token's issuer. It is
+ * encoded in the publishable key: pk_test_<base64("xxx.clerk.accounts.dev$")>.
+ */
+function clerkIssuer(): string | null {
+  const encoded = process.env.VITE_CLERK_PUBLISHABLE_KEY?.split('_')[2];
+  const host = encoded && Buffer.from(encoded, 'base64').toString().replace(/\$$/, '');
+  return host ? `https://${host}` : null;
+}
+
+let jwks: (JsonWebKey & { kid?: string })[] | null = null;
+
+/** The key that signed a token, refetched once if Clerk has rotated its keys. */
+async function signingKey(issuer: string, kid: string, refetch = true) {
+  jwks ??= ((await (await fetch(`${issuer}/.well-known/jwks.json`)).json()) as { keys: [] }).keys;
+  const jwk = jwks.find((key) => key.kid === kid);
+  if (jwk) return createPublicKey({ key: jwk, format: 'jwk' });
+  if (!refetch) return null;
+  jwks = null;
+  return signingKey(issuer, kid, false);
+}
+
+/** True for an unexpired session token that Clerk signed for this instance. */
+async function hasValidSession(request: Request): Promise<boolean> {
+  const issuer = clerkIssuer();
+  const token = request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1];
+  if (!issuer || !token) return false;
+
+  try {
+    const [header, payload, signature] = token.split('.');
+    const { alg, kid } = JSON.parse(Buffer.from(header, 'base64url').toString());
+    if (alg !== 'RS256') return false;
+
+    const key = await signingKey(issuer, kid);
+    const signed = Buffer.from(`${header}.${payload}`);
+    if (!key || !verify('RSA-SHA256', signed, key, Buffer.from(signature, 'base64url')))
+      return false;
+
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString());
+    const now = Date.now() / 1000;
+    const leeway = 5;
+    return (
+      claims.iss === issuer &&
+      typeof claims.sub === 'string' &&
+      claims.exp + leeway > now &&
+      (claims.nbf ?? 0) - leeway <= now
+    );
+  } catch {
+    return false;
+  }
+}
+
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+
+  if (!(await hasValidSession(request)))
+    return new Response('Sign in to talk with Noor', { status: 401 });
 
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return new Response('OPENROUTER_API_KEY is not set', { status: 503 });

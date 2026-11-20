@@ -9,14 +9,18 @@ function noorApi(mode: string): Plugin {
   return {
     name: 'noor-api',
     configureServer(server) {
-      const key = loadEnv(mode, import.meta.dirname, '').OPENROUTER_API_KEY;
-      if (key) process.env.OPENROUTER_API_KEY = key;
+      // The handler reads these from process.env, as it would on a real server.
+      const env = loadEnv(mode, import.meta.dirname, '');
+      for (const name of ['OPENROUTER_API_KEY', 'VITE_CLERK_PUBLISHABLE_KEY']) {
+        if (env[name]) process.env[name] = env[name];
+      }
       server.middlewares.use('/api/noor', async (req, res) => {
         const chunks: Buffer[] = [];
         for await (const chunk of req) chunks.push(chunk as Buffer);
         const response = await noor(
           new Request('http://localhost/api/noor', {
             method: req.method,
+            headers: { authorization: req.headers.authorization ?? '' },
             body: req.method === 'POST' ? Buffer.concat(chunks) : undefined,
           }),
         );
