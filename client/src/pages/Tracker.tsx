@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { Download, FileText, ShieldCheck, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -39,6 +47,7 @@ export default function Tracker() {
   const [sleepImpact, setSleepImpact] = useState('none');
   const [notes, setNotes] = useState('');
   const [customSymptom, setCustomSymptom] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
 
   const labelOf = (options: Option[], id: string) =>
     options.find((option) => option.id === id)?.label ?? id;
@@ -49,14 +58,14 @@ export default function Tracker() {
       ? entry.customSymptom
       : labelOf(symptoms, entry.symptom);
 
-  function onSubmit(event: React.FormEvent) {
+  async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     const custom = customSymptom.trim();
     if (!symptom || !date || (symptom === 'other' && !custom)) {
       notify({ kind: 'error', title: t('FORM_VALIDATION') });
       return;
     }
-    add({
+    const saved = await add({
       date,
       symptom,
       intensity,
@@ -64,6 +73,7 @@ export default function Tracker() {
       notes: notes.trim(),
       ...(symptom === 'other' && { customSymptom: custom }),
     });
+    if (!saved) return;
     notify({ kind: 'success', title: t('FORM_SAVED') });
     setSymptom('');
     setCustomSymptom('');
@@ -72,11 +82,14 @@ export default function Tracker() {
     setSleepImpact('none');
   }
 
-  function onDeleteAll() {
-    if (window.confirm(t('PRIVACY_DELETE_CONFIRM'))) {
-      clear();
+  async function onDeleteAll() {
+    if (window.confirm(t('PRIVACY_DELETE_CONFIRM')) && (await clear())) {
       notify({ kind: 'success', title: t('PRIVACY_DELETE_DONE') });
     }
+  }
+
+  async function onConfirmDelete() {
+    if (pendingDelete && (await remove(pendingDelete))) setPendingDelete(null);
   }
 
   function onExport() {
@@ -285,7 +298,7 @@ export default function Tracker() {
                       <td className="no-print p-3">
                         <button
                           type="button"
-                          onClick={() => remove(entry.id)}
+                          onClick={() => setPendingDelete(entry.id)}
                           aria-label={t('LIST_DELETE_ROW')}
                           className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                         >
@@ -304,6 +317,26 @@ export default function Tracker() {
           </p>
         </div>
       </Section>
+
+      <Dialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('LIST_DELETE_CONFIRM_TITLE')}</DialogTitle>
+            <DialogDescription>{t('LIST_DELETE_CONFIRM_BODY')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingDelete(null)}>
+              {t('LIST_DELETE_CANCEL')}
+            </Button>
+            <Button variant="destructive" onClick={onConfirmDelete}>
+              {t('LIST_DELETE')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Section muted>
         <div className="space-y-8">
