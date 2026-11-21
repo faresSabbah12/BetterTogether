@@ -10,7 +10,6 @@ import {
   MedicalDisclaimer,
   PageHero,
   RelatedPages,
-  ReviewBadge,
   Section,
   SourceList,
 } from '@/components/common/Page';
@@ -50,10 +49,7 @@ export default function Journey() {
         eyebrow={t('HERO_EYEBROW')}
         title={t('HERO_TITLE')}
         lead={t('HERO_LEAD')}
-        note={t('HERO_REVIEW_NOTE')}
-      >
-        <ReviewBadge />
-      </PageHero>
+      ></PageHero>
 
       {what && (
         <Section id={what.id} title={what.title}>

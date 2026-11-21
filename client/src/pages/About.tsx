@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Accessibility, Lock, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, Phone, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Callout, PageHero, RelatedPages, ReviewBadge, Section } from '@/components/common/Page';
+import { Callout, PageHero, RelatedPages, Section } from '@/components/common/Page';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useTranslate } from '@/i18n';
 import { api, isApiConfigured } from '@/lib/api';
@@ -56,37 +56,12 @@ export default function About() {
             value={`${PROJECT_INFO.researcher} — ${PROJECT_INFO.role}`}
           />
           <Field label={t('TEAM_INSTITUTION_LABEL')} value={PROJECT_INFO.institution} />
-          <Field
-            label={t('TEAM_SUPERVISOR_LABEL')}
-            value={PROJECT_INFO.supervisor}
-            fallback={t('TEAM_PENDING')}
-          />
-          <Field
-            label={t('TEAM_REVIEW_LABEL')}
-            value={PROJECT_INFO.lastReviewed}
-            fallback={tc('LABELS_NOT_REVIEWED_YET')}
-          />
         </dl>
-        <p className="mt-5 max-w-3xl text-sm leading-[1.9] text-muted-foreground">
-          {t('TEAM_NOTE')}
-        </p>
         {PROJECT_INFO.approvalStatement && (
           <p className="mt-3 max-w-3xl rounded-xl border border-border bg-card p-4 text-sm">
             {PROJECT_INFO.approvalStatement}
           </p>
         )}
-      </Section>
-
-      <Section id="editorial" title={t('EDITORIAL_TITLE')}>
-        <ul
-          className="max-w-3xl space-y-3 ps-5 leading-[1.9] text-foreground/85"
-          style={{ listStyle: 'disc' }}
-        >
-          {list<string>('EDITORIAL_ITEMS').map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-        <ReviewBadge className="mt-5" />
       </Section>
 
       <Section id="contact" muted title={t('CONTACT_TITLE')} lead={t('CONTACT_LEAD')}>
@@ -103,12 +78,6 @@ export default function About() {
               icon={Phone}
               label={t('CONTACT_PHONE_LABEL')}
               value={PROJECT_INFO.phone}
-              fallback={t('CONTACT_PENDING')}
-            />
-            <ContactRow
-              icon={MapPin}
-              label={t('CONTACT_ADDRESS_LABEL')}
-              value={PROJECT_INFO.address}
               fallback={t('CONTACT_PENDING')}
             />
             <p className="pt-2 text-xs leading-[1.85] text-muted-foreground">
@@ -132,26 +101,6 @@ export default function About() {
             </div>
           ))}
         </dl>
-      </Section>
-
-      <Section
-        id="accessibility"
-        muted
-        title={t('ACCESSIBILITY_TITLE')}
-        lead={t('ACCESSIBILITY_LEAD')}
-      >
-        <ul
-          className="max-w-3xl space-y-3 ps-5 leading-[1.9] text-foreground/85"
-          style={{ listStyle: 'disc' }}
-        >
-          {list<string>('ACCESSIBILITY_ITEMS').map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-        <p className="mt-5 flex max-w-3xl items-start gap-2 text-sm text-muted-foreground">
-          <Accessibility aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-          {t('ACCESSIBILITY_FEEDBACK')}
-        </p>
       </Section>
 
       <Section id="disclaimer">

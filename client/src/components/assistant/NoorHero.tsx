@@ -25,9 +25,6 @@ export function NoorHero({ className }: { className?: string }) {
 
   return (
     <figure className={cn('flex w-full flex-col items-center text-center', className)}>
-      <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-        {ta('BADGE')}
-      </p>
       <h2 className="text-gradient mt-1 text-2xl font-semibold">{ta('PANEL_TITLE')}</h2>
       <p className="text-sm text-muted-foreground">{ta('PANEL_SUBTITLE')}</p>
 

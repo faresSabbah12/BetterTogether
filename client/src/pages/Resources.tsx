@@ -3,14 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Download, ExternalLink, FileText, Film, Library } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Callout,
-  MedicalDisclaimer,
-  PageHero,
-  RelatedPages,
-  ReviewBadge,
-  Section,
-} from '@/components/common/Page';
+import { MedicalDisclaimer, PageHero, RelatedPages, Section } from '@/components/common/Page';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { toKey, useTranslate } from '@/i18n';
 
@@ -60,9 +53,7 @@ export default function Resources() {
         title={t('HERO_TITLE')}
         lead={t('HERO_LEAD')}
         note={t('HERO_NOTE')}
-      >
-        <ReviewBadge />
-      </PageHero>
+      ></PageHero>
 
       <Section>
         <div role="group" aria-label={t('FILTERS_LABEL')} className="mb-8 flex flex-wrap gap-2">
@@ -96,11 +87,6 @@ export default function Resources() {
                       <span className="flex size-10 items-center justify-center rounded-xl bg-brand-soft/70 text-primary">
                         <Icon aria-hidden className="size-5" />
                       </span>
-                      {item.placeholder && (
-                        <span className="rounded-md bg-secondary px-2 py-0.5 text-[0.68rem] font-medium text-secondary-foreground">
-                          {tc('LABELS_PLACEHOLDER')}
-                        </span>
-                      )}
                     </div>
 
                     <h2 className="text-base font-semibold">{item.title}</h2>
@@ -111,8 +97,6 @@ export default function Resources() {
                     <p className="mt-3 text-xs text-muted-foreground">
                       {t(toKey('TYPE_LABELS', item.type))} · {item.format}
                     </p>
-                    <ReviewBadge date={item.reviewed} className="mt-1.5" />
-
                     <div className="mt-4 flex flex-wrap gap-2">
                       {item.placeholder ? (
                         <span className="inline-flex h-9 items-center rounded-lg border border-dashed border-border px-3 text-xs text-muted-foreground">
@@ -170,9 +154,6 @@ export default function Resources() {
 
       <Section>
         <div className="space-y-8">
-          <Callout variant="info" title={t('HOW_TO_ADD_TITLE')} className="max-w-3xl">
-            <p>{t('HOW_TO_ADD_BODY')}</p>
-          </Callout>
           <MedicalDisclaimer className="max-w-3xl" />
           <RelatedPages
             links={[

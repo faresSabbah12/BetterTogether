@@ -53,7 +53,6 @@
   "LABELS_SOURCE": "Source",
   "LABELS_LAST_REVIEWED": "Last medical review",
   "LABELS_NOT_REVIEWED_YET": "Awaiting medical review",
-  "LABELS_NEEDS_CLINICAL_REVIEW": "Needs review by a professional before publication",
   "LABELS_PLACEHOLDER": "Temporary placeholder content",
   "LABELS_PLACEHOLDER_HINT": "Replace this file from the content folder.",
   "LABELS_COMING_SOON": "Coming soon",

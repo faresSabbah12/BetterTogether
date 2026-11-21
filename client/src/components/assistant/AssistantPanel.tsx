@@ -264,9 +264,6 @@ export function AssistantPanel({
             <h2 id="assistant-title" className="text-base font-semibold">
               {t('PANEL_TITLE')}
             </h2>
-            <span className="rounded-full bg-card/80 px-2 py-0.5 text-[0.65rem] font-medium text-secondary-foreground">
-              {t('BADGE')}
-            </span>
           </div>
           <p className="text-xs text-muted-foreground">{t('PANEL_SUBTITLE')}</p>
         </div>

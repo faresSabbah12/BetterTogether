@@ -1,16 +1,14 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Clock, Download, Target } from 'lucide-react';
+import { ArrowLeft, BookOpen, Clock, Download, Target, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MedicalDisclaimer, Section } from '@/components/common/Page';
 import { NoorHero } from '@/components/assistant/NoorHero';
 import { TopicCard, type Tone } from '@/components/common/TopicCard';
-import { VideoBlock } from '@/components/common/VideoBlock';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useTranslate } from '@/i18n';
 import { NAV_ITEMS } from '@/lib/site';
 
 type Topic = { to: string; title: string; description: string };
-type Stat = { label: string; value: string };
 type ResourceItem = {
   id: string;
   title: string;
@@ -31,7 +29,9 @@ export default function Home() {
   usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
   const topics = list<Topic>('TOPICS_ITEMS');
-  const featuredResources = resourceList<ResourceItem>('ITEMS').slice(0, 3);
+  const featuredResources = resourceList<ResourceItem>('ITEMS')
+    .slice(0, 3)
+    .filter((_, i) => i !== 1);
   const featuredActivity = activityList<Activity>('ITEMS')[0];
 
   return (
@@ -74,33 +74,14 @@ export default function Home() {
             <p className="mt-7 max-w-xl rounded-xl border border-border bg-card/70 px-4 py-3 text-sm leading-[1.85] text-muted-foreground backdrop-blur-sm">
               {t('HERO_NOTE')}
             </p>
-
-            <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
-              {list<Stat>('STATS').map((stat) => (
-                <div key={stat.label}>
-                  <dt className="text-xs text-muted-foreground">{stat.label}</dt>
-                  <dd className="text-gradient text-lg font-semibold">{stat.value}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
 
           <NoorHero className="mx-auto max-w-sm lg:max-w-none" />
         </div>
       </section>
 
-      {/* ---------- Welcome video ---------- */}
-      <Section title={t('VIDEO_TITLE')} lead={t('VIDEO_DESCRIPTION')}>
-        <VideoBlock
-          title={t('VIDEO_TITLE')}
-          transcript={t('VIDEO_TRANSCRIPT')}
-          transcriptTitle={t('VIDEO_TRANSCRIPT_TITLE')}
-          className="max-w-3xl"
-        />
-      </Section>
-
       {/* ---------- Topics ---------- */}
-      <Section muted title={t('TOPICS_TITLE')} lead={t('TOPICS_LEAD')}>
+      <Section muted title={t('TOPICS_TITLE')}>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {topics.map((topic, i) => {
             const nav = NAV_ITEMS.find((item) => item.to === topic.to);
@@ -135,6 +116,8 @@ export default function Home() {
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-primary">
                     {item.type === 'booklet' ? (
                       <BookOpen aria-hidden className="size-5" />
+                    ) : item.type === 'video' ? (
+                      <Video aria-hidden className="size-5" />
                     ) : (
                       <Download aria-hidden className="size-5" />
                     )}
@@ -142,9 +125,6 @@ export default function Home() {
                   <div className="min-w-0">
                     <p className="font-semibold">{item.title}</p>
                     <p className="mt-1 text-sm text-foreground/70">{item.description}</p>
-                    <p className="mt-1.5 text-xs text-muted-foreground">
-                      {item.format} · {tc('LABELS_PLACEHOLDER')}
-                    </p>
                   </div>
                 </li>
               ))}

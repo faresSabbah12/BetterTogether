@@ -1,11 +1,5 @@
 import { CircleCheck, CircleX } from 'lucide-react';
-import {
-  MedicalDisclaimer,
-  PageHero,
-  RelatedPages,
-  ReviewBadge,
-  Section,
-} from '@/components/common/Page';
+import { MedicalDisclaimer, PageHero, RelatedPages, Section } from '@/components/common/Page';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useTranslate } from '@/i18n';
 
@@ -30,9 +24,7 @@ export default function Myths() {
         title={t('HERO_TITLE')}
         lead={t('HERO_LEAD')}
         note={t('HERO_NOTE')}
-      >
-        <ReviewBadge />
-      </PageHero>
+      ></PageHero>
 
       <Section>
         <ul className="grid gap-5 md:grid-cols-2">

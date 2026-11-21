@@ -5,7 +5,6 @@
   "HINT_DISMISS": "Dismiss hint",
   "PANEL_TITLE": "Noor",
   "PANEL_SUBTITLE": "AI assistant for this site",
-  "BADGE": "Demo",
   "CLOSE": "Close Noor",
   "IDENTITY": "I am Noor, an automated assistant (artificial intelligence). I am not a nurse, a doctor or a human being. I help you find the information that is on this site, and I do not give diagnoses or treatment prescriptions.",
   "DEMO_NOTICE": "To compose an answer, your question is sent together with excerpts from this site's content to the AI model provider (Groq). We do not store the conversation or link it to your identity, and it disappears when you close the page. If the connection fails, I search this site's content on your device only. Please do not type information that identifies you. If you speak, your browser is what turns your speech into text, and it may send the audio to the browser's provider.",
