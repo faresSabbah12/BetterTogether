@@ -10,6 +10,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<Story> Stories => Set<Story>();
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+    public DbSet<SymptomEntry> SymptomEntries => Set<SymptomEntry>();
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -24,6 +26,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             message.HasKey(m => m.Id);
             message.HasIndex(m => m.CreatedAt);
+        });
+
+        modelBuilder.Entity<SymptomEntry>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.UserId);   // we always look entries up by user
         });
     }
 }
@@ -77,4 +85,16 @@ public class ContactMessage
     public string Body { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public bool Handled { get; set; }
+}
+
+public class SymptomEntry
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string UserId { get; set; } = string.Empty;   // Clerk's "sub", e.g. user_abc123
+    public string Date { get; set; } = string.Empty;     // YYYY-MM-DD, same as the client
+    public string Symptom { get; set; } = string.Empty;  // "hot-flashes", "other", ...
+    public string? CustomSymptom { get; set; }
+    public int Intensity { get; set; }
+    public string SleepImpact { get; set; } = "none";
+    public string Notes { get; set; } = string.Empty;
 }
