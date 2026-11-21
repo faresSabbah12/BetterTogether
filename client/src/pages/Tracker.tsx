@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, ShieldCheck, Trash2 } from 'lucide-react';
+import { Download, FileText, ShieldCheck, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,13 +12,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Callout, PageHero, PrintButton, RelatedPages, Section } from '@/components/common/Page';
+import { Callout, PageHero, RelatedPages, Section } from '@/components/common/Page';
+import { notify } from '@/lib/notify';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { downloadCsv, useSymptomLog, type SymptomEntry } from '@/hooks/useSymptomLog';
 import { useTranslate } from '@/i18n';
 
 type Option = { id: string; label: string };
 
+const NOTES_MAX = 75;
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function Tracker() {
@@ -36,20 +38,35 @@ export default function Tracker() {
   const [intensity, setIntensity] = useState(5);
   const [sleepImpact, setSleepImpact] = useState('none');
   const [notes, setNotes] = useState('');
-  const [message, setMessage] = useState('');
+  const [customSymptom, setCustomSymptom] = useState('');
 
   const labelOf = (options: Option[], id: string) =>
     options.find((option) => option.id === id)?.label ?? id;
 
+  // "Other" entries show the text the user typed instead of the generic label.
+  const symptomLabel = (entry: SymptomEntry) =>
+    entry.symptom === 'other' && entry.customSymptom
+      ? entry.customSymptom
+      : labelOf(symptoms, entry.symptom);
+
   function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!symptom || !date) {
-      setMessage(t('FORM_VALIDATION'));
+    const custom = customSymptom.trim();
+    if (!symptom || !date || (symptom === 'other' && !custom)) {
+      notify({ kind: 'error', title: t('FORM_VALIDATION') });
       return;
     }
-    add({ date, symptom, intensity, sleepImpact, notes: notes.trim() });
-    setMessage(t('FORM_SAVED'));
+    add({
+      date,
+      symptom,
+      intensity,
+      sleepImpact,
+      notes: notes.trim(),
+      ...(symptom === 'other' && { customSymptom: custom }),
+    });
+    notify({ kind: 'success', title: t('FORM_SAVED') });
     setSymptom('');
+    setCustomSymptom('');
     setNotes('');
     setIntensity(5);
     setSleepImpact('none');
@@ -58,14 +75,14 @@ export default function Tracker() {
   function onDeleteAll() {
     if (window.confirm(t('PRIVACY_DELETE_CONFIRM'))) {
       clear();
-      setMessage(t('PRIVACY_DELETE_DONE'));
+      notify({ kind: 'success', title: t('PRIVACY_DELETE_DONE') });
     }
   }
 
   function onExport() {
     downloadCsv(entries, (entry: SymptomEntry) => [
       entry.date,
-      labelOf(symptoms, entry.symptom),
+      symptomLabel(entry),
       String(entry.intensity),
       labelOf(sleepLevels, entry.sleepImpact),
       entry.notes,
@@ -128,6 +145,16 @@ export default function Tracker() {
                     ))}
                   </SelectContent>
                 </Select>
+                {symptom === 'other' && (
+                  <Input
+                    aria-label={t('FORM_SYMPTOM_OTHER')}
+                    value={customSymptom}
+                    onChange={(event) => setCustomSymptom(event.target.value)}
+                    placeholder={t('FORM_SYMPTOM_OTHER_PLACEHOLDER')}
+                    maxLength={50}
+                    className="mt-2 w-full"
+                  />
+                )}
               </div>
 
               <div>
@@ -172,18 +199,17 @@ export default function Tracker() {
                   onChange={(event) => setNotes(event.target.value)}
                   placeholder={t('FORM_NOTES_PLACEHOLDER')}
                   rows={3}
-                  maxLength={400}
-                  className="mt-1.5"
+                  maxLength={NOTES_MAX}
+                  className="mt-1.5 [overflow-wrap:anywhere]"
                 />
+                <p className="mt-1 text-end text-xs text-muted-foreground latin">
+                  {notes.length}/{NOTES_MAX}
+                </p>
               </div>
 
               <Button type="submit" size="lg" className="h-11 w-full">
                 {t('FORM_SAVE')}
               </Button>
-
-              <p aria-live="polite" className="min-h-5 text-sm text-accent-foreground">
-                {message}
-              </p>
             </div>
           </form>
 
@@ -199,7 +225,16 @@ export default function Tracker() {
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">{t('EXPORT_BODY')}</p>
             <div className="no-print flex gap-2">
-              <PrintButton label={t('EXPORT_PRINT')} />
+              {/* The browser's print dialog is the PDF export: "Save as PDF" keeps Arabic shaping intact. */}
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => window.print()}
+                disabled={!entries.length}
+              >
+                <FileText aria-hidden />
+                {t('EXPORT_PDF')}
+              </Button>
               <Button variant="outline" size="lg" onClick={onExport} disabled={!entries.length}>
                 <Download aria-hidden />
                 {t('EXPORT_CSV')}
@@ -241,10 +276,12 @@ export default function Tracker() {
                   {entries.map((entry) => (
                     <tr key={entry.id} className="border-b border-border/70 last:border-0">
                       <td className="latin p-3 text-start">{entry.date}</td>
-                      <td className="p-3">{labelOf(symptoms, entry.symptom)}</td>
+                      <td className="p-3">{symptomLabel(entry)}</td>
                       <td className="p-3">{entry.intensity}/10</td>
                       <td className="p-3">{labelOf(sleepLevels, entry.sleepImpact)}</td>
-                      <td className="max-w-xs p-3 text-foreground/75">{entry.notes || '—'}</td>
+                      <td className="max-w-xs whitespace-normal p-3 text-foreground/75 [overflow-wrap:anywhere]">
+                        {entry.notes || '—'}
+                      </td>
                       <td className="no-print p-3">
                         <button
                           type="button"

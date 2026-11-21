@@ -8,6 +8,7 @@ export type SymptomEntry = {
   intensity: number; // 1..10
   sleepImpact: string; // id from tracker.json -> sleepLevels
   notes: string;
+  customSymptom?: string; // free text, only when symptom === 'other'
 };
 
 const STORAGE_KEY = 'bt.symptomLog';
