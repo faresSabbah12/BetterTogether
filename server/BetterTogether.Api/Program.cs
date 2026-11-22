@@ -81,7 +81,7 @@ var app = builder.Build();
 // .db file in development, or switch to EF migrations (see Docs/BACKEND-GUIDE.md).
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+   await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 
 // Refuse to run outside Development with admin endpoints that cannot authenticate anyone.
@@ -277,7 +277,7 @@ admin.MapPut("/users/{id}/role", async (
     {
         return Results.Problem("You cannot change your own role.", statusCode: StatusCodes.Status409Conflict);
     }
-
+     
     var response = await http.CreateClient("clerk").PatchAsJsonAsync(
         $"users/{id}/metadata", new { public_metadata = new { role = change.Role } });
 
