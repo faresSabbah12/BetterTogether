@@ -10,7 +10,7 @@ export type SymptomEntry = {
   intensity: number; // 1..10
   sleepImpact: string; // id from tracker.json -> sleepLevels
   notes: string;
-  customSymptom?: string; // free text, only when symptom === 'other'
+  customSymptom?: string | null; // free text, only when symptom === 'other'
 };
 
 const WINDOW_DAYS = 30;

@@ -98,6 +98,8 @@ app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 // ---------------------------------------------------------------------------
 // Public endpoints
@@ -335,6 +337,14 @@ tracker.MapDelete("", async (ClaimsPrincipal user, AppDbContext db) =>
     await db.SymptomEntries.Where(e => e.UserId == userId).ExecuteDeleteAsync();
     return Results.NoContent();
 });
+
+// The production deployment places the Vite build in wwwroot. Keep unknown API
+// routes as real 404 responses, then let client-side routes load the SPA shell.
+app.MapMethods(
+    "/api/{**path}",
+    ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    () => Results.NotFound());
+app.MapFallbackToFile("index.html");
 
 app.Run();
 
