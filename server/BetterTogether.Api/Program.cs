@@ -220,12 +220,52 @@ contact.MapPut("{id:guid}", async (Guid id, ContactSubmission input, ClaimsPrinc
     return Results.Ok(toViewNow(message));
 });
 
-/// Withdraws a request for good. Someone else's id is simply "not found".
+/// Withdraws a request for good, while it is still waiting. Once the team has answered it,
+/// it is part of the record. Someone else's id is simply "not found".
 contact.MapDelete("{id:guid}", async (Guid id, ClaimsPrincipal user, AppDbContext db) =>
 {
     var userId = user.FindFirstValue("sub");
-    var deleted = await db.ContactMessages.Where(m => m.Id == id && m.UserId == userId).ExecuteDeleteAsync();
-    return deleted == 0 ? Results.NotFound() : Results.NoContent();
+    var message = await db.ContactMessages.FirstOrDefaultAsync(m => m.Id == id && m.UserId == userId);
+    if (message is null) return Results.NotFound();
+    if (message.Handled) return Results.Conflict();
+
+    db.ContactMessages.Remove(message);
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+});
+
+// --- Notifications: signed-in users only, each sees ONLY their own ---
+var notifications = app.MapGroup("/api/notifications").RequireAuthorization();
+
+/// The newest notifications, read or not. The bell counts the unread ones itself.
+notifications.MapGet("", async (ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    var rows = await db.Notifications
+        .Where(n => n.UserId == userId)
+        .OrderByDescending(n => n.CreatedAt)
+        .Take(30)
+        .Select(n => new NotificationView(n.Id, n.Kind, n.RefId, n.Title, n.CreatedAt, n.ReadAt != null))
+        .ToListAsync();
+    return Results.Ok(rows);
+});
+
+notifications.MapPost("{id:guid}/read", async (Guid id, ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    await db.Notifications
+        .Where(n => n.Id == id && n.UserId == userId && n.ReadAt == null)
+        .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, DateTime.UtcNow));
+    return Results.NoContent();
+});
+
+notifications.MapPost("read-all", async (ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    await db.Notifications
+        .Where(n => n.UserId == userId && n.ReadAt == null)
+        .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, DateTime.UtcNow));
+    return Results.NoContent();
 });
 
 // ---------------------------------------------------------------------------
@@ -276,8 +316,20 @@ admin.MapPost("/contact/{id:guid}/handled", async (Guid id, AppDbContext db) =>
 {
     var message = await db.ContactMessages.FindAsync(id);
     if (message is null) return Results.NotFound();
+    if (message.Handled) return Results.NoContent();   // already done: no second notification
 
     message.Handled = true;
+    // Requests from before sign-in was required have no owner to tell.
+    if (message.UserId != "")
+    {
+        db.Notifications.Add(new Notification
+        {
+            UserId = message.UserId,
+            Kind = NotificationKinds.ContactAnswered,
+            RefId = message.Id,
+            Title = message.Subject ?? "",
+        });
+    }
     await db.SaveChangesAsync();
     return Results.NoContent();
 });

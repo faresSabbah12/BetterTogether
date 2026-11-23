@@ -47,6 +47,8 @@ public record ContactRequestView(
     Guid Id, string Name, string Email, string Subject, string Message,
     DateTime CreatedAt, DateTime? UpdatedAt, bool Handled);
 
+public record NotificationView(Guid Id, string Kind, Guid? RefId, string Title, DateTime CreatedAt, bool Read);
+
 // --- User management --------------------------------------------------------
 
 /// <summary>What an admin sends to change someone's role.</summary>
