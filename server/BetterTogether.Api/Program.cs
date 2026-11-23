@@ -7,6 +7,7 @@ using System.Threading.RateLimiting;
 using BetterTogether.Api;
 using BetterTogether.Api.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,6 +25,15 @@ var allowedOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string
 
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+
+// Nginx is the only public entry point and proxies to Kestrel over loopback.
+// Process its client IP and HTTPS headers so rate limiting and URL handling use
+// the original request rather than Nginx's 127.0.0.1 connection.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+});
 
 // Submissions are rate limited per IP so one visitor cannot flood moderation.
 builder.Services.AddRateLimiter(options =>
@@ -94,6 +104,7 @@ foreach (var setting in new[] { "Clerk:Issuer", "Clerk:SecretKey" })
     }
 }
 
+app.UseForwardedHeaders();
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
