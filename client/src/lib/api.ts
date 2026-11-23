@@ -45,3 +45,30 @@ export type Story = {
   body: string;
   publishedAt: string;
 };
+
+// --- Symptom tracker (signed-in users; the server only returns the caller's own rows) ---
+
+export type SymptomEntryDto = {
+  id: string;
+  date: string;
+  symptom: string;
+  customSymptom?: string | null;
+  intensity: number;
+  sleepImpact: string;
+  notes: string;
+};
+
+export const trackerApi = (token: string | null) => {
+  const headers = { Authorization: `Bearer ${token}` };
+  return {
+    list: () => api<SymptomEntryDto[]>('/api/symptom-entries', { headers }),
+    add: (entry: Omit<SymptomEntryDto, 'id'>) =>
+      api<SymptomEntryDto>('/api/symptom-entries', {
+        method: 'POST',
+        body: JSON.stringify(entry),
+        headers,
+      }),
+    remove: (id: string) => api<void>(`/api/symptom-entries/${id}`, { method: 'DELETE', headers }),
+    clear: () => api<void>('/api/symptom-entries', { method: 'DELETE', headers }),
+  };
+};

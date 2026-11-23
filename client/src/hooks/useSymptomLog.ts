@@ -1,5 +1,7 @@
-import { useMemo } from 'react';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '@clerk/clerk-react';
+import { trackerApi } from '@/lib/api';
+import { notify } from '@/lib/notify';
 
 export type SymptomEntry = {
   id: string;
@@ -8,9 +10,9 @@ export type SymptomEntry = {
   intensity: number; // 1..10
   sleepImpact: string; // id from tracker.json -> sleepLevels
   notes: string;
+  customSymptom?: string; // free text, only when symptom === 'other'
 };
 
-const STORAGE_KEY = 'bt.symptomLog';
 const WINDOW_DAYS = 30;
 
 function daysAgo(iso: string) {
@@ -19,11 +21,22 @@ function daysAgo(iso: string) {
 }
 
 /**
- * The symptom tracker's data layer. Everything stays in this browser:
- * no network calls, no identifiers, and a single delete-all.
+ * The symptom tracker's data layer. Entries live on the server, per signed-in
+ * user (the /tracker route already requires an account).
  */
 export function useSymptomLog() {
-  const [entries, setEntries, clear] = useLocalStorage<SymptomEntry[]>(STORAGE_KEY, []);
+  const { getToken } = useAuth();
+  const [entries, setEntries] = useState<SymptomEntry[]>([]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        setEntries(await trackerApi(await getToken()).list());
+      } catch {
+        notify({ kind: 'error', title: 'Could not load your entries.' });
+      }
+    })();
+  }, [getToken]);
 
   const sorted = useMemo(
     () => [...entries].sort((a, b) => b.date.localeCompare(a.date)),
@@ -67,12 +80,38 @@ export function useSymptomLog() {
     };
   }, [recent]);
 
-  function add(entry: Omit<SymptomEntry, 'id'>) {
-    setEntries((previous) => [...previous, { ...entry, id: crypto.randomUUID() }]);
+  /** Each action resolves true on success so the caller can toast after the server answers. */
+  async function add(entry: Omit<SymptomEntry, 'id'>) {
+    try {
+      const saved = await trackerApi(await getToken()).add(entry);
+      setEntries((previous) => [...previous, saved]);
+      return true;
+    } catch {
+      notify({ kind: 'error', title: 'Could not save the entry.' });
+      return false;
+    }
   }
 
-  function remove(id: string) {
-    setEntries((previous) => previous.filter((entry) => entry.id !== id));
+  async function remove(id: string) {
+    try {
+      await trackerApi(await getToken()).remove(id);
+      setEntries((previous) => previous.filter((entry) => entry.id !== id));
+      return true;
+    } catch {
+      notify({ kind: 'error', title: 'Could not delete the entry.' });
+      return false;
+    }
+  }
+
+  async function clear() {
+    try {
+      await trackerApi(await getToken()).clear();
+      setEntries([]);
+      return true;
+    } catch {
+      notify({ kind: 'error', title: 'Could not delete the entries.' });
+      return false;
+    }
   }
 
   return { entries: sorted, summary, add, remove, clear, windowDays: WINDOW_DAYS };

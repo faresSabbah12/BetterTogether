@@ -78,3 +78,16 @@ public record ClerkUser(
 public record ClerkEmail(string Id, string EmailAddress);
 
 public record ClerkCount(int TotalCount);
+
+public record SymptomEntryInput(
+    [property: Required, RegularExpression(@"^\d{4}-\d{2}-\d{2}$")] string Date,
+    [property: Required, MaxLength(40)] string Symptom,
+    [property: MaxLength(50)] string? CustomSymptom,
+    [property: Range(1, 10)] int Intensity,
+    [property: Required, MaxLength(20)] string SleepImpact,
+    [property: MaxLength(75)] string Notes
+);
+
+public record SymptomEntryView(
+    Guid Id, string Date, string Symptom, string? CustomSymptom,
+    int Intensity, string SleepImpact, string Notes);

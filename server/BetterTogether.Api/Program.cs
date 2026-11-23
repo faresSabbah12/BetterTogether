@@ -81,7 +81,7 @@ var app = builder.Build();
 // .db file in development, or switch to EF migrations (see Docs/BACKEND-GUIDE.md).
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+   await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 
 // Refuse to run outside Development with admin endpoints that cannot authenticate anyone.
@@ -277,7 +277,7 @@ admin.MapPut("/users/{id}/role", async (
     {
         return Results.Problem("You cannot change your own role.", statusCode: StatusCodes.Status409Conflict);
     }
-
+     
     var response = await http.CreateClient("clerk").PatchAsJsonAsync(
         $"users/{id}/metadata", new { public_metadata = new { role = change.Role } });
 
@@ -286,6 +286,53 @@ admin.MapPut("/users/{id}/role", async (
     {
         return Results.Problem("Clerk rejected the update.", statusCode: StatusCodes.Status502BadGateway);
     }
+    return Results.NoContent();
+});
+
+// --- Symptom tracker: signed-in users only, and each user sees ONLY their own rows ---
+var tracker = app.MapGroup("/api/symptom-entries").RequireAuthorization();
+
+tracker.MapGet("", async (ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    var rows = await db.SymptomEntries
+        .Where(e => e.UserId == userId)
+        .OrderByDescending(e => e.Date)
+        .Select(e => new SymptomEntryView(e.Id, e.Date, e.Symptom, e.CustomSymptom, e.Intensity, e.SleepImpact, e.Notes))
+        .ToListAsync();
+    return Results.Ok(rows);
+});
+
+tracker.MapPost("", async (SymptomEntryInput input, ClaimsPrincipal user, AppDbContext db) =>
+{
+    if (Validate(input) is { } problem) return problem;
+
+    var entry = new SymptomEntry
+    {
+        UserId = user.FindFirstValue("sub")!,
+        Date = input.Date,
+        Symptom = input.Symptom,
+        CustomSymptom = input.CustomSymptom?.Trim(),
+        Intensity = input.Intensity,
+        SleepImpact = input.SleepImpact,
+        Notes = input.Notes.Trim(),
+    };
+    db.SymptomEntries.Add(entry);
+    await db.SaveChangesAsync();
+    return Results.Ok(new SymptomEntryView(entry.Id, entry.Date, entry.Symptom, entry.CustomSymptom, entry.Intensity, entry.SleepImpact, entry.Notes));
+});
+
+tracker.MapDelete("{id:guid}", async (Guid id, ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    var deleted = await db.SymptomEntries.Where(e => e.Id == id && e.UserId == userId).ExecuteDeleteAsync();
+    return deleted == 0 ? Results.NotFound() : Results.NoContent();
+});
+
+tracker.MapDelete("", async (ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    await db.SymptomEntries.Where(e => e.UserId == userId).ExecuteDeleteAsync();
     return Results.NoContent();
 });
 
