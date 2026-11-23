@@ -154,15 +154,27 @@ jobs:
           tar -xzf "$archive" -C /root/better
           rm -f "$archive"
 
-          systemctl restart bettertogether.service
+          # Stop writers before copying SQLite's database and any WAL files.
+          systemctl stop bettertogether.service
+          if compgen -G "/root/better/bettertogether.db*" > /dev/null; then
+            backup_dir="/root/better/backups/$RELEASE_SHA"
+            install -d -m 700 "$backup_dir"
+            cp -a /root/better/bettertogether.db* "$backup_dir/"
+          fi
+
+          systemctl start bettertogether.service
           if ! systemctl is-active --quiet bettertogether.service; then
             systemctl --no-pager --full status bettertogether.service
             exit 1
           fi
 
-          curl --fail --silent --show-error \
+          if ! curl --fail --silent --show-error \
             --retry 10 --retry-delay 2 --retry-connrefused \
-            http://127.0.0.1:5000/api/health > /dev/null
+            http://127.0.0.1:5000/api/health > /dev/null; then
+            systemctl --no-pager --full status bettertogether.service || true
+            journalctl -u bettertogether.service -n 100 --no-pager || true
+            exit 1
+          fi
           REMOTE
 
       - name: Verify public endpoint

@@ -11,76 +11,71 @@ namespace BetterTogether.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.CreateTable(
-                name: "ContactMessages",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Name = table.Column<string>(type: "TEXT", nullable: true),
-                    Email = table.Column<string>(type: "TEXT", nullable: false),
-                    Subject = table.Column<string>(type: "TEXT", nullable: true),
-                    Body = table.Column<string>(type: "TEXT", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    Handled = table.Column<bool>(type: "INTEGER", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ContactMessages", x => x.Id);
-                });
+            // Earlier releases used EnsureCreated, which made these tables but
+            // did not create EF's migration-history row. IF NOT EXISTS lets an
+            // existing database be baselined without deleting its data, while
+            // still creating the full schema for a brand-new installation.
+            migrationBuilder.Sql(
+                """
+                CREATE TABLE IF NOT EXISTS "ContactMessages" (
+                    "Id" TEXT NOT NULL CONSTRAINT "PK_ContactMessages" PRIMARY KEY,
+                    "Name" TEXT NULL,
+                    "Email" TEXT NOT NULL,
+                    "Subject" TEXT NULL,
+                    "Body" TEXT NOT NULL,
+                    "CreatedAt" TEXT NOT NULL,
+                    "Handled" INTEGER NOT NULL
+                );
+                """);
 
-            migrationBuilder.CreateTable(
-                name: "Stories",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    DisplayName = table.Column<string>(type: "TEXT", nullable: false),
-                    AgeRange = table.Column<string>(type: "TEXT", nullable: true),
-                    Title = table.Column<string>(type: "TEXT", nullable: false),
-                    Body = table.Column<string>(type: "TEXT", nullable: false),
-                    Consent = table.Column<bool>(type: "INTEGER", nullable: false),
-                    Status = table.Column<string>(type: "TEXT", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    ReviewedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
-                    ModeratorNote = table.Column<string>(type: "TEXT", nullable: true),
-                    ReportCount = table.Column<int>(type: "INTEGER", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Stories", x => x.Id);
-                });
+            migrationBuilder.Sql(
+                """
+                CREATE TABLE IF NOT EXISTS "Stories" (
+                    "Id" TEXT NOT NULL CONSTRAINT "PK_Stories" PRIMARY KEY,
+                    "DisplayName" TEXT NOT NULL,
+                    "AgeRange" TEXT NULL,
+                    "Title" TEXT NOT NULL,
+                    "Body" TEXT NOT NULL,
+                    "Consent" INTEGER NOT NULL,
+                    "Status" TEXT NOT NULL,
+                    "CreatedAt" TEXT NOT NULL,
+                    "ReviewedAt" TEXT NULL,
+                    "ModeratorNote" TEXT NULL,
+                    "ReportCount" INTEGER NOT NULL
+                );
+                """);
 
-            migrationBuilder.CreateTable(
-                name: "SymptomEntries",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    UserId = table.Column<string>(type: "TEXT", nullable: false),
-                    Date = table.Column<string>(type: "TEXT", nullable: false),
-                    Symptom = table.Column<string>(type: "TEXT", nullable: false),
-                    CustomSymptom = table.Column<string>(type: "TEXT", nullable: true),
-                    Intensity = table.Column<int>(type: "INTEGER", nullable: false),
-                    SleepImpact = table.Column<string>(type: "TEXT", nullable: false),
-                    Notes = table.Column<string>(type: "TEXT", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_SymptomEntries", x => x.Id);
-                });
+            migrationBuilder.Sql(
+                """
+                CREATE TABLE IF NOT EXISTS "SymptomEntries" (
+                    "Id" TEXT NOT NULL CONSTRAINT "PK_SymptomEntries" PRIMARY KEY,
+                    "UserId" TEXT NOT NULL,
+                    "Date" TEXT NOT NULL,
+                    "Symptom" TEXT NOT NULL,
+                    "CustomSymptom" TEXT NULL,
+                    "Intensity" INTEGER NOT NULL,
+                    "SleepImpact" TEXT NOT NULL,
+                    "Notes" TEXT NOT NULL
+                );
+                """);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_ContactMessages_CreatedAt",
-                table: "ContactMessages",
-                column: "CreatedAt");
+            migrationBuilder.Sql(
+                """
+                CREATE INDEX IF NOT EXISTS "IX_ContactMessages_CreatedAt"
+                ON "ContactMessages" ("CreatedAt");
+                """);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Stories_Status",
-                table: "Stories",
-                column: "Status");
+            migrationBuilder.Sql(
+                """
+                CREATE INDEX IF NOT EXISTS "IX_Stories_Status"
+                ON "Stories" ("Status");
+                """);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_SymptomEntries_UserId",
-                table: "SymptomEntries",
-                column: "UserId");
+            migrationBuilder.Sql(
+                """
+                CREATE INDEX IF NOT EXISTS "IX_SymptomEntries_UserId"
+                ON "SymptomEntries" ("UserId");
+                """);
         }
 
         /// <inheritdoc />
