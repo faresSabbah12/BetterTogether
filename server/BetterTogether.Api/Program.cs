@@ -164,21 +164,69 @@ app.MapPost("/api/stories/{id:guid}/report", async (Guid id, AppDbContext db) =>
     return Results.Accepted();
 }).RequireRateLimiting("submit");
 
-app.MapPost("/api/contact", async (ContactSubmission submission, AppDbContext db) =>
+// --- Contact requests: signed-in users only, and each user sees ONLY their own ---
+var contact = app.MapGroup("/api/contact").RequireAuthorization();
+
+System.Linq.Expressions.Expression<Func<ContactMessage, ContactRequestView>> toView = m => new ContactRequestView(
+    m.Id, m.Name ?? "", m.Email, m.Subject ?? "", m.Body, m.CreatedAt, m.UpdatedAt, m.Handled);
+var toViewNow = toView.Compile();
+
+contact.MapGet("", async (ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    var rows = await db.ContactMessages
+        .Where(m => m.UserId == userId)
+        .OrderByDescending(m => m.CreatedAt)
+        .Select(toView)
+        .ToListAsync();
+    return Results.Ok(rows);
+});
+
+contact.MapPost("", async (ContactSubmission submission, ClaimsPrincipal user, AppDbContext db) =>
 {
     if (Validate(submission) is { } problem) return problem;
 
-    db.ContactMessages.Add(new ContactMessage
+    var message = new ContactMessage
     {
-        Name = submission.Name?.Trim(),
+        UserId = user.FindFirstValue("sub")!,
+        Name = submission.Name.Trim(),
         Email = submission.Email.Trim(),
-        Subject = submission.Subject?.Trim(),
+        Subject = submission.Subject.Trim(),
         Body = submission.Message.Trim(),
-    });
+    };
+    db.ContactMessages.Add(message);
     await db.SaveChangesAsync();
 
-    return Results.Accepted();
+    return Results.Ok(toViewNow(message));
 }).RequireRateLimiting("submit");
+
+/// Edits a request. Only its sender can, and only until the team has handled it.
+contact.MapPut("{id:guid}", async (Guid id, ContactSubmission input, ClaimsPrincipal user, AppDbContext db) =>
+{
+    if (Validate(input) is { } problem) return problem;
+
+    var userId = user.FindFirstValue("sub");
+    var message = await db.ContactMessages.FirstOrDefaultAsync(m => m.Id == id && m.UserId == userId);
+    if (message is null) return Results.NotFound();
+    if (message.Handled) return Results.Conflict();
+
+    message.Name = input.Name.Trim();
+    message.Email = input.Email.Trim();
+    message.Subject = input.Subject.Trim();
+    message.Body = input.Message.Trim();
+    message.UpdatedAt = DateTime.UtcNow;
+    await db.SaveChangesAsync();
+
+    return Results.Ok(toViewNow(message));
+});
+
+/// Withdraws a request for good. Someone else's id is simply "not found".
+contact.MapDelete("{id:guid}", async (Guid id, ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    var deleted = await db.ContactMessages.Where(m => m.Id == id && m.UserId == userId).ExecuteDeleteAsync();
+    return deleted == 0 ? Results.NotFound() : Results.NoContent();
+});
 
 // ---------------------------------------------------------------------------
 // Admin endpoints — every one of them needs a Clerk session with role "admin".

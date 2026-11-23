@@ -26,6 +26,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             message.HasKey(m => m.Id);
             message.HasIndex(m => m.CreatedAt);
+            message.HasIndex(m => m.UserId);   // "my requests" looks rows up by user
         });
 
         modelBuilder.Entity<SymptomEntry>(e =>
@@ -75,15 +76,17 @@ public class Story
     public int ReportCount { get; set; }
 }
 
-/// <summary>A message from the contact form. Held only so the team can reply.</summary>
+/// <summary>A message from the contact form. Held so the team can reply, and so its sender can follow it.</summary>
 public class ContactMessage
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string? Name { get; set; }
     public string Email { get; set; } = string.Empty;
+    public string UserId { get; set; } = string.Empty;   // Clerk's "sub"; empty on rows from before sign-in was required
     public string? Subject { get; set; }
     public string Body { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }   // set when the sender edits it
     public bool Handled { get; set; }
 }
 

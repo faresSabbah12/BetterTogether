@@ -34,12 +34,18 @@ public record StoryAdminView(
 
 public record ModerationDecision([property: MaxLength(500)] string? Note);
 
+// Limits mirror client/src/pages/About.tsx — change both together.
 public record ContactSubmission(
-    [property: MaxLength(80)] string? Name,
-    [property: Required, EmailAddress, MaxLength(160)] string Email,
-    [property: MaxLength(120)] string? Subject,
-    [property: Required, MaxLength(2000)] string Message
+    [property: Required, MinLength(2), MaxLength(60)] string Name,
+    [property: Required, EmailAddress, MaxLength(254)] string Email,
+    [property: Required, MinLength(3), MaxLength(100)] string Subject,
+    [property: Required, MinLength(10), MaxLength(1000)] string Message
 );
+
+/// <summary>One request as its sender sees it. Never includes other people's requests.</summary>
+public record ContactRequestView(
+    Guid Id, string Name, string Email, string Subject, string Message,
+    DateTime CreatedAt, DateTime? UpdatedAt, bool Handled);
 
 // --- User management --------------------------------------------------------
 

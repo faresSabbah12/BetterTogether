@@ -46,6 +46,37 @@ export type Story = {
   publishedAt: string;
 };
 
+// --- Contact requests (signed-in users; the server only returns the caller's own) ---
+
+export type ContactInput = { name: string; email: string; subject: string; message: string };
+
+export type ContactRequestDto = ContactInput & {
+  id: string;
+  createdAt: string;
+  updatedAt: string | null;
+  handled: boolean;
+};
+
+export const contactApi = (token: string | null) => {
+  const headers = { Authorization: `Bearer ${token}` };
+  return {
+    list: () => api<ContactRequestDto[]>('/api/contact', { headers }),
+    send: (input: ContactInput) =>
+      api<ContactRequestDto>('/api/contact', {
+        method: 'POST',
+        body: JSON.stringify(input),
+        headers,
+      }),
+    update: (id: string, input: ContactInput) =>
+      api<ContactRequestDto>(`/api/contact/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(input),
+        headers,
+      }),
+    remove: (id: string) => api<void>(`/api/contact/${id}`, { method: 'DELETE', headers }),
+  };
+};
+
 // --- Symptom tracker (signed-in users; the server only returns the caller's own rows) ---
 
 export type SymptomEntryDto = {
