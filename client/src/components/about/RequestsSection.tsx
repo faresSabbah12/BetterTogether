@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { CircleCheck, Clock, Eye, Pencil, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, CircleCheck, Clock, Eye, Pencil, Trash2 } from 'lucide-react';
 import { ContactFields } from '@/components/about/ContactFields';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Section } from '@/components/common/Page';
@@ -17,40 +17,101 @@ import { CONTACT_KEYS, trimmedContact, useContactFields } from '@/hooks/useConta
 import { useTranslate } from '@/i18n';
 import { ApiError, type ContactInput, type ContactRequestDto } from '@/lib/api';
 import { notify } from '@/lib/notify';
-import { cn } from '@/lib/utils';
-
-/** The server stores UTC but sends it without a "Z"; without one the browser would read it as local. */
-const toDate = (iso: string) => new Date(/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? iso : `${iso}Z`);
+import { cn, parseServerDate } from '@/lib/utils';
 
 const formatDate = (iso: string, lang: string, withTime = false) =>
-  toDate(iso).toLocaleString(lang, {
+  parseServerDate(iso).toLocaleString(lang, {
     dateStyle: 'medium',
     ...(withTime && { timeStyle: 'short' }),
   });
+
+type Filter = 'all' | 'waiting' | 'answered';
+const FILTERS: { id: Filter; labelKey: string }[] = [
+  { id: 'all', labelKey: 'REQUESTS_FILTER_ALL' },
+  { id: 'waiting', labelKey: 'REQUESTS_STATUS_PENDING' },
+  { id: 'answered', labelKey: 'REQUESTS_STATUS_HANDLED' },
+];
+const inFilter = (request: ContactRequestDto, filter: Filter) =>
+  filter === 'all' || (filter === 'answered') === request.handled;
+
+// ponytail: filtering and paging happen in the browser over the user's whole list. Fine for
+// a few dozen requests each; move both to the API if someone ever has hundreds.
+const PAGE_SIZE = 5;
 
 type Active = { id: string; mode: 'view' | 'edit'; fromView: boolean };
 
 /**
  * "Your requests" — its own section, shown once the signed-in user has sent one.
- * A card opens a details modal; from there (or straight from the card) a request
- * can be edited until the team handles it, or deleted.
+ * One row per request, filtered by status and paged. A row opens a details modal;
+ * a waiting request can be edited or deleted, an answered one is read-only.
+ *
+ * `focusId` asks for one request from outside — just sent, or opened from a
+ * notification (`openFocused`). Once handled, the section calls `onFocusDone`.
  */
 export function RequestsSection({
   requests,
+  loaded,
   update,
   remove,
+  focusId,
+  openFocused,
+  onFocusDone,
 }: {
   requests: ContactRequestDto[];
+  loaded: boolean;
   update: (id: string, input: ContactInput) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  focusId: string | null;
+  openFocused: boolean;
+  onFocusDone: () => void;
 }) {
   const { t, lang } = useTranslate('about');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [page, setPage] = useState(1);
   const [active, setActive] = useState<Active | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // A fresh object each time, so the scroll runs again even for the same request.
+  const [highlight, setHighlight] = useState<{ id: string } | null>(null);
+  const [handledFocus, setHandledFocus] = useState<string | null>(null);
+
+  // Show the asked-for request: its page under "All", flashed, and opened if wanted.
+  // Adjusted during render (not in an effect) so it lands in the same paint.
+  const focusIndex = focusId ? requests.findIndex((r) => r.id === focusId) : -1;
+  if (!focusId && handledFocus) setHandledFocus(null);
+  if (focusId && focusId !== handledFocus && focusIndex >= 0) {
+    setHandledFocus(focusId);
+    setFilter('all');
+    setPage(Math.floor(focusIndex / PAGE_SIZE) + 1);
+    setHighlight({ id: focusId });
+    if (openFocused) setActive({ id: focusId, mode: 'view', fromView: false });
+  }
+
+  useEffect(() => {
+    if (!highlight) return;
+    document
+      .getElementById(`request-${highlight.id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [highlight]);
+
+  // Done with it — or it does not exist (deleted, or someone else's link): let it go.
+  useEffect(() => {
+    if (focusId && (handledFocus === focusId || (loaded && focusIndex < 0))) onFocusDone();
+  }, [focusId, handledFocus, loaded, focusIndex, onFocusDone]);
 
   const current = requests.find((r) => r.id === active?.id);
   const toDelete = requests.find((r) => r.id === deleteId);
+
+  const visible = requests.filter((r) => inFilter(r, filter));
+  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount); // a delete can empty the last page
+  const rows = visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  function chooseFilter(next: Filter) {
+    setFilter(next);
+    setPage(1);
+    setHighlight(null);
+  }
 
   async function confirmDelete() {
     if (!deleteId) return;
@@ -58,8 +119,12 @@ export function RequestsSection({
     try {
       await remove(deleteId);
       notify({ kind: 'success', title: t('REQUESTS_DELETED') });
-    } catch {
-      notify({ kind: 'error', title: t('REQUESTS_DELETE_ERROR') });
+    } catch (error) {
+      const locked = error instanceof ApiError && error.status === 409;
+      notify({
+        kind: 'error',
+        title: t(locked ? 'REQUESTS_LOCKED_ERROR' : 'REQUESTS_DELETE_ERROR'),
+      });
     } finally {
       setDeleting(false);
       setDeleteId(null);
@@ -70,18 +135,87 @@ export function RequestsSection({
 
   return (
     <Section id="requests" muted title={t('REQUESTS_TITLE')} lead={t('REQUESTS_LEAD')}>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {requests.map((request) => (
-          <RequestCard
-            key={request.id}
-            request={request}
-            lang={lang}
-            onView={() => setActive({ id: request.id, mode: 'view', fromView: false })}
-            onEdit={() => setActive({ id: request.id, mode: 'edit', fromView: false })}
-            onDelete={() => setDeleteId(request.id)}
-          />
-        ))}
-      </ul>
+      <div
+        role="group"
+        aria-label={t('REQUESTS_FILTER_LABEL')}
+        className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1"
+      >
+        {FILTERS.map(({ id, labelKey }) => {
+          const selected = filter === id;
+          const count = requests.filter((r) => inFilter(r, id)).length;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => chooseFilter(id)}
+              className={cn(
+                'flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors',
+                selected
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-foreground/75 hover:bg-accent hover:text-accent-foreground',
+              )}
+            >
+              {t(labelKey)}
+              <span
+                className={cn(
+                  'latin rounded-full px-1.5 text-xs',
+                  selected ? 'bg-primary-foreground/20' : 'bg-muted text-muted-foreground',
+                )}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="mt-4 rounded-2xl border border-dashed border-border bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">
+          {t('REQUESTS_EMPTY_FILTER')}
+        </p>
+      ) : (
+        <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+          {rows.map((request) => (
+            <RequestRow
+              key={request.id}
+              request={request}
+              lang={lang}
+              highlighted={highlight?.id === request.id}
+              onView={() => setActive({ id: request.id, mode: 'view', fromView: false })}
+              onEdit={() => setActive({ id: request.id, mode: 'edit', fromView: false })}
+              onDelete={() => setDeleteId(request.id)}
+            />
+          ))}
+        </ul>
+      )}
+
+      {pageCount > 1 && (
+        <nav
+          aria-label={t('REQUESTS_PAGES_LABEL')}
+          className="mt-4 flex items-center justify-between gap-3"
+        >
+          <Button
+            variant="outline"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+          >
+            <ChevronLeft aria-hidden className="rtl:-scale-x-100" />
+            {t('REQUESTS_PREV')}
+          </Button>
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {t('REQUESTS_PAGE_OF', { page: currentPage, pages: pageCount })}
+          </p>
+          <Button
+            variant="outline"
+            disabled={currentPage === pageCount}
+            onClick={() => setPage(currentPage + 1)}
+          >
+            {t('REQUESTS_NEXT')}
+            <ChevronRight aria-hidden className="rtl:-scale-x-100" />
+          </Button>
+        </nav>
+      )}
 
       {current && active?.mode === 'view' && (
         <ViewDialog
@@ -132,15 +266,17 @@ function StatusBadge({ handled }: { handled: boolean }) {
   );
 }
 
-function RequestCard({
+function RequestRow({
   request,
   lang,
+  highlighted,
   onView,
   onEdit,
   onDelete,
 }: {
   request: ContactRequestDto;
   lang: string;
+  highlighted: boolean;
   onView: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -149,61 +285,71 @@ function RequestCard({
   const label = (key: string) => `${t(key)}: ${request.subject}`;
 
   return (
-    <li className="relative min-w-0 rounded-2xl border border-border bg-card p-5 transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-md">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="min-w-0 text-sm font-semibold">
-          {/* The title is the card's one big click target: its ::after stretches over the card. */}
+    <li
+      id={`request-${request.id}`}
+      className={cn(
+        'relative flex scroll-mt-24 flex-col gap-3 px-5 py-4 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:gap-5',
+        highlighted && 'animate-row-flash',
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <StatusBadge handled={request.handled} />
+          <span className="text-xs text-muted-foreground">
+            {formatDate(request.createdAt, lang)}
+            {request.updatedAt && ` · ${t('REQUESTS_EDITED')}`}
+          </span>
+        </div>
+        <h3 className="mt-1.5 text-sm font-semibold">
+          {/* The subject is the row's one big click target: its ::after stretches over the row. */}
           <button
             type="button"
             onClick={onView}
-            className="cursor-pointer break-words text-start outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/40"
+            className="cursor-pointer text-start break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/40 focus-visible:after:ring-inset"
           >
             {request.subject}
           </button>
         </h3>
-        <StatusBadge handled={request.handled} />
+        <p className="mt-0.5 truncate text-sm text-foreground/70">{request.message}</p>
       </div>
 
-      <p className="mt-2 line-clamp-3 break-words text-sm leading-[1.9] text-foreground/80">
-        {request.message}
-      </p>
-
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">{formatDate(request.createdAt, lang)}</p>
-        {/* z-10: above the stretched title button, so each icon is its own target. */}
-        <div className="relative z-10 flex items-center gap-0.5 text-muted-foreground">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={onView}
-            aria-label={label('REQUESTS_VIEW')}
-            className="hover:text-primary"
-          >
-            <Eye aria-hidden />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={onEdit}
-            disabled={request.handled}
-            aria-label={label('REQUESTS_EDIT')}
-            className="hover:text-primary"
-          >
-            <Pencil aria-hidden />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={onDelete}
-            aria-label={label('REQUESTS_DELETE')}
-            className="hover:text-destructive"
-          >
-            <Trash2 aria-hidden />
-          </Button>
-        </div>
+      {/* z-10: above the stretched subject button, so each icon is its own target. */}
+      <div className="relative z-10 flex shrink-0 items-center gap-0.5 self-end text-muted-foreground sm:self-center">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          onClick={onView}
+          aria-label={label('REQUESTS_VIEW')}
+          className="hover:text-primary"
+        >
+          <Eye aria-hidden />
+        </Button>
+        {/* Answered requests are part of the record: no editing, no deleting. */}
+        {!request.handled && (
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={onEdit}
+              aria-label={label('REQUESTS_EDIT')}
+              className="hover:text-primary"
+            >
+              <Pencil aria-hidden />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={onDelete}
+              aria-label={label('REQUESTS_DELETE')}
+              className="hover:text-destructive"
+            >
+              <Trash2 aria-hidden />
+            </Button>
+          </>
+        )}
       </div>
     </li>
   );
@@ -232,7 +378,7 @@ function ViewDialog({
           <div>
             <StatusBadge handled={request.handled} />
           </div>
-          <DialogTitle className="break-words text-xl leading-snug font-semibold">
+          <DialogTitle className="text-xl leading-snug font-semibold break-words">
             {request.subject}
           </DialogTitle>
           <DialogDescription>
@@ -251,7 +397,7 @@ function ViewDialog({
 
         <div>
           <p className="text-xs text-muted-foreground">{t('CONTACT_FIELDS_MESSAGE')}</p>
-          <div className="mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-border bg-muted/40 p-4 text-sm leading-[1.9] break-words whitespace-pre-wrap">
+          <div className="mt-1.5 max-h-64 overflow-x-hidden overflow-y-auto rounded-xl border border-border bg-muted/40 p-4 text-sm leading-[1.9] break-all whitespace-pre-wrap">
             {request.message}
           </div>
         </div>
@@ -266,10 +412,12 @@ function ViewDialog({
           <Button variant="outline" onClick={onClose}>
             {t('REQUESTS_CLOSE')}
           </Button>
-          <Button onClick={onEdit} disabled={request.handled}>
-            <Pencil aria-hidden />
-            {t('REQUESTS_EDIT')}
-          </Button>
+          {!request.handled && (
+            <Button onClick={onEdit}>
+              <Pencil aria-hidden />
+              {t('REQUESTS_EDIT')}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -327,7 +475,7 @@ function EditDialog({
       notify({ kind: 'success', title: t('REQUESTS_SAVED') });
       onSaved();
     } catch (error) {
-      // 409: the team handled it after this page loaded.
+      // 409: the team answered it after this page loaded.
       const locked = error instanceof ApiError && error.status === 409;
       notify({
         kind: 'error',

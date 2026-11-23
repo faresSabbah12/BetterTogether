@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@clerk/clerk-react';
+import { NOTIFICATIONS_NEW_EVENT } from '@/hooks/useNotifications';
 import { useTranslate } from '@/i18n';
 import { contactApi, isApiConfigured, type ContactInput, type ContactRequestDto } from '@/lib/api';
 import { notify } from '@/lib/notify';
 
 /**
  * The signed-in user's contact requests, kept on the server so they follow the
- * account to any device. `send`, `update` and `remove` throw on failure — the caller owns
- * the wording of its own error toast.
+ * account to any device. `send`, `update` and `remove` throw on failure — the caller
+ * owns the wording of its own error toast.
  */
 export function useContactRequests() {
   const { t } = useTranslate('about');
@@ -17,25 +18,31 @@ export function useContactRequests() {
     owner: '',
     items: [],
   });
-  const requests = isSignedIn && state.owner === userId ? state.items : [];
+  const loaded = Boolean(isSignedIn && userId && state.owner === userId);
+  const requests = loaded ? state.items : [];
 
   useEffect(() => {
     if (!isApiConfigured || !isSignedIn || !userId) return;
 
     let stale = false;
-    (async () => {
+    const load = async () => {
       try {
         const items = await contactApi(await getToken()).list();
         if (!stale) setState({ owner: userId, items });
       } catch {
         if (!stale) notify({ kind: 'error', title: t('REQUESTS_LOAD_ERROR') });
       }
-    })();
+    };
+    void load();
+    // A new notification means a status changed: show it without a reload.
+    window.addEventListener(NOTIFICATIONS_NEW_EVENT, load);
     return () => {
       stale = true;
+      window.removeEventListener(NOTIFICATIONS_NEW_EVENT, load);
     };
   }, [isSignedIn, userId, getToken, t]);
 
+  /** Resolves with the new request's id. */
   const send = useCallback(
     async (input: ContactInput) => {
       const saved = await contactApi(await getToken()).send(input);
@@ -43,6 +50,7 @@ export function useContactRequests() {
         owner: userId ?? '',
         items: [saved, ...(current.owner === userId ? current.items : [])],
       }));
+      return saved.id;
     },
     [getToken, userId],
   );
@@ -66,5 +74,5 @@ export function useContactRequests() {
     [getToken],
   );
 
-  return { requests, send, update, remove };
+  return { requests, loaded, send, update, remove };
 }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth, useUser } from '@clerk/clerk-react';
 import { Lock, LogIn, Mail, Phone, ShieldCheck } from 'lucide-react';
 import { ContactFields } from '@/components/about/ContactFields';
@@ -21,7 +22,31 @@ type PrivacyItem = { label: string; text: string };
 export default function About() {
   const { t, list } = useTranslate('about');
   const { t: tc } = useTranslate();
-  const { requests, send, update, remove } = useContactRequests();
+  const { requests, loaded, send, update, remove } = useContactRequests();
+  // Which request to bring into view: one a notification links to (?request=…, opened),
+  // or the one just sent (scrolled to and flashed).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedId = searchParams.get('request');
+  const [sentId, setSentId] = useState<string | null>(null);
+
+  const sendAndShow = useCallback(
+    async (input: ContactInput) => setSentId(await send(input)),
+    [send],
+  );
+  const clearFocus = useCallback(() => {
+    setSentId(null);
+    // Drop the link once used, so the same notification can open it again later.
+    if (linkedId) {
+      setSearchParams(
+        (params) => {
+          const next = new URLSearchParams(params);
+          next.delete('request');
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [linkedId, setSearchParams]);
 
   usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
@@ -88,16 +113,25 @@ export default function About() {
               value={PROJECT_INFO.phone}
               fallback={t('CONTACT_PENDING')}
             />
-            <p className="pt-2 text-xs leading-[1.85] text-muted-foreground">
-              {t('CONTACT_RESPONSE_NOTE')}
-            </p>
+            {/* Above the form on phones too, so it is read before anyone starts typing. */}
+            <Callout variant="urgent" title={t('CONTACT_URGENT_TITLE')} className="p-4">
+              <p>{t('CONTACT_RESPONSE_NOTE')}</p>
+            </Callout>
           </div>
 
-          <ContactForm send={send} />
+          <ContactForm send={sendAndShow} />
         </div>
       </Section>
 
-      <RequestsSection requests={requests} update={update} remove={remove} />
+      <RequestsSection
+        requests={requests}
+        loaded={loaded}
+        update={update}
+        remove={remove}
+        focusId={linkedId ?? sentId}
+        openFocused={linkedId !== null}
+        onFocusDone={clearFocus}
+      />
 
       <Section id="privacy" title={t('PRIVACY_TITLE')} lead={t('PRIVACY_LEAD')}>
         <dl className="grid max-w-4xl gap-4 sm:grid-cols-2">

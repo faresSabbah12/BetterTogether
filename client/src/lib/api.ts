@@ -77,6 +77,27 @@ export const contactApi = (token: string | null) => {
   };
 };
 
+// --- Notifications (signed-in users; the server only returns the caller's own) ---
+
+export type NotificationDto = {
+  id: string;
+  kind: 'contact-answered';
+  refId: string | null;
+  title: string;
+  createdAt: string;
+  read: boolean;
+};
+
+export const notificationsApi = (token: string | null) => {
+  const headers = { Authorization: `Bearer ${token}` };
+  return {
+    list: () => api<NotificationDto[]>('/api/notifications', { headers }),
+    markRead: (id: string) =>
+      api<void>(`/api/notifications/${id}/read`, { method: 'POST', headers }),
+    markAllRead: () => api<void>('/api/notifications/read-all', { method: 'POST', headers }),
+  };
+};
+
 // --- Symptom tracker (signed-in users; the server only returns the caller's own rows) ---
 
 export type SymptomEntryDto = {
