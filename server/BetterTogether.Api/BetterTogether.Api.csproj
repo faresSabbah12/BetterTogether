@@ -16,4 +16,9 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="../../shared/noor-system-prompt.txt"
+                      LogicalName="BetterTogether.Api.NoorSystemPrompt" />
+  </ItemGroup>
+
 </Project>

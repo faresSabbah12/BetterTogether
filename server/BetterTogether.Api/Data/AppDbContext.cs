@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BetterTogether.Api.Data;
 
 /// <summary>
-/// Everything the API stores. Two tables, both deliberately small.
+/// Everything the API stores. Three tables, all deliberately small.
 /// No health data, no accounts, no research data.
 /// </summary>
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)

@@ -7,11 +7,11 @@ clinic.
 
 It is made of three parts, and only the first one is required:
 
-| #   | Part                                                                         | Technology                                | Required?                                                      |
-| --- | ---------------------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------- |
-| 1   | **The website** — every page, the symptom tracker, Noor the AI assistant     | React 19 + TypeScript + Vite + Tailwind 4 | **Yes.** This is the product.                                  |
-| 2   | **Noor's model call** — one serverless function that talks to an AI provider | Vercel Edge Function + Groq               | No. Without it Noor still answers from the site's own content. |
-| 3   | **The API** — story moderation and the contact form                          | ASP.NET Core 9 + SQLite                   | No. Without it those two forms show "قريبًا" (coming soon).    |
+| #   | Part                                                                           | Technology                                | Required?                                                      |
+| --- | ------------------------------------------------------------------------------ | ----------------------------------------- | -------------------------------------------------------------- |
+| 1   | **The website** — every page, the symptom tracker, Noor the AI assistant       | React 19 + TypeScript + Vite + Tailwind 4 | **Yes.** This is the product.                                  |
+| 2   | **Noor's model call** — an authenticated endpoint that talks to an AI provider | ASP.NET Core + OpenRouter                 | No. Without it Noor still answers from the site's own content. |
+| 3   | **The API** — story moderation and the contact form                            | ASP.NET Core 9 + SQLite                   | No. Without it those two forms show "قريبًا" (coming soon).    |
 
 ---
 
@@ -32,7 +32,7 @@ That is the whole site. No database, no API key, no backend.
 ```
 BetterTogether/
 ├── client/                     ← the website (part 1) + Noor's function (part 2)
-│   ├── api/noor.ts             ← serverless function; holds the AI key server-side
+│   ├── api/noor.ts             ← local-development version of Noor's model call
 │   ├── public/media/           ← videos and PDFs (Noor herself is drawn in code)
 │   ├── scripts/                ← the three self-checks (`npm run check`)
 │   └── src/
@@ -44,7 +44,7 @@ BetterTogether/
 │       └── lib/                ← site config, API client, Noor's engine, speech
 │
 ├── server/BetterTogether.Api/  ← the optional C# API (part 3)
-│   ├── Program.cs              ← the entire application: services + every endpoint
+│   ├── Program.cs              ← the application routes, including production /api/noor
 │   ├── Contracts.cs            ← request/response shapes
 │   └── Data/AppDbContext.cs    ← the database and its two tables
 │
