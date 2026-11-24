@@ -183,16 +183,17 @@ export async function downloadPdf(header: HTMLElement, body: HTMLElement) {
 }
 
 /** Builds a CSV file from the log and hands it to the browser as a download. */
-export function downloadCsv(entries: SymptomEntry[], labels: (entry: SymptomEntry) => string[]) {
-  const header = ['date', 'symptom', 'intensity', 'sleep_impact', 'notes'];
-  const rows = entries.map((entry) =>
-    labels(entry)
-      .map((cell) => `"${cell.replace(/"/g, '""')}"`)
-      .join(','),
-  );
-  // Byte-order mark so Excel opens the Arabic text as UTF-8.
+export function downloadCsv(
+  entries: SymptomEntry[],
+  header: string[],
+  labels: (entry: SymptomEntry) => string[],
+) {
+  // Quote every cell; a leading = + - @ would run as a formula in Excel, so prefix a '.
+  const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
+  const rows = [header, ...entries.map(labels)].map((r) => r.map(cell).join(','));
+  // Byte-order mark so Excel opens the Arabic text as UTF-8; CRLF is the CSV standard.
   const BOM = String.fromCharCode(0xfeff);
-  const blob = new Blob([BOM + [header.join(','), ...rows].join('\n')], {
+  const blob = new Blob([BOM + rows.join('\r\n')], {
     type: 'text/csv;charset=utf-8',
   });
   const url = URL.createObjectURL(blob);

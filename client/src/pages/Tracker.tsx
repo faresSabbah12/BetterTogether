@@ -135,7 +135,14 @@ export default function Tracker() {
   const tips = advice && advice[lang];
 
   function onExport() {
-    downloadCsv(entries, (entry: SymptomEntry) => [
+    const header = [
+      t('LIST_DATE'),
+      t('LIST_SYMPTOM'),
+      t('LIST_INTENSITY'),
+      t('LIST_SLEEP'),
+      t('LIST_NOTES'),
+    ];
+    downloadCsv(entries, header, (entry: SymptomEntry) => [
       entry.date,
       symptomLabel(entry),
       String(entry.intensity),
