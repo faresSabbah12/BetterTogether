@@ -40,8 +40,11 @@ ASPNETCORE_URLS=http://127.0.0.1:5000
 ASPNETCORE_ENVIRONMENT=Production
 Clerk__Issuer=https://YOUR-CLERK-INSTANCE.clerk.accounts.dev
 Clerk__SecretKey=YOUR-CLERK-SECRET
-Cors__Origins__0=https://better-together.com
-Cors__Origins__1=https://www.better-together.com
+Cors__Origins__0=https://better-together.win
+Cors__Origins__1=https://www.better-together.win
+# Optional: enables Noor's model-generated responses. Without it she uses the
+# site's local content search.
+OPENROUTER_API_KEY=YOUR-OPENROUTER-KEY
 ```
 
 The SQLite database is stored at `/root/better/bettertogether.db`. Deployment
@@ -50,9 +53,7 @@ other files already in the directory.
 
 ## TLS check
 
-The supplied Nginx configuration serves `better-together.com`, but its
-certificate path is under `/etc/letsencrypt/live/better-together.win/`. Confirm
-with `certbot certificates` that this certificate includes both
-`better-together.com` and `www.better-together.com`; otherwise, issue or select
-the matching certificate before deployment. The workflow verifies the public
-HTTPS health endpoint after every release.
+The Nginx `server_name` and certificate must both cover `better-together.win`
+and `www.better-together.win`. Confirm the names with `certbot certificates`
+before deployment. The workflow verifies the public HTTPS health endpoint after
+every release.

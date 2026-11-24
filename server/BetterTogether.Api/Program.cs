@@ -42,6 +42,11 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("submit", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) }));
+    options.AddPolicy("noor", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue("sub")
+            ?? context.Connection.RemoteIpAddress?.ToString()
+            ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
 });
 
 // Sign-in is Clerk. The browser sends its Clerk session token as a Bearer token;
@@ -88,6 +93,11 @@ builder.Services.AddHttpClient("openrouter", client =>
     client.Timeout = TimeSpan.FromSeconds(30);
     client.DefaultRequestHeaders.Authorization = new("Bearer", builder.Configuration["OpenRouter:ApiKey"]);
 });
+builder.Services.AddHttpClient<NoorService>(client =>
+{
+    client.BaseAddress = new Uri("https://openrouter.ai/api/v1/");
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
 
 var app = builder.Build();
 
@@ -95,9 +105,8 @@ var app = builder.Build();
 // Startup checks
 // ---------------------------------------------------------------------------
 
-// ponytail: EnsureCreated, no migrations. Fine while the two tables are stable.
-// If you CHANGE a model, this will NOT alter an existing database — delete the
-// .db file in development, or switch to EF migrations (see Docs/BACKEND-GUIDE.md).
+// Apply schema changes at startup. The initial migration also recognizes the
+// legacy EnsureCreated schema so existing installations keep their data.
 using (var scope = app.Services.CreateScope())
 {
    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
@@ -115,8 +124,8 @@ foreach (var setting in new[] { "Clerk:Issuer", "Clerk:SecretKey" })
 
 app.UseForwardedHeaders();
 app.UseCors();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -126,6 +135,29 @@ app.UseStaticFiles();
 // ---------------------------------------------------------------------------
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+
+app.MapPost("/api/noor", async (
+    NoorRequest request, NoorService noor, CancellationToken cancellationToken) =>
+{
+    var question = request.Question?.Trim();
+    if (string.IsNullOrEmpty(question))
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["question"] = ["A question is required."],
+        });
+    }
+
+    var result = await noor.AnswerAsync(request with { Question = question }, cancellationToken);
+    return result.Status switch
+    {
+        NoorCallStatus.Success => Results.Ok(new { text = result.Text }),
+        NoorCallStatus.NotConfigured => Results.Problem(
+            "Noor's model is not configured.", statusCode: StatusCodes.Status503ServiceUnavailable),
+        _ => Results.Problem(
+            "Noor's model provider request failed.", statusCode: StatusCodes.Status502BadGateway),
+    };
+}).RequireAuthorization().RequireRateLimiting("noor");
 
 /// Approved stories only. Pending and rejected submissions never leave the server.
 app.MapGet("/api/stories", async (AppDbContext db) =>
