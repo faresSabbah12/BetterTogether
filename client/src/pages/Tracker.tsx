@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { Download, FileText, Loader2, Printer, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -37,10 +38,12 @@ export default function Tracker() {
   const { lang } = useLanguage();
   const { entries, summary, add, remove, clear, advice, generateAdvice, windowDays } =
     useSymptomLog();
-  const exportRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [generating, setGenerating] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [pdfChoiceOpen, setPdfChoiceOpen] = useState(false);
+  const [choice, setChoice] = useState<'pdf' | 'print' | null>(null);
+  const [includeTips, setIncludeTips] = useState(false);
 
   usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
@@ -109,15 +112,15 @@ export default function Tracker() {
     }
   }
 
-  async function exportPdf(withTips: boolean) {
-    setPdfChoiceOpen(false);
-    if (!exportRef.current) return;
+  // Renders the hidden report with or without the tips, then prints it or saves it as PDF.
+  async function output(kind: 'pdf' | 'print', withTips: boolean) {
+    setChoice(null);
+    flushSync(() => setIncludeTips(withTips));
+    if (kind === 'print') return window.print();
+    if (!headRef.current || !bodyRef.current) return;
     setExporting(true);
     try {
-      await downloadPdf(
-        exportRef.current,
-        (el) => el.classList.contains('no-print') || (!withTips && 'aiTips' in el.dataset),
-      );
+      await downloadPdf(headRef.current, bodyRef.current);
     } catch {
       notify({ kind: 'error', title: t('EXPORT_PDF_ERROR') });
     } finally {
@@ -125,8 +128,8 @@ export default function Tracker() {
     }
   }
 
-  // Only ask about the AI tips when there are some to include.
-  const onPdfClick = () => (advice ? setPdfChoiceOpen(true) : exportPdf(false));
+  // Tips go in the report only when the visitor accepts; ask just when there are some.
+  const onOutput = (kind: 'pdf' | 'print') => (advice ? setChoice(kind) : output(kind, false));
 
   // Both languages are saved, so a language switch just picks the other list.
   const tips = advice && advice[lang];
@@ -273,17 +276,22 @@ export default function Tracker() {
 
       {/* Printable summary — this is what the visitor takes to the clinic. */}
       <Section id="summary" title={t('LIST_TITLE')}>
-        <div ref={exportRef} className="space-y-6">
-          <div className="print-block rounded-3xl border border-border bg-card p-6">
+        <div className="space-y-6">
+          <div className="rounded-3xl border border-border bg-card p-6">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">{t('EXPORT_BODY')}</p>
               {entries.length > 0 && (
                 <div className="no-print flex flex-wrap gap-2">
-                  <Button variant="outline" size="lg" onClick={() => window.print()}>
+                  <Button variant="outline" size="lg" onClick={() => onOutput('print')}>
                     <Printer aria-hidden />
                     {t('EXPORT_PRINT_BUTTON')}
                   </Button>
-                  <Button variant="outline" size="lg" onClick={onPdfClick} disabled={exporting}>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => onOutput('pdf')}
+                    disabled={exporting}
+                  >
                     {exporting ? (
                       <Loader2 aria-hidden className="animate-spin" />
                     ) : (
@@ -310,8 +318,6 @@ export default function Tracker() {
                 </div>
               )}
             </div>
-
-            <h3 className="hidden text-lg font-semibold print:block">{t('EXPORT_PRINT_TITLE')}</h3>
 
             {entries.length === 0 ? (
               <p className="text-muted-foreground">{t('LIST_EMPTY')}</p>
@@ -408,7 +414,101 @@ export default function Tracker() {
         </div>
       </Section>
 
-      <Dialog open={pdfChoiceOpen} onOpenChange={setPdfChoiceOpen}>
+      {createPortal(
+        <div className="print-report">
+          <table className="w-full text-start text-sm text-black">
+            <thead>
+              <tr>
+                <th className="p-0 font-normal">
+                  <div
+                    ref={headRef}
+                    className="flex items-center justify-between gap-3 border-b-2 border-[#1f6f69] bg-white pb-3 text-start"
+                  >
+                    <div className="flex items-center gap-3">
+                      <img src="/logo.svg" alt="" className="size-12 rounded-xl" />
+                      <div>
+                        <p className="text-base font-bold">{tc('BRAND_NAME')}</p>
+                        <p className="text-xs text-gray-600">{t('EXPORT_PRINT_TITLE')}</p>
+                      </div>
+                    </div>
+                    <p className="latin text-xs text-gray-600">{today()}</p>
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="p-0">
+                  <div ref={bodyRef} className="space-y-5 bg-white pt-4">
+                    {summary.count > 0 && (
+                      <section>
+                        <h3 className="font-semibold">
+                          {t('SUMMARY_TITLE')} · <span className="latin">{windowDays} days</span>
+                        </h3>
+                        <dl className="mt-2 grid grid-cols-4 gap-2">
+                          {[
+                            [t('SUMMARY_ENTRIES'), String(summary.count)],
+                            [t('SUMMARY_AVG_INTENSITY'), `${summary.avgIntensity}/10`],
+                            [t('SUMMARY_TOP_SYMPTOM'), labelOf(symptoms, summary.topSymptom)],
+                            [t('SUMMARY_SLEEP_AFFECTED'), String(summary.sleepAffected)],
+                          ].map(([label, value]) => (
+                            <div key={label} className="rounded-lg border border-gray-300 p-2">
+                              <dt className="text-xs text-gray-600">{label}</dt>
+                              <dd className="font-semibold">{value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </section>
+                    )}
+                    <table className="w-full text-start text-xs">
+                      <thead>
+                        <tr className="border-b border-gray-400">
+                          {[
+                            'LIST_DATE',
+                            'LIST_SYMPTOM',
+                            'LIST_INTENSITY',
+                            'LIST_SLEEP',
+                            'LIST_NOTES',
+                          ].map((key) => (
+                            <th key={key} className="p-2 text-start font-semibold">
+                              {t(key)}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {entries.map((entry) => (
+                          <tr key={entry.id} className="border-b border-gray-200">
+                            <td className="latin p-2 text-start">{entry.date}</td>
+                            <td className="p-2">{symptomLabel(entry)}</td>
+                            <td className="p-2">{entry.intensity}/10</td>
+                            <td className="p-2">{labelOf(sleepLevels, entry.sleepImpact)}</td>
+                            <td className="p-2 [overflow-wrap:anywhere]">{entry.notes || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {includeTips && tips && (
+                      <section>
+                        <h3 className="font-semibold">{t('AI_TITLE')}</h3>
+                        <ul className="mt-2 space-y-1 ps-5" style={{ listStyle: 'disc' }}>
+                          {tips.map((tip, index) => (
+                            <li key={index}>{tip}</li>
+                          ))}
+                        </ul>
+                        <p className="mt-3 text-xs text-gray-600">{t('AI_NOTE')}</p>
+                      </section>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>,
+        document.body,
+      )}
+
+      <Dialog open={choice !== null} onOpenChange={(open) => !open && setChoice(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('PDF_CHOICE_TITLE')}</DialogTitle>
@@ -418,10 +518,10 @@ export default function Tracker() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => exportPdf(false)}>
+            <Button variant="outline" onClick={() => output(choice!, false)}>
               {t('PDF_CHOICE_TABLE_ONLY')}
             </Button>
-            <Button onClick={() => exportPdf(true)}>
+            <Button onClick={() => output(choice!, true)}>
               <Sparkles aria-hidden />
               {t('PDF_CHOICE_WITH_TIPS')}
             </Button>

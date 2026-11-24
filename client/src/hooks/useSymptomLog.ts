@@ -146,29 +146,38 @@ export function useSymptomLog() {
 }
 
 /** Saves `node` as a multi-page A4 PDF. Rendered by the browser itself, so Arabic stays shaped. */
-export async function downloadPdf(node: HTMLElement, skip: (el: HTMLElement) => boolean) {
+export async function downloadPdf(header: HTMLElement, body: HTMLElement) {
   const [{ toCanvas }, { jsPDF }] = await Promise.all([import('html-to-image'), import('jspdf')]);
-  const canvas = await toCanvas(node, {
-    pixelRatio: 2,
-    backgroundColor: getComputedStyle(document.body).backgroundColor,
-    filter: (el) => !(el instanceof HTMLElement && skip(el)),
-  });
+  const opts = { pixelRatio: 2, backgroundColor: '#ffffff' };
+  const head = await toCanvas(header, opts);
+  const canvas = await toCanvas(body, opts);
 
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
   const margin = 10;
   const width = pdf.internal.pageSize.getWidth() - margin * 2;
-  const pageHeight = pdf.internal.pageSize.getHeight() - margin * 2;
+  const mm = (px: number) => (px * width) / canvas.width;
+  const headMm = (head.height * width) / head.width;
+  const pageHeight = pdf.internal.pageSize.getHeight() - margin * 2 - headMm;
   const pxPerPage = Math.floor((canvas.width * pageHeight) / width);
+  const headUrl = head.toDataURL('image/png');
 
-  // ponytail: fixed-height page slices, so a table row can split at a page edge.
+  // The header is drawn on every page; the body is cut into page-sized slices.
+  // ponytail: fixed-height slices, so a table row can split at a page edge.
   for (let y = 0; y < canvas.height; y += pxPerPage) {
     const slice = document.createElement('canvas');
     slice.width = canvas.width;
     slice.height = Math.min(pxPerPage, canvas.height - y);
     slice.getContext('2d')!.drawImage(canvas, 0, -y);
     if (y) pdf.addPage();
-    const sliceHeight = (slice.height * width) / canvas.width;
-    pdf.addImage(slice.toDataURL('image/png'), 'PNG', margin, margin, width, sliceHeight);
+    pdf.addImage(headUrl, 'PNG', margin, margin, width, headMm);
+    pdf.addImage(
+      slice.toDataURL('image/png'),
+      'PNG',
+      margin,
+      margin + headMm,
+      width,
+      mm(slice.height),
+    );
   }
   pdf.save(`symptom-log-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
