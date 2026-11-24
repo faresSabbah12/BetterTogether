@@ -353,6 +353,20 @@ admin.MapPost("/contact/{id:guid}/reply", async (Guid id, ContactReply input, Ap
     return Results.Ok(toViewNow(message));
 });
 
+/// Rewrites an existing reply. No new notification; the sender just sees the new text.
+admin.MapPut("/contact/{id:guid}/reply", async (Guid id, ContactReply input, AppDbContext db) =>
+{
+    if (Validate(input) is { } problem) return problem;
+
+    var message = await db.ContactMessages.FindAsync(id);
+    if (message is null) return Results.NotFound();
+    if (!message.Handled) return Results.Conflict();  // nothing to edit yet
+
+    message.Reply = input.Reply.Trim();
+    await db.SaveChangesAsync();
+    return Results.Ok(toViewNow(message));
+});
+
 // --- User management, through Clerk's Backend API ---------------------------
 
 var clerkJson = new JsonSerializerOptions(JsonSerializerDefaults.Web)

@@ -114,6 +114,9 @@
   "ADMIN_REQUESTS_CONFIRM_TITLE": "Send this reply?",
   "ADMIN_REQUESTS_CONFIRM_BODY": "{{name}} will be notified and the request will be marked as answered. You can't edit the reply afterwards.",
   "ADMIN_REQUESTS_SENT": "Reply sent",
+  "ADMIN_REQUESTS_EDIT": "Edit reply",
+  "ADMIN_REQUESTS_EDIT_SAVE": "Save changes",
+  "ADMIN_REQUESTS_EDIT_SAVED": "Reply updated",
   "ADMIN_REQUESTS_SEND_ERROR": "Couldn't send the reply. Please try again.",
   "ADMIN_REQUESTS_ALREADY": "Another admin has already answered this request."
 }

@@ -93,6 +93,12 @@ export const adminContactApi = (token: string | null) => {
         body: JSON.stringify({ reply }),
         headers,
       }),
+    editReply: (id: string, reply: string) =>
+      api<ContactRequestDto>(`/api/admin/contact/${id}/reply`, {
+        method: 'PUT',
+        body: JSON.stringify({ reply }),
+        headers,
+      }),
   };
 };
 

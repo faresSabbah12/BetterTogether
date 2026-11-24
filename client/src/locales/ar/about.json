@@ -113,6 +113,9 @@
   "ADMIN_REQUESTS_CONFIRM_TITLE": "إرسال هذا الردّ؟",
   "ADMIN_REQUESTS_CONFIRM_BODY": "سيصل إشعار إلى {{name}} وسيُعلَّم الطلب كمُجاب. لا يمكن تعديل الردّ بعد ذلك.",
   "ADMIN_REQUESTS_SENT": "تمّ إرسال الردّ",
+  "ADMIN_REQUESTS_EDIT": "تعديل الردّ",
+  "ADMIN_REQUESTS_EDIT_SAVE": "حفظ التعديلات",
+  "ADMIN_REQUESTS_EDIT_SAVED": "تمّ تحديث الردّ",
   "ADMIN_REQUESTS_SEND_ERROR": "تعذّر إرسال الردّ. حاول مرة أخرى.",
   "ADMIN_REQUESTS_ALREADY": "ردّ مشرف آخر على هذا الطلب بالفعل."
 }

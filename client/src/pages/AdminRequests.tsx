@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/clerk-react';
-import { Loader2, RefreshCw, Send, X } from 'lucide-react';
+import { Loader2, Pencil, RefreshCw, Save, Send, X } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Callout, PageHero, Section } from '@/components/common/Page';
 import { Pagination } from '@/components/common/Pagination';
@@ -76,6 +76,7 @@ export default function AdminRequests() {
   const [name, setName] = useState(''); // nameInput, debounced and normalised
   const [date, setDate] = useState(''); // YYYY-MM-DD, '' = any day
   const [openId, setOpenId] = useState<string | null>(null);
+  const [editOnOpen, setEditOnOpen] = useState(false); // row's pencil: open straight into edit mode
   // Unsent replies, per request: closing the modal by accident loses nothing.
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   usePageMeta(`${t('ADMIN_REQUESTS_TITLE')} — ${tc('BRAND_NAME')}`);
@@ -130,7 +131,8 @@ export default function AdminRequests() {
     setPage(1);
   }
 
-  async function open(request: ContactRequestDto) {
+  async function open(request: ContactRequestDto, edit = false) {
+    setEditOnOpen(edit);
     setOpenId(request.id);
     if (request.seenAt) return;
     // Optimistic: it leaves "New" at once. If the call fails it is simply new again next load.
@@ -253,7 +255,20 @@ export default function AdminRequests() {
                     lang={lang}
                     showSender
                     onView={() => open(request)}
-                  />
+                  >
+                    {request.handled && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => open(request, true)}
+                        aria-label={`${t('ADMIN_REQUESTS_EDIT')}: ${request.subject}`}
+                        className="hover:text-primary"
+                      >
+                        <Pencil aria-hidden />
+                      </Button>
+                    )}
+                  </RequestRow>
                 ))}
               </ul>
             )}
@@ -267,6 +282,7 @@ export default function AdminRequests() {
         <RequestDialog
           request={current}
           lang={lang}
+          startEditing={editOnOpen}
           draft={drafts[current.id] ?? ''}
           setDraft={(text) => setDrafts((all) => ({ ...all, [current.id]: text }))}
           onClose={() => setOpenId(null)}
@@ -281,6 +297,7 @@ export default function AdminRequests() {
 function RequestDialog({
   request,
   lang,
+  startEditing,
   draft,
   setDraft,
   onClose,
@@ -289,6 +306,7 @@ function RequestDialog({
 }: {
   request: ContactRequestDto;
   lang: string;
+  startEditing: boolean;
   draft: string;
   setDraft: (text: string) => void;
   onClose: () => void;
@@ -299,13 +317,27 @@ function RequestDialog({
   const { getToken } = useAuth();
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
-  const valid = draft.trim().length >= REPLY_MIN;
+  // Editing an answered request: the textarea holds the new text, seeded from the old reply.
+  const [editing, setEditing] = useState(startEditing && request.handled);
+  const [editText, setEditText] = useState(request.reply ?? '');
+  const composing = !request.handled || editing;
+  const text = request.handled ? editText : draft;
+  const valid = text.trim().length >= REPLY_MIN;
 
   async function send() {
     setSending(true);
     try {
-      onReplied(await adminContactApi(await getToken()).reply(request.id, draft.trim()));
-      notify({ kind: 'success', title: t('ADMIN_REQUESTS_SENT') });
+      const api = adminContactApi(await getToken());
+      onReplied(
+        await (request.handled
+          ? api.editReply(request.id, text.trim())
+          : api.reply(request.id, text.trim())),
+      );
+      notify({
+        kind: 'success',
+        title: t(request.handled ? 'ADMIN_REQUESTS_EDIT_SAVED' : 'ADMIN_REQUESTS_SENT'),
+      });
+      setEditing(false);
     } catch (error) {
       const taken = error instanceof ApiError && error.status === 409;
       notify({
@@ -347,7 +379,7 @@ function RequestDialog({
 
         <TextBlock label={t('ADMIN_REQUESTS_MESSAGE')}>{request.message}</TextBlock>
 
-        {request.handled ? (
+        {!composing ? (
           <ReplyBox request={request} lang={lang} />
         ) : (
           <div className="grid gap-2">
@@ -356,29 +388,52 @@ function RequestDialog({
               id="admin-reply"
               rows={5}
               maxLength={REPLY_MAX}
-              value={draft}
+              value={text}
               disabled={sending}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) =>
+                request.handled ? setEditText(event.target.value) : setDraft(event.target.value)
+              }
               aria-describedby="admin-reply-hint"
               className="max-h-72 resize-y wrap-anywhere"
             />
             <div className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
-              <p id="admin-reply-hint">{t('ADMIN_REQUESTS_REPLY_HINT')}</p>
+              <p id="admin-reply-hint">{!request.handled && t('ADMIN_REQUESTS_REPLY_HINT')}</p>
               <span className="latin shrink-0" aria-live="polite">
-                {draft.length}/{REPLY_MAX}
+                {text.length}/{REPLY_MAX}
               </span>
             </div>
           </div>
         )}
 
         <DialogFooter className={MODAL_FOOTER}>
-          <Button variant="outline" disabled={sending} onClick={onClose}>
-            {t('REQUESTS_CLOSE')}
+          <Button
+            variant="outline"
+            disabled={sending}
+            onClick={editing ? () => setEditing(false) : onClose}
+          >
+            {editing ? t('CONTACT_CONFIRM_CANCEL') : t('REQUESTS_CLOSE')}
           </Button>
           {!request.handled && (
             <Button disabled={!valid || sending} onClick={() => setConfirming(true)}>
               <Send aria-hidden className="rtl:-scale-x-100" />
               {t('ADMIN_REQUESTS_REPLY_SEND')}
+            </Button>
+          )}
+          {request.handled && !editing && (
+            <Button
+              onClick={() => {
+                setEditText(request.reply ?? '');
+                setEditing(true);
+              }}
+            >
+              <Pencil aria-hidden />
+              {t('ADMIN_REQUESTS_EDIT')}
+            </Button>
+          )}
+          {editing && (
+            <Button disabled={!valid || sending || text.trim() === request.reply} onClick={send}>
+              {sending ? <Loader2 aria-hidden className="animate-spin" /> : <Save aria-hidden />}
+              {t('ADMIN_REQUESTS_EDIT_SAVE')}
             </Button>
           )}
         </DialogFooter>
