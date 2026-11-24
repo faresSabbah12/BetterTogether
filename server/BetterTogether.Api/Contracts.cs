@@ -42,10 +42,13 @@ public record ContactSubmission(
     [property: Required, MinLength(10), MaxLength(1000)] string Message
 );
 
-/// <summary>One request as its sender sees it. Never includes other people's requests.</summary>
+/// <summary>One request, with the team's reply once there is one. Senders only ever get their own.</summary>
 public record ContactRequestView(
     Guid Id, string Name, string Email, string Subject, string Message,
-    DateTime CreatedAt, DateTime? UpdatedAt, bool Handled);
+    DateTime CreatedAt, DateTime? UpdatedAt, bool Handled,
+    DateTime? SeenAt, string? Reply, DateTime? RepliedAt);
+
+public record ContactReply([property: Required, MinLength(2), MaxLength(2000)] string Reply);
 
 public record NotificationView(Guid Id, string Kind, Guid? RefId, string Title, DateTime CreatedAt, bool Read);
 

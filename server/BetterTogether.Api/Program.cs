@@ -168,7 +168,8 @@ app.MapPost("/api/stories/{id:guid}/report", async (Guid id, AppDbContext db) =>
 var contact = app.MapGroup("/api/contact").RequireAuthorization();
 
 System.Linq.Expressions.Expression<Func<ContactMessage, ContactRequestView>> toView = m => new ContactRequestView(
-    m.Id, m.Name ?? "", m.Email, m.Subject ?? "", m.Body, m.CreatedAt, m.UpdatedAt, m.Handled);
+    m.Id, m.Name ?? "", m.Email, m.Subject ?? "", m.Body, m.CreatedAt, m.UpdatedAt, m.Handled,
+    m.SeenAt, m.Reply, m.RepliedAt);
 var toViewNow = toView.Compile();
 
 contact.MapGet("", async (ClaimsPrincipal user, AppDbContext db) =>
@@ -309,15 +310,33 @@ admin.MapDelete("/stories/{id:guid}", async (Guid id, AppDbContext db) =>
     return Results.NoContent();
 });
 
+/// Every user's requests, newest first.
 admin.MapGet("/contact", async (AppDbContext db) =>
-    Results.Ok(await db.ContactMessages.OrderByDescending(m => m.CreatedAt).ToListAsync()));
+    Results.Ok(await db.ContactMessages.OrderByDescending(m => m.CreatedAt).Select(toView).ToListAsync()));
 
-admin.MapPost("/contact/{id:guid}/handled", async (Guid id, AppDbContext db) =>
+/// An admin opened it: it leaves the "new" queue. Only the first open is kept.
+admin.MapPost("/contact/{id:guid}/seen", async (Guid id, AppDbContext db) =>
 {
+    await db.ContactMessages
+        .Where(m => m.Id == id && m.SeenAt == null)
+        .ExecuteUpdateAsync(s => s.SetProperty(m => m.SeenAt, DateTime.UtcNow));
+    return Results.NoContent();
+});
+
+/// Answers a request. One reply each: after it the request is closed for both sides,
+/// and its sender is notified.
+admin.MapPost("/contact/{id:guid}/reply", async (Guid id, ContactReply input, AppDbContext db) =>
+{
+    if (Validate(input) is { } problem) return problem;
+
     var message = await db.ContactMessages.FindAsync(id);
     if (message is null) return Results.NotFound();
-    if (message.Handled) return Results.NoContent();   // already done: no second notification
+    if (message.Handled) return Results.Conflict();   // another admin got there first
 
+    var now = DateTime.UtcNow;
+    message.Reply = input.Reply.Trim();
+    message.RepliedAt = now;
+    message.SeenAt ??= now;
     message.Handled = true;
     // Requests from before sign-in was required have no owner to tell.
     if (message.UserId != "")
@@ -331,7 +350,7 @@ admin.MapPost("/contact/{id:guid}/handled", async (Guid id, AppDbContext db) =>
         });
     }
     await db.SaveChangesAsync();
-    return Results.NoContent();
+    return Results.Ok(toViewNow(message));
 });
 
 // --- User management, through Clerk's Backend API ---------------------------

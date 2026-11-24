@@ -94,7 +94,10 @@ public class ContactMessage
     public string Body { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }   // set when the sender edits it
-    public bool Handled { get; set; }
+    public bool Handled { get; set; }          // true once the team replied: locked for both sides
+    public DateTime? SeenAt { get; set; }      // first opened by an admin; null = still "new"
+    public string? Reply { get; set; }         // the team's answer, shown under the message
+    public DateTime? RepliedAt { get; set; }
 }
 
 /// <summary>
