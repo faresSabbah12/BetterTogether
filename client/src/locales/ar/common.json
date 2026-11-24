@@ -99,5 +99,10 @@
   "NOTIF_EMPTY": "لا توجد إشعارات بعد.",
   "NOTIF_UNREAD": "غير مقروء",
   "NOTIF_CONTACT_ANSWERED": "تمّ الرد على طلبك «{{subject}}».",
-  "NAV_ADMIN_REQUESTS": "طلبات التواصل"
+  "NAV_ADMIN_REQUESTS": "طلبات التواصل",
+  "PAGER_LABEL": "الصفحات",
+  "PAGER_PREV": "السابق",
+  "PAGER_NEXT": "التالي",
+  "PAGER_GO_TO": "اذهب إلى الصفحة",
+  "PAGER_PAGE_OF": "صفحة {{page}} من {{pages}}"
 }

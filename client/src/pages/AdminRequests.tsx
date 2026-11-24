@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/clerk-react';
-import { Loader2, RefreshCw, Send } from 'lucide-react';
+import { Loader2, RefreshCw, Send, X } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Callout, PageHero, Section } from '@/components/common/Page';
+import { Pagination } from '@/components/common/Pagination';
 import {
   Detail,
   FilterTabs,
   MODAL,
   MODAL_FOOTER,
-  Pager,
   ReplyBox,
   RequestRow,
   StatusBadge,
@@ -24,13 +24,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useTranslate } from '@/i18n';
 import { adminContactApi, ApiError, isApiConfigured, type ContactRequestDto } from '@/lib/api';
 import { notify } from '@/lib/notify';
-import { formatServerDate, paginate } from '@/lib/utils';
+import { formatServerDate, paginate, parseServerDate } from '@/lib/utils';
 
 // Mirrors ContactReply in the API's Contracts.cs.
 const REPLY_MIN = 2;
@@ -38,8 +39,8 @@ const REPLY_MAX = 2000;
 
 type Filter = 'new' | 'all' | 'answered';
 const FILTERS: { id: Filter; labelKey: string }[] = [
-  { id: 'new', labelKey: 'ADMIN_REQUESTS_STATUS_NEW' },
   { id: 'all', labelKey: 'REQUESTS_FILTER_ALL' },
+  { id: 'new', labelKey: 'ADMIN_REQUESTS_STATUS_NEW' },
   { id: 'answered', labelKey: 'REQUESTS_STATUS_HANDLED' },
 ];
 const statusOf = (r: ContactRequestDto): RequestStatus =>
@@ -69,8 +70,11 @@ export default function AdminRequests() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0); // bump to reload
-  const [filter, setFilter] = useState<Filter>('new');
+  const [filter, setFilter] = useState<Filter>('all');
   const [page, setPage] = useState(1);
+  const [nameInput, setNameInput] = useState('');
+  const [name, setName] = useState(''); // nameInput, debounced and normalised
+  const [date, setDate] = useState(''); // YYYY-MM-DD, '' = any day
   const [openId, setOpenId] = useState<string | null>(null);
   // Unsent replies, per request: closing the modal by accident loses nothing.
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -96,12 +100,35 @@ export default function AdminRequests() {
     };
   }, [getToken, ta, version]);
 
+  // Debounced: the list filters 300 ms after the last keystroke, not on every one.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setName(nameInput.trim().toLowerCase());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [nameInput]);
+
+  const matching = items.filter(
+    (r) =>
+      r.name.toLowerCase().includes(name) &&
+      // en-CA formats as YYYY-MM-DD, the value format of <input type="date">; local day, like the picker.
+      (!date || parseServerDate(r.createdAt).toLocaleDateString('en-CA') === date),
+  );
   const paged = paginate(
-    items.filter((r) => inFilter(r, filter)),
+    matching.filter((r) => inFilter(r, filter)),
     page,
     PAGE_SIZE,
   );
   const current = items.find((r) => r.id === openId);
+  const filtered = nameInput !== '' || date !== '';
+
+  function clearFilters() {
+    setNameInput('');
+    setName(''); // don't wait for the debounce
+    setDate('');
+    setPage(1);
+  }
 
   async function open(request: ContactRequestDto) {
     setOpenId(request.id);
@@ -169,12 +196,46 @@ export default function AdminRequests() {
                 options={FILTERS.map(({ id, labelKey }) => ({
                   id,
                   label: t(labelKey),
-                  count: items.filter((r) => inFilter(r, id)).length,
+                  count: matching.filter((r) => inFilter(r, id)).length,
                 }))}
               />
               <Button variant="outline" onClick={() => setVersion((v) => v + 1)}>
                 <RefreshCw aria-hidden />
                 {ta('REFRESH')}
+              </Button>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:max-w-2xl sm:grid-cols-3">
+              <div className="grid gap-1.5">
+                <Label htmlFor="filter-name">{t('ADMIN_REQUESTS_FILTER_NAME')}</Label>
+                <Input
+                  id="filter-name"
+                  type="search"
+                  value={nameInput}
+                  onChange={(event) => setNameInput(event.target.value)}
+                  placeholder={t('ADMIN_REQUESTS_FILTER_NAME_PH')}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="filter-date">{t('ADMIN_REQUESTS_FILTER_DATE')}</Label>
+                <Input
+                  id="filter-date"
+                  type="date"
+                  value={date}
+                  onChange={(event) => {
+                    setDate(event.target.value);
+                    setPage(1);
+                  }}
+                />
+              </div>
+              <Button
+                variant="outline"
+                className="self-end"
+                disabled={!filtered}
+                onClick={clearFilters}
+              >
+                <X aria-hidden />
+                {t('ADMIN_REQUESTS_FILTER_CLEAR')}
               </Button>
             </div>
 
@@ -197,7 +258,7 @@ export default function AdminRequests() {
               </ul>
             )}
 
-            <Pager page={paged.page} pageCount={paged.pageCount} onChange={setPage} />
+            <Pagination page={paged.page} pageCount={paged.pageCount} onChange={setPage} />
           </>
         )}
       </Section>

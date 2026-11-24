@@ -3,12 +3,12 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { ContactFields } from '@/components/about/ContactFields';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Section } from '@/components/common/Page';
+import { Pagination } from '@/components/common/Pagination';
 import {
   Detail,
   FilterTabs,
   MODAL,
   MODAL_FOOTER,
-  Pager,
   ReplyBox,
   RequestRow,
   StatusBadge,
@@ -195,7 +195,7 @@ export function RequestsSection({
         </ul>
       )}
 
-      <Pager page={paged.page} pageCount={paged.pageCount} onChange={setPage} />
+      <Pagination page={paged.page} pageCount={paged.pageCount} onChange={setPage} />
 
       {current && active?.mode === 'view' && (
         <ViewDialog

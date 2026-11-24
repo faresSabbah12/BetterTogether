@@ -99,5 +99,10 @@
   "NOTIF_EMPTY": "No notifications yet.",
   "NOTIF_UNREAD": "Unread",
   "NOTIF_CONTACT_ANSWERED": "Your request “{{subject}}” has been answered.",
-  "NAV_ADMIN_REQUESTS": "Contact requests"
+  "NAV_ADMIN_REQUESTS": "Contact requests",
+  "PAGER_LABEL": "Pages",
+  "PAGER_PREV": "Previous",
+  "PAGER_NEXT": "Next",
+  "PAGER_GO_TO": "Go to page",
+  "PAGER_PAGE_OF": "Page {{page}} of {{pages}}"
 }

@@ -1,12 +1,4 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  CircleCheck,
-  Clock,
-  Eye,
-  MessageSquareReply,
-  Sparkle,
-} from 'lucide-react';
+import { CircleCheck, Clock, Eye, MessageSquareReply, Sparkle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTranslate } from '@/i18n';
@@ -87,38 +79,6 @@ export function FilterTabs<T extends string>({
         );
       })}
     </div>
-  );
-}
-
-export function Pager({
-  page,
-  pageCount,
-  onChange,
-}: {
-  page: number;
-  pageCount: number;
-  onChange: (page: number) => void;
-}) {
-  const { t } = useTranslate('about');
-  if (pageCount < 2) return null;
-
-  return (
-    <nav
-      aria-label={t('REQUESTS_PAGES_LABEL')}
-      className="mt-4 flex items-center justify-between gap-3"
-    >
-      <Button variant="outline" disabled={page === 1} onClick={() => onChange(page - 1)}>
-        <ChevronLeft aria-hidden className="rtl:-scale-x-100" />
-        {t('REQUESTS_PREV')}
-      </Button>
-      <p className="text-sm text-muted-foreground" aria-live="polite">
-        {t('REQUESTS_PAGE_OF', { page, pages: pageCount })}
-      </p>
-      <Button variant="outline" disabled={page === pageCount} onClick={() => onChange(page + 1)}>
-        {t('REQUESTS_NEXT')}
-        <ChevronRight aria-hidden className="rtl:-scale-x-100" />
-      </Button>
-    </nav>
   );
 }
 
