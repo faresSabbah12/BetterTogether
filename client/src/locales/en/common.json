@@ -104,5 +104,8 @@
   "PAGER_PREV": "Previous",
   "PAGER_NEXT": "Next",
   "PAGER_GO_TO": "Go to page",
-  "PAGER_PAGE_OF": "Page {{page}} of {{pages}}"
+  "PAGER_PAGE_OF": "Page {{page}} of {{pages}}",
+  "NOTIF_STORY_APPROVED": "Your story “{{subject}}” was approved and published.",
+  "NOTIF_STORY_REJECTED": "Your story “{{subject}}” was not approved. See the reason.",
+  "NAV_ADMIN_STORIES": "Story submissions"
 }

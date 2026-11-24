@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useClerk, useUser } from '@clerk/clerk-react';
-import { Inbox, LogIn, LogOut, Pencil, ShieldCheck, UserRound } from 'lucide-react';
+import { BookHeart, Inbox, LogIn, LogOut, Pencil, ShieldCheck, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -120,6 +120,14 @@ function AccountMenu({ user }: { user: User }) {
             <Link to="/admin/requests">
               <Inbox aria-hidden />
               {t('ADMIN_REQUESTS_NAV')}
+            </Link>
+          </DropdownMenuItem>
+        )}
+        {isAdmin && (
+          <DropdownMenuItem asChild>
+            <Link to="/admin/stories">
+              <BookHeart aria-hidden />
+              {t('ADMIN_STORIES_NAV')}
             </Link>
           </DropdownMenuItem>
         )}

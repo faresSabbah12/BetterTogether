@@ -24,6 +24,7 @@ const About = lazy(() => import('@/pages/About'));
 const Profile = lazy(() => import('@/pages/Profile'));
 const Admin = lazy(() => import('@/pages/Admin'));
 const AdminRequests = lazy(() => import('@/pages/AdminRequests'));
+const AdminStories = lazy(() => import('@/pages/AdminStories'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 
 function App() {
@@ -53,6 +54,7 @@ function App() {
                 <Route element={<RequireAdmin />}>
                   <Route path="admin" element={<Admin />} />
                   <Route path="admin/requests" element={<AdminRequests />} />
+                  <Route path="admin/stories" element={<AdminStories />} />
                 </Route>
                 <Route path="*" element={<NotFound />} />
               </Route>

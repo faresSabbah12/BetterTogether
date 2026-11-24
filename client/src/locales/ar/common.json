@@ -104,5 +104,8 @@
   "PAGER_PREV": "السابق",
   "PAGER_NEXT": "التالي",
   "PAGER_GO_TO": "اذهب إلى الصفحة",
-  "PAGER_PAGE_OF": "صفحة {{page}} من {{pages}}"
+  "PAGER_PAGE_OF": "صفحة {{page}} من {{pages}}",
+  "NOTIF_STORY_APPROVED": "تمّت الموافقة على تجربتك «{{subject}}» ونُشرت.",
+  "NOTIF_STORY_REJECTED": "لم تُقبل تجربتك «{{subject}}». اطّلعي على السبب.",
+  "NAV_ADMIN_STORIES": "التجارب المرسلة"
 }
