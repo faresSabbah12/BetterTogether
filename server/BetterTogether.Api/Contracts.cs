@@ -102,3 +102,8 @@ public record SymptomEntryInput(
 public record SymptomEntryView(
     Guid Id, string Date, string Symptom, string? CustomSymptom,
     int Intensity, string SleepImpact, string Notes);
+
+/// <summary>Which language the AI coping tips should be written in.</summary>
+public record SymptomAdviceInput([property: AllowedValues("ar", "en")] string Lang);
+
+public record SymptomAdviceView(List<string> Tips);

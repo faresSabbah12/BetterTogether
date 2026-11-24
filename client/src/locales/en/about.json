@@ -41,7 +41,7 @@
   "PRIVACY_TITLE": "Privacy notice",
   "PRIVACY_LEAD": "Our principle: as little data as possible.",
   "PRIVACY_ITEMS_2_LABEL": "Symptom tracker",
-  "PRIVACY_ITEMS_2_TEXT": "Your entries are saved in your browser on your device only, and are not sent to any server. You can delete them all with one button on the tracker page.",
+  "PRIVACY_ITEMS_2_TEXT": "Your entries are saved on our server, linked to your account, and only you can see them. They are not shared or used in research. You can delete them all with one button on the tracker page.",
   "PRIVACY_ITEMS_5_LABEL": "Personal experiences",
   "PRIVACY_ITEMS_5_TEXT": "If receiving experiences is enabled, a submitted experience is stored on the project's server for review and publication only, and you can ask for it to be deleted at any time.",
   "PRIVACY_ITEMS_7_LABEL": "External links",

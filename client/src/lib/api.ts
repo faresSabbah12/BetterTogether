@@ -147,5 +147,12 @@ export const trackerApi = (token: string | null) => {
       }),
     remove: (id: string) => api<void>(`/api/symptom-entries/${id}`, { method: 'DELETE', headers }),
     clear: () => api<void>('/api/symptom-entries', { method: 'DELETE', headers }),
+    /** AI self-care points for the last 30 days, in the given language. */
+    advice: (lang: string) =>
+      api<{ tips: string[] }>('/api/symptom-entries/advice', {
+        method: 'POST',
+        body: JSON.stringify({ lang }),
+        headers,
+      }),
   };
 };

@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 namespace BetterTogether.Api.Data;
 
 /// <summary>
-/// Everything the API stores. Two tables, both deliberately small.
-/// No health data, no accounts, no research data.
+/// Everything the API stores. Small tables, keyed by Clerk's user id where personal.
+/// Symptom entries are health data: only ever read or written by their owner.
 /// </summary>
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {

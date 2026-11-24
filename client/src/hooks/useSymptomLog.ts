@@ -114,7 +114,40 @@ export function useSymptomLog() {
     }
   }
 
-  return { entries: sorted, summary, add, remove, clear, windowDays: WINDOW_DAYS };
+  /** AI self-care points for the last 30 days. Throws on failure. */
+  async function advice(lang: string) {
+    return (await trackerApi(await getToken()).advice(lang)).tips;
+  }
+
+  return { entries: sorted, summary, add, remove, clear, advice, windowDays: WINDOW_DAYS };
+}
+
+/** Saves `node` as a multi-page A4 PDF. Rendered by the browser itself, so Arabic stays shaped. */
+export async function downloadPdf(node: HTMLElement, skip: (el: HTMLElement) => boolean) {
+  const [{ toCanvas }, { jsPDF }] = await Promise.all([import('html-to-image'), import('jspdf')]);
+  const canvas = await toCanvas(node, {
+    pixelRatio: 2,
+    backgroundColor: getComputedStyle(document.body).backgroundColor,
+    filter: (el) => !(el instanceof HTMLElement && skip(el)),
+  });
+
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+  const margin = 10;
+  const width = pdf.internal.pageSize.getWidth() - margin * 2;
+  const pageHeight = pdf.internal.pageSize.getHeight() - margin * 2;
+  const pxPerPage = Math.floor((canvas.width * pageHeight) / width);
+
+  // ponytail: fixed-height page slices, so a table row can split at a page edge.
+  for (let y = 0; y < canvas.height; y += pxPerPage) {
+    const slice = document.createElement('canvas');
+    slice.width = canvas.width;
+    slice.height = Math.min(pxPerPage, canvas.height - y);
+    slice.getContext('2d')!.drawImage(canvas, 0, -y);
+    if (y) pdf.addPage();
+    const sliceHeight = (slice.height * width) / canvas.width;
+    pdf.addImage(slice.toDataURL('image/png'), 'PNG', margin, margin, width, sliceHeight);
+  }
+  pdf.save(`symptom-log-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
 
 /** Builds a CSV file from the log and hands it to the browser as a download. */

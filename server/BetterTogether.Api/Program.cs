@@ -80,6 +80,15 @@ builder.Services.AddHttpClient("clerk", client =>
     client.DefaultRequestHeaders.Authorization = new("Bearer", builder.Configuration["Clerk:SecretKey"]);
 });
 
+// OpenRouter, for the tracker's AI coping tips. Set "OpenRouter:ApiKey" with
+// `dotnet user-secrets` (or env OpenRouter__ApiKey). Without it that endpoint answers 503.
+builder.Services.AddHttpClient("openrouter", client =>
+{
+    client.BaseAddress = new Uri("https://openrouter.ai/api/v1/");
+    client.Timeout = TimeSpan.FromSeconds(30);
+    client.DefaultRequestHeaders.Authorization = new("Bearer", builder.Configuration["OpenRouter:ApiKey"]);
+});
+
 var app = builder.Build();
 
 // ---------------------------------------------------------------------------
@@ -482,6 +491,57 @@ tracker.MapDelete("", async (ClaimsPrincipal user, AppDbContext db) =>
     return Results.NoContent();
 });
 
+/// AI self-care points for the caller's last 30 days. Only per-symptom counts and
+/// intensities go to the model: no notes, no dates, nothing that identifies the user.
+tracker.MapPost("advice", async (
+    SymptomAdviceInput input, ClaimsPrincipal user, AppDbContext db, IHttpClientFactory http, IConfiguration config) =>
+{
+    if (Validate(input) is { } problem) return problem;
+    if (string.IsNullOrWhiteSpace(config["OpenRouter:ApiKey"]))
+        return Results.Problem("OpenRouter:ApiKey is not configured.", statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    var userId = user.FindFirstValue("sub");
+    var since = DateTime.UtcNow.AddDays(-30).ToString("yyyy-MM-dd");
+    var entries = await db.SymptomEntries
+        .Where(e => e.UserId == userId && string.Compare(e.Date, since) >= 0)
+        .ToListAsync();
+    if (entries.Count == 0) return Results.BadRequest("No entries in the last 30 days.");
+
+    var log = string.Join("\n", entries
+        .GroupBy(e => e.Symptom == "other" && !string.IsNullOrWhiteSpace(e.CustomSymptom) ? e.CustomSymptom! : e.Symptom)
+        .OrderByDescending(g => g.Count())
+        .Select(g => $"- {g.Key}: {g.Count()} times, average intensity {g.Average(e => e.Intensity):0.#}/10, " +
+                     $"max {g.Max(e => e.Intensity)}/10, sleep affected {g.Count(e => e.SleepImpact != "none")} times"));
+
+    try
+    {
+        var response = await http.CreateClient("openrouter").PostAsJsonAsync("chat/completions", new
+        {
+            model = "google/gemini-3.1-flash-lite",
+            temperature = 0.3,
+            max_tokens = 700,
+            messages = new object[]
+            {
+                new { role = "system", content = AdvicePrompt(input.Lang == "en" ? "English" : "Arabic") },
+                new { role = "user", content = $"My symptom log for the last 30 days:\n{log}" },
+            },
+        });
+        response.EnsureSuccessStatusCode();
+
+        var data = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var text = data.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "";
+        var tips = text.Split('\n')
+            .Select(line => BulletPrefix().Replace(line.Trim(), "").Trim())
+            .Where(line => line.Length > 0)
+            .ToList();
+        return Results.Ok(new SymptomAdviceView(tips));
+    }
+    catch (Exception) // network, timeout, non-2xx, or an unexpected response shape
+    {
+        return Results.Problem("The AI model request failed.", statusCode: StatusCodes.Status502BadGateway);
+    }
+}).RequireRateLimiting("submit");
+
 // The production deployment places the Vite build in wwwroot. Keep unknown API
 // routes as real 404 responses, then let client-side routes load the SPA shell.
 app.MapMethods(
@@ -537,8 +597,25 @@ static UserAdminView ToAdminView(ClerkUser user) => new(
     DateTimeOffset.FromUnixTimeMilliseconds(user.CreatedAt).UtcDateTime,
     user.LastSignInAt is { } signedIn ? DateTimeOffset.FromUnixTimeMilliseconds(signedIn).UtcDateTime : null);
 
+/// The tracker's AI prompt. Coping steps only: the tracker promises no diagnosis and no treatment.
+static string AdvicePrompt(string language) => $"""
+    You are a supportive health-education assistant for women going through menopause.
+    You get a summary of one woman's symptom log. Write practical self-care points for dealing with these symptoms.
+    Rules:
+    - Write in {language}, addressing her directly and kindly.
+    - Output ONLY a list: one point per line, each line starting with "- ". No intro, headings, or closing text.
+    - 6 to 10 short, concrete points. Start with her most frequent and most intense symptoms.
+    - Everyday steps only: sleep habits, cooling, breathing and relaxation, food and drink triggers, movement, keeping the log.
+    - Never name medicines, supplements, hormones, doses, or treatments. Never diagnose.
+    - The last point says when to see a doctor (severe, new, or worsening symptoms, or bleeding after menopause).
+    """;
+
 partial class Program
 {
     [GeneratedRegex("^user_[A-Za-z0-9]+$")]
     private static partial Regex ClerkUserId();
+
+    /// "- ", "* ", "• ", "1. ", "2) " at the start of a model's list line.
+    [GeneratedRegex(@"^([-*•]|\d+[.)])\s*")]
+    private static partial Regex BulletPrefix();
 }
