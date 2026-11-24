@@ -1,5 +1,5 @@
 import { useState, type ComponentProps, type ReactNode, type SubmitEvent } from 'react';
-import { CheckCircle2, Circle, Loader2, XCircle } from 'lucide-react';
+import { CheckCircle2, Circle, Eye, EyeOff, Loader2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -45,18 +45,47 @@ export function TextField({
   error,
   hint,
   className,
+  showToggle,
   ...input
-}: { id: string; label: string; error?: string; hint?: ReactNode } & ComponentProps<'input'>) {
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  hint?: ReactNode;
+  showToggle?: boolean;
+} & ComponentProps<'input'>) {
+  const [visible, setVisible] = useState(false);
+  const isPassword = input.type === 'password';
+  const resolvedType = isPassword && showToggle && visible ? 'text' : input.type;
+
   return (
     <div className={className}>
       <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        aria-invalid={Boolean(error)}
-        aria-describedby={describedBy(id, error, hint)}
-        className="mt-1.5 h-10"
-        {...input}
-      />
+      <div className={isPassword && showToggle ? 'relative mt-1.5' : undefined}>
+        <Input
+          id={id}
+          aria-invalid={Boolean(error)}
+          aria-describedby={describedBy(id, error, hint)}
+          className={isPassword && showToggle ? 'h-10 pe-10' : 'mt-1.5 h-10'}
+          {...input}
+          type={resolvedType}
+        />
+        {isPassword && showToggle && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={visible ? 'Hide password' : 'Show password'}
+            onClick={() => setVisible((v) => !v)}
+            className="absolute inset-y-0 end-0 flex items-center pe-3 text-muted-foreground hover:text-foreground"
+          >
+            {visible ? (
+              <EyeOff aria-hidden className="size-4" />
+            ) : (
+              <Eye aria-hidden className="size-4" />
+            )}
+          </button>
+        )}
+      </div>
       <FieldMessage id={id} error={error} hint={hint} />
     </div>
   );
@@ -280,20 +309,36 @@ export function NewPasswordField({
   error?: string;
 }) {
   const { t } = useTranslate('auth');
+  const [visible, setVisible] = useState(false);
   return (
     <div>
       <Label htmlFor="new-password">{t('PASSWORD')}</Label>
-      <Input
-        id="new-password"
-        type="password"
-        autoComplete="new-password"
-        maxLength={PASSWORD_MAX}
-        value={password}
-        onChange={(event) => onChange(event.target.value)}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? 'new-password-error password-rules' : 'password-rules'}
-        className="mt-1.5 h-10"
-      />
+      <div className="relative mt-1.5">
+        <Input
+          id="new-password"
+          type={visible ? 'text' : 'password'}
+          autoComplete="new-password"
+          maxLength={PASSWORD_MAX}
+          value={password}
+          onChange={(event) => onChange(event.target.value)}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? 'new-password-error password-rules' : 'password-rules'}
+          className="h-10 pe-10"
+        />
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={visible ? 'Hide password' : 'Show password'}
+          onClick={() => setVisible((v) => !v)}
+          className="absolute inset-y-0 end-0 flex items-center pe-3 text-muted-foreground hover:text-foreground"
+        >
+          {visible ? (
+            <EyeOff aria-hidden className="size-4" />
+          ) : (
+            <Eye aria-hidden className="size-4" />
+          )}
+        </button>
+      </div>
       <FieldMessage id="new-password" error={error} />
       <PasswordRules id="password-rules" password={password} policy={policy} />
     </div>

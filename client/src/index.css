@@ -112,6 +112,7 @@
   --animate-message-in: message-in 0.32s var(--ease-out) both;
   --animate-panel-in: panel-in 0.34s var(--ease-out) both;
   --animate-panel-out: panel-out 0.18s var(--ease-in) both;
+  --animate-row-flash: row-flash 2.4s var(--ease-out) both;
 }
 
 /* ---------- Light theme: warm ivory, Noor teal ----------
@@ -367,6 +368,13 @@
 }
 
 /* ---------- Keyframes ---------- */
+/* A row that just arrived (sent, or opened from a notification): tinted, then fades back. */
+@keyframes row-flash {
+  0%,
+  35% {
+    background-color: var(--brand-soft);
+  }
+}
 @keyframes fade-up {
   from {
     opacity: 0;

@@ -1,13 +1,20 @@
-import { useState } from 'react';
-import { Lock, Mail, Phone, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useAuth, useUser } from '@clerk/clerk-react';
+import { Lock, LogIn, Mail, Phone, ShieldCheck } from 'lucide-react';
+import { ContactFields } from '@/components/about/ContactFields';
+import { RequestsSection } from '@/components/about/RequestsSection';
+import { AuthDialog } from '@/components/auth/AuthDialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Callout, PageHero, RelatedPages, Section } from '@/components/common/Page';
+import { useContactRequests } from '@/hooks/useContactRequests';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import { EMPTY_CONTACT, trimmedContact, useContactFields } from '@/hooks/useContactFields';
 import { useTranslate } from '@/i18n';
-import { api, isApiConfigured } from '@/lib/api';
+import { isApiConfigured, type ContactInput } from '@/lib/api';
+import { notify } from '@/lib/notify';
 import { PROJECT_INFO } from '@/lib/site';
 
 type PrivacyItem = { label: string; text: string };
@@ -15,6 +22,31 @@ type PrivacyItem = { label: string; text: string };
 export default function About() {
   const { t, list } = useTranslate('about');
   const { t: tc } = useTranslate();
+  const { requests, loaded, send, update, remove } = useContactRequests();
+  // Which request to bring into view: one a notification links to (?request=…, opened),
+  // or the one just sent (scrolled to and flashed).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedId = searchParams.get('request');
+  const [sentId, setSentId] = useState<string | null>(null);
+
+  const sendAndShow = useCallback(
+    async (input: ContactInput) => setSentId(await send(input)),
+    [send],
+  );
+  const clearFocus = useCallback(() => {
+    setSentId(null);
+    // Drop the link once used, so the same notification can open it again later.
+    if (linkedId) {
+      setSearchParams(
+        (params) => {
+          const next = new URLSearchParams(params);
+          next.delete('request');
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [linkedId, setSearchParams]);
 
   usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
@@ -65,7 +97,8 @@ export default function About() {
       </Section>
 
       <Section id="contact" muted title={t('CONTACT_TITLE')} lead={t('CONTACT_LEAD')}>
-        <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr]">
+        {/* minmax(0, …): without it a long unbroken word stretches the column and the form. */}
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
           <div className="space-y-3">
             <ContactRow
               icon={Mail}
@@ -80,14 +113,25 @@ export default function About() {
               value={PROJECT_INFO.phone}
               fallback={t('CONTACT_PENDING')}
             />
-            <p className="pt-2 text-xs leading-[1.85] text-muted-foreground">
-              {t('CONTACT_RESPONSE_NOTE')}
-            </p>
+            {/* Above the form on phones too, so it is read before anyone starts typing. */}
+            <Callout variant="urgent" title={t('CONTACT_URGENT_TITLE')} className="p-4">
+              <p>{t('CONTACT_RESPONSE_NOTE')}</p>
+            </Callout>
           </div>
 
-          <ContactForm />
+          <ContactForm send={sendAndShow} />
         </div>
       </Section>
+
+      <RequestsSection
+        requests={requests}
+        loaded={loaded}
+        update={update}
+        remove={remove}
+        focusId={linkedId ?? sentId}
+        openFocused={linkedId !== null}
+        onFocusDone={clearFocus}
+      />
 
       <Section id="privacy" title={t('PRIVACY_TITLE')} lead={t('PRIVACY_LEAD')}>
         <dl className="grid max-w-4xl gap-4 sm:grid-cols-2">
@@ -171,38 +215,69 @@ function ContactRow({
   );
 }
 
-function ContactForm() {
+const DRAFT_KEY = 'bt-contact-draft';
+
+function ContactForm({ send }: { send: (input: ContactInput) => Promise<void> }) {
   const { t } = useTranslate('about');
-  const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
-  const [error, setError] = useState('');
+  const { t: ta } = useTranslate('auth');
+  const { isLoaded, isSignedIn } = useAuth();
+  const { user } = useUser();
+  // What they gave when they registered. Both stay editable; name is capped to the field's limit.
+  const accountName = (user?.fullName ?? '').slice(0, 60);
+  const accountEmail = user?.primaryEmailAddress?.emailAddress ?? '';
 
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  // The draft lives in this tab's session storage: it survives the sign-in step (and a
+  // reload) so the visitor never retypes, and it is gone once the tab closes.
+  const [values, setValues] = useLocalStorage<ContactInput>(DRAFT_KEY, EMPTY_CONTACT, 'session');
+  const form = useContactFields(values, setValues, 'contact');
+  // "I pressed Send." Signed out that opens sign-in; the moment they are in, the confirm modal.
+  const [wantsToSend, setWantsToSend] = useState(false);
+  const [signInOpen, setSignInOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  // Clear a stale draft when the signed-in user changes so a different user's
+  // name and email never leak into the next user's form.
+  const prevUserId = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const id = user?.id;
+    if (prevUserId.current !== undefined && prevUserId.current !== id) {
+      setValues(EMPTY_CONTACT);
+    }
+    prevUserId.current = id;
+  }, [user?.id, setValues]);
+
+  // Only fills what is still empty, so a draft typed before signing in is never overwritten.
+  useEffect(() => {
+    if (!accountName && !accountEmail) return;
+    setValues((c) => ({ ...c, name: c.name || accountName, email: c.email || accountEmail }));
+  }, [accountName, accountEmail, setValues]);
+
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get('email') ?? '').trim();
-    const message = String(form.get('message') ?? '').trim();
-    if (!email || !message) return setError(t('CONTACT_VALIDATION'));
+    if (form.valid && isApiConfigured) setWantsToSend(true);
+  }
 
-    setError('');
-    setStatus('sending');
+  async function confirmSend() {
+    setSending(true);
     try {
-      await api('/api/contact', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: String(form.get('name') ?? '').trim(),
-          email,
-          subject: String(form.get('subject') ?? '').trim(),
-          message,
-        }),
-      });
-      setStatus('done');
+      await send(trimmedContact(values));
+      setValues({ ...EMPTY_CONTACT, name: accountName, email: accountEmail });
+      form.resetTouched();
+      notify({ kind: 'success', title: t('CONTACT_SUCCESS') });
     } catch {
-      setStatus('error');
+      notify({ kind: 'error', title: t('CONTACT_ERROR') });
+    } finally {
+      setSending(false);
+      setWantsToSend(false);
     }
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-3xl border border-border bg-card p-6">
+    <form
+      noValidate
+      onSubmit={onSubmit}
+      className="min-w-0 rounded-3xl border border-border bg-card p-6"
+    >
       <h3 className="text-base font-semibold">{t('CONTACT_FORM_TITLE')}</h3>
 
       {!isApiConfigured && (
@@ -212,65 +287,49 @@ function ContactForm() {
         </p>
       )}
 
-      <fieldset
-        disabled={!isApiConfigured || status === 'sending' || status === 'done'}
-        className="mt-5 space-y-4"
-      >
+      {/* Said up front, without interrupting typing: sending needs an account, the draft is safe. */}
+      {isApiConfigured && isLoaded && !isSignedIn && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-soft/70 px-4 py-3 text-sm">
+          <p className="flex min-w-0 flex-1 basis-56 items-start gap-2">
+            <LogIn aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+            {t('CONTACT_SIGNIN_NOTE')}
+          </p>
+          <Button type="button" variant="outline" onClick={() => setSignInOpen(true)}>
+            {t('CONTACT_SIGNIN_CTA')}
+          </Button>
+        </div>
+      )}
+
+      <fieldset disabled={!isApiConfigured} className="mt-5 min-w-0 space-y-4">
         <legend className="sr-only">{t('CONTACT_FORM_TITLE')}</legend>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="contact-name">{t('CONTACT_FIELDS_NAME')}</Label>
-            <Input
-              id="contact-name"
-              name="name"
-              className="mt-1.5"
-              autoComplete="name"
-              maxLength={80}
-            />
-          </div>
-          <div>
-            <Label htmlFor="contact-email">{t('CONTACT_FIELDS_EMAIL')}</Label>
-            <Input
-              id="contact-email"
-              name="email"
-              type="email"
-              className="mt-1.5 latin"
-              autoComplete="email"
-              required
-            />
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor="contact-subject">{t('CONTACT_FIELDS_SUBJECT')}</Label>
-          <Input id="contact-subject" name="subject" className="mt-1.5" maxLength={120} />
-        </div>
-
-        <div>
-          <Label htmlFor="contact-message">{t('CONTACT_FIELDS_MESSAGE')}</Label>
-          <Textarea
-            id="contact-message"
-            name="message"
-            rows={5}
-            className="mt-1.5"
-            maxLength={2000}
-            required
-          />
-        </div>
+        <ContactFields form={form} idPrefix="contact" />
 
         <p className="text-xs leading-[1.85] text-muted-foreground">{t('CONTACT_PRIVACY_NOTE')}</p>
 
-        <Button type="submit" size="lg" className="h-11">
-          {status === 'sending' ? t('CONTACT_SENDING') : t('CONTACT_SEND')}
+        <Button type="submit" size="lg" className="h-11" disabled={!form.valid}>
+          {t('CONTACT_SEND')}
         </Button>
       </fieldset>
 
-      <p aria-live="polite" className="mt-4 text-sm">
-        {error && <span className="text-destructive">{error}</span>}
-        {status === 'done' && <span className="text-success">{t('CONTACT_SUCCESS')}</span>}
-        {status === 'error' && <span className="text-destructive">{t('CONTACT_ERROR')}</span>}
-      </p>
+      <AuthDialog
+        open={(wantsToSend || signInOpen) && isLoaded && !isSignedIn}
+        reason={ta('REASON_CONTACT')}
+        onClose={() => {
+          setWantsToSend(false);
+          setSignInOpen(false);
+        }}
+      />
+      <ConfirmDialog
+        open={wantsToSend && Boolean(isSignedIn)}
+        onOpenChange={setWantsToSend}
+        title={t('CONTACT_CONFIRM_TITLE')}
+        description={t('CONTACT_CONFIRM_BODY')}
+        confirmLabel={sending ? t('CONTACT_SENDING') : t('CONTACT_CONFIRM_SEND')}
+        cancelLabel={t('CONTACT_CONFIRM_CANCEL')}
+        onConfirm={confirmSend}
+        busy={sending}
+      />
     </form>
   );
 }

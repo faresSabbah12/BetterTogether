@@ -93,5 +93,16 @@
   "FOOTER_RIGHTS": "This is a non-profit educational site. It does not represent any official body and does not advertise any sponsor.",
   "FOOTER_BACK_TO_TOP": "Back to top",
   "NOT_FOUND_TITLE": "We couldn't find this page",
-  "NOT_FOUND_BODY": "The link may be old or mistyped. You can go back to the home page or browse the sections."
+  "NOT_FOUND_BODY": "The link may be old or mistyped. You can go back to the home page or browse the sections.",
+  "NOTIF_BELL_UNREAD": "Notifications, {{count}} unread",
+  "NOTIF_MARK_ALL": "Mark all as read",
+  "NOTIF_EMPTY": "No notifications yet.",
+  "NOTIF_UNREAD": "Unread",
+  "NOTIF_CONTACT_ANSWERED": "Your request “{{subject}}” has been answered.",
+  "NAV_ADMIN_REQUESTS": "Contact requests",
+  "PAGER_LABEL": "Pages",
+  "PAGER_PREV": "Previous",
+  "PAGER_NEXT": "Next",
+  "PAGER_GO_TO": "Go to page",
+  "PAGER_PAGE_OF": "Page {{page}} of {{pages}}"
 }

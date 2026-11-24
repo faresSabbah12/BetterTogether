@@ -3,7 +3,8 @@
     "allow": [
       "Bash(node --experimental-strip-types scripts/check-auth.ts)",
       "Bash(curl -s https://driven-roughy-4058.clerk.accounts.dev/v1/environment)",
-      "Bash(node -e \"let s='';process.stdin.on\\('data',d=>s+=d\\).on\\('end',\\(\\)=>{const p=JSON.parse\\(s\\).user_settings.password_settings;console.log\\(p.min_length,p.max_length\\)}\\)\")"
+      "Bash(node -e \"let s='';process.stdin.on\\('data',d=>s+=d\\).on\\('end',\\(\\)=>{const p=JSON.parse\\(s\\).user_settings.password_settings;console.log\\(p.min_length,p.max_length\\)}\\)\")",
+      "Bash(npm run *)"
     ]
   }
 }

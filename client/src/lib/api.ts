@@ -46,6 +46,83 @@ export type Story = {
   publishedAt: string;
 };
 
+// --- Contact requests (signed-in users; the server only returns the caller's own) ---
+
+export type ContactInput = { name: string; email: string; subject: string; message: string };
+
+export type ContactRequestDto = ContactInput & {
+  id: string;
+  createdAt: string;
+  updatedAt: string | null;
+  handled: boolean;
+  seenAt: string | null;
+  reply: string | null;
+  repliedAt: string | null;
+};
+
+export const contactApi = (token: string | null) => {
+  const headers = { Authorization: `Bearer ${token}` };
+  return {
+    list: () => api<ContactRequestDto[]>('/api/contact', { headers }),
+    send: (input: ContactInput) =>
+      api<ContactRequestDto>('/api/contact', {
+        method: 'POST',
+        body: JSON.stringify(input),
+        headers,
+      }),
+    update: (id: string, input: ContactInput) =>
+      api<ContactRequestDto>(`/api/contact/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(input),
+        headers,
+      }),
+    remove: (id: string) => api<void>(`/api/contact/${id}`, { method: 'DELETE', headers }),
+  };
+};
+
+// --- Every user's contact requests (admins only; the server re-checks the role) ---
+
+export const adminContactApi = (token: string | null) => {
+  const headers = { Authorization: `Bearer ${token}` };
+  return {
+    list: () => api<ContactRequestDto[]>('/api/admin/contact', { headers }),
+    seen: (id: string) => api<void>(`/api/admin/contact/${id}/seen`, { method: 'POST', headers }),
+    reply: (id: string, reply: string) =>
+      api<ContactRequestDto>(`/api/admin/contact/${id}/reply`, {
+        method: 'POST',
+        body: JSON.stringify({ reply }),
+        headers,
+      }),
+    editReply: (id: string, reply: string) =>
+      api<ContactRequestDto>(`/api/admin/contact/${id}/reply`, {
+        method: 'PUT',
+        body: JSON.stringify({ reply }),
+        headers,
+      }),
+  };
+};
+
+// --- Notifications (signed-in users; the server only returns the caller's own) ---
+
+export type NotificationDto = {
+  id: string;
+  kind: 'contact-answered';
+  refId: string | null;
+  title: string;
+  createdAt: string;
+  read: boolean;
+};
+
+export const notificationsApi = (token: string | null) => {
+  const headers = { Authorization: `Bearer ${token}` };
+  return {
+    list: () => api<NotificationDto[]>('/api/notifications', { headers }),
+    markRead: (id: string) =>
+      api<void>(`/api/notifications/${id}/read`, { method: 'POST', headers }),
+    markAllRead: () => api<void>('/api/notifications/read-all', { method: 'POST', headers }),
+  };
+};
+
 // --- Symptom tracker (signed-in users; the server only returns the caller's own rows) ---
 
 export type SymptomEntryDto = {

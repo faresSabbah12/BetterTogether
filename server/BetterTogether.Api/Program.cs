@@ -177,21 +177,110 @@ app.MapPost("/api/stories/{id:guid}/report", async (Guid id, AppDbContext db) =>
     return Results.Accepted();
 }).RequireRateLimiting("submit");
 
-app.MapPost("/api/contact", async (ContactSubmission submission, AppDbContext db) =>
+// --- Contact requests: signed-in users only, and each user sees ONLY their own ---
+var contact = app.MapGroup("/api/contact").RequireAuthorization();
+
+System.Linq.Expressions.Expression<Func<ContactMessage, ContactRequestView>> toView = m => new ContactRequestView(
+    m.Id, m.Name ?? "", m.Email, m.Subject ?? "", m.Body, m.CreatedAt, m.UpdatedAt, m.Handled,
+    m.SeenAt, m.Reply, m.RepliedAt);
+var toViewNow = toView.Compile();
+
+contact.MapGet("", async (ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    var rows = await db.ContactMessages
+        .Where(m => m.UserId == userId)
+        .OrderByDescending(m => m.CreatedAt)
+        .Select(toView)
+        .ToListAsync();
+    return Results.Ok(rows);
+});
+
+contact.MapPost("", async (ContactSubmission submission, ClaimsPrincipal user, AppDbContext db) =>
 {
     if (Validate(submission) is { } problem) return problem;
 
-    db.ContactMessages.Add(new ContactMessage
+    var message = new ContactMessage
     {
-        Name = submission.Name?.Trim(),
+        UserId = user.FindFirstValue("sub")!,
+        Name = submission.Name.Trim(),
         Email = submission.Email.Trim(),
-        Subject = submission.Subject?.Trim(),
+        Subject = submission.Subject.Trim(),
         Body = submission.Message.Trim(),
-    });
+    };
+    db.ContactMessages.Add(message);
     await db.SaveChangesAsync();
 
-    return Results.Accepted();
+    return Results.Ok(toViewNow(message));
 }).RequireRateLimiting("submit");
+
+/// Edits a request. Only its sender can, and only until the team has handled it.
+contact.MapPut("{id:guid}", async (Guid id, ContactSubmission input, ClaimsPrincipal user, AppDbContext db) =>
+{
+    if (Validate(input) is { } problem) return problem;
+
+    var userId = user.FindFirstValue("sub");
+    var message = await db.ContactMessages.FirstOrDefaultAsync(m => m.Id == id && m.UserId == userId);
+    if (message is null) return Results.NotFound();
+    if (message.Handled) return Results.Conflict();
+
+    message.Name = input.Name.Trim();
+    message.Email = input.Email.Trim();
+    message.Subject = input.Subject.Trim();
+    message.Body = input.Message.Trim();
+    message.UpdatedAt = DateTime.UtcNow;
+    await db.SaveChangesAsync();
+
+    return Results.Ok(toViewNow(message));
+});
+
+/// Withdraws a request for good, while it is still waiting. Once the team has answered it,
+/// it is part of the record. Someone else's id is simply "not found".
+contact.MapDelete("{id:guid}", async (Guid id, ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    var message = await db.ContactMessages.FirstOrDefaultAsync(m => m.Id == id && m.UserId == userId);
+    if (message is null) return Results.NotFound();
+    if (message.Handled) return Results.Conflict();
+
+    db.ContactMessages.Remove(message);
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+});
+
+// --- Notifications: signed-in users only, each sees ONLY their own ---
+var notifications = app.MapGroup("/api/notifications").RequireAuthorization();
+
+/// The newest notifications, read or not. The bell counts the unread ones itself.
+notifications.MapGet("", async (ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    var rows = await db.Notifications
+        .Where(n => n.UserId == userId)
+        .OrderByDescending(n => n.CreatedAt)
+        .Take(30)
+        .Select(n => new NotificationView(n.Id, n.Kind, n.RefId, n.Title, n.CreatedAt, n.ReadAt != null))
+        .ToListAsync();
+    return Results.Ok(rows);
+});
+
+notifications.MapPost("{id:guid}/read", async (Guid id, ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    await db.Notifications
+        .Where(n => n.Id == id && n.UserId == userId && n.ReadAt == null)
+        .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, DateTime.UtcNow));
+    return Results.NoContent();
+});
+
+notifications.MapPost("read-all", async (ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    await db.Notifications
+        .Where(n => n.UserId == userId && n.ReadAt == null)
+        .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, DateTime.UtcNow));
+    return Results.NoContent();
+});
 
 // ---------------------------------------------------------------------------
 // Admin endpoints — every one of them needs a Clerk session with role "admin".
@@ -234,17 +323,61 @@ admin.MapDelete("/stories/{id:guid}", async (Guid id, AppDbContext db) =>
     return Results.NoContent();
 });
 
+/// Every user's requests, newest first.
 admin.MapGet("/contact", async (AppDbContext db) =>
-    Results.Ok(await db.ContactMessages.OrderByDescending(m => m.CreatedAt).ToListAsync()));
+    Results.Ok(await db.ContactMessages.OrderByDescending(m => m.CreatedAt).Select(toView).ToListAsync()));
 
-admin.MapPost("/contact/{id:guid}/handled", async (Guid id, AppDbContext db) =>
+/// An admin opened it: it leaves the "new" queue. Only the first open is kept.
+admin.MapPost("/contact/{id:guid}/seen", async (Guid id, AppDbContext db) =>
 {
+    await db.ContactMessages
+        .Where(m => m.Id == id && m.SeenAt == null)
+        .ExecuteUpdateAsync(s => s.SetProperty(m => m.SeenAt, DateTime.UtcNow));
+    return Results.NoContent();
+});
+
+/// Answers a request. One reply each: after it the request is closed for both sides,
+/// and its sender is notified.
+admin.MapPost("/contact/{id:guid}/reply", async (Guid id, ContactReply input, AppDbContext db) =>
+{
+    if (Validate(input) is { } problem) return problem;
+
     var message = await db.ContactMessages.FindAsync(id);
     if (message is null) return Results.NotFound();
+    if (message.Handled) return Results.Conflict();   // another admin got there first
 
+    var now = DateTime.UtcNow;
+    message.Reply = input.Reply.Trim();
+    message.RepliedAt = now;
+    message.SeenAt ??= now;
     message.Handled = true;
+    // Requests from before sign-in was required have no owner to tell.
+    if (message.UserId != "")
+    {
+        db.Notifications.Add(new Notification
+        {
+            UserId = message.UserId,
+            Kind = NotificationKinds.ContactAnswered,
+            RefId = message.Id,
+            Title = message.Subject ?? "",
+        });
+    }
     await db.SaveChangesAsync();
-    return Results.NoContent();
+    return Results.Ok(toViewNow(message));
+});
+
+/// Rewrites an existing reply. No new notification; the sender just sees the new text.
+admin.MapPut("/contact/{id:guid}/reply", async (Guid id, ContactReply input, AppDbContext db) =>
+{
+    if (Validate(input) is { } problem) return problem;
+
+    var message = await db.ContactMessages.FindAsync(id);
+    if (message is null) return Results.NotFound();
+    if (!message.Handled) return Results.Conflict();  // nothing to edit yet
+
+    message.Reply = input.Reply.Trim();
+    await db.SaveChangesAsync();
+    return Results.Ok(toViewNow(message));
 });
 
 // --- User management, through Clerk's Backend API ---------------------------

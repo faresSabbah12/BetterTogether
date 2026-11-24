@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Story> Stories => Set<Story>();
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
     public DbSet<SymptomEntry> SymptomEntries => Set<SymptomEntry>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -26,6 +27,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             message.HasKey(m => m.Id);
             message.HasIndex(m => m.CreatedAt);
+            message.HasIndex(m => m.UserId);   // "my requests" looks rows up by user
+        });
+
+        modelBuilder.Entity<Notification>(n =>
+        {
+            n.HasKey(x => x.Id);
+            n.HasIndex(x => new { x.UserId, x.CreatedAt });   // "my latest notifications"
         });
 
         modelBuilder.Entity<SymptomEntry>(e =>
@@ -75,16 +83,41 @@ public class Story
     public int ReportCount { get; set; }
 }
 
-/// <summary>A message from the contact form. Held only so the team can reply.</summary>
+/// <summary>A message from the contact form. Held so the team can reply, and so its sender can follow it.</summary>
 public class ContactMessage
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string? Name { get; set; }
     public string Email { get; set; } = string.Empty;
+    public string UserId { get; set; } = string.Empty;   // Clerk's "sub"; empty on rows from before sign-in was required
     public string? Subject { get; set; }
     public string Body { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public bool Handled { get; set; }
+    public DateTime? UpdatedAt { get; set; }   // set when the sender edits it
+    public bool Handled { get; set; }          // true once the team replied: locked for both sides
+    public DateTime? SeenAt { get; set; }      // first opened by an admin; null = still "new"
+    public string? Reply { get; set; }         // the team's answer, shown under the message
+    public DateTime? RepliedAt { get; set; }
+}
+
+/// <summary>
+/// Something a user should know about, shown under the bell. The text is built in the
+/// browser from <see cref="Kind"/> so it follows the visitor's language.
+/// </summary>
+public class Notification
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string UserId { get; set; } = string.Empty;   // Clerk's "sub" of the recipient
+    public string Kind { get; set; } = string.Empty;     // "contact-answered"
+    public Guid? RefId { get; set; }                     // what it is about, e.g. a ContactMessage id
+    public string Title { get; set; } = string.Empty;    // snapshot (the request's subject)
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ReadAt { get; set; }
+}
+
+public static class NotificationKinds
+{
+    public const string ContactAnswered = "contact-answered";
 }
 
 public class SymptomEntry

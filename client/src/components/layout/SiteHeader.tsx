@@ -1,18 +1,22 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { useUser } from '@clerk/clerk-react';
+import { ChevronDown, Inbox, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { UserMenu } from '@/components/auth/UserMenu';
+import { NotificationBell } from '@/components/layout/NotificationBell';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { LanguageToggle } from '@/components/theme/LanguageToggle';
 import { useTranslate } from '@/i18n';
+import { roleOf } from '@/lib/profile';
 import { NAV_ITEMS, PRIMARY_NAV, SECONDARY_NAV } from '@/lib/site';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +30,8 @@ function linkClasses({ isActive }: { isActive: boolean }) {
 export function SiteHeader() {
   const { t, dir, lang } = useTranslate();
   const [open, setOpen] = useState(false);
+  const { user } = useUser();
+  const isAdmin = roleOf(user?.publicMetadata) === 'admin';
   // English labels run about twice as long as the Arabic ones: only three fit
   // beside the logo, so the rest lead the "more" menu instead of wrapping.
   const inBar = lang === 'ar' ? PRIMARY_NAV.length : 3;
@@ -86,6 +92,17 @@ export function SiteHeader() {
                       </Link>
                     </DropdownMenuItem>
                   ))}
+                  {isAdmin && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link to="/admin/requests">
+                          <Inbox aria-hidden />
+                          {t('NAV_ADMIN_REQUESTS')}
+                        </Link>
+                      </DropdownMenuItem>
+                    </>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </li>
@@ -95,6 +112,7 @@ export function SiteHeader() {
         <div className="ms-auto flex items-center gap-1 lg:ms-0">
           <LanguageToggle />
           <ThemeToggle />
+          <NotificationBell />
           <UserMenu />
 
           <Sheet open={open} onOpenChange={setOpen}>
@@ -161,6 +179,22 @@ export function SiteHeader() {
                       </NavLink>
                     </li>
                   ))}
+                  {isAdmin && (
+                    <li className="mt-2 border-t border-border pt-2">
+                      <NavLink
+                        to="/admin/requests"
+                        className={({ isActive }) =>
+                          cn(
+                            'flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground',
+                            isActive && 'bg-brand-soft text-primary',
+                          )
+                        }
+                      >
+                        <Inbox aria-hidden className="size-4 text-primary" />
+                        {t('NAV_ADMIN_REQUESTS')}
+                      </NavLink>
+                    </li>
+                  )}
                 </ul>
               </nav>
             </SheetContent>
