@@ -584,7 +584,23 @@
     background: #fff;
     color: #000;
   }
-  .print-block {
-    break-inside: avoid;
+  /* Print only the hidden report; its <thead> (logo header) repeats on every page. */
+  body > *:not(.print-report) {
+    display: none !important;
+  }
+}
+
+/* On screen the report sits off-canvas so the PDF export can still render it. */
+.print-report {
+  position: fixed; /* fixed, not absolute: in RTL a negative-left absolute box adds a horizontal scrollbar */
+  left: -10000px;
+  top: 0;
+  width: 720px;
+  background: #fff;
+}
+@media print {
+  .print-report {
+    position: static;
+    width: auto;
   }
 }

@@ -149,6 +149,31 @@ namespace BetterTogether.Api.Migrations
                     b.ToTable("Stories");
                 });
 
+            modelBuilder.Entity("BetterTogether.Api.Data.SymptomAdvice", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("GeneratedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TipsAr")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TipsEn")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("SymptomAdvices");
+                });
+
             modelBuilder.Entity("BetterTogether.Api.Data.SymptomEntry", b =>
                 {
                     b.Property<Guid>("Id")

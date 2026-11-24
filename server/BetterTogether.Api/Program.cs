@@ -85,6 +85,14 @@ builder.Services.AddHttpClient("clerk", client =>
     client.DefaultRequestHeaders.Authorization = new("Bearer", builder.Configuration["Clerk:SecretKey"]);
 });
 
+// OpenRouter, for the tracker's AI coping tips. Set "OpenRouter:ApiKey" with
+// `dotnet user-secrets` (or env OpenRouter__ApiKey). Without it that endpoint answers 503.
+builder.Services.AddHttpClient("openrouter", client =>
+{
+    client.BaseAddress = new Uri("https://openrouter.ai/api/v1/");
+    client.Timeout = TimeSpan.FromSeconds(30);
+    client.DefaultRequestHeaders.Authorization = new("Bearer", builder.Configuration["OpenRouter:ApiKey"]);
+});
 builder.Services.AddHttpClient<NoorService>(client =>
 {
     client.BaseAddress = new Uri("https://openrouter.ai/api/v1/");
@@ -512,8 +520,64 @@ tracker.MapDelete("", async (ClaimsPrincipal user, AppDbContext db) =>
 {
     var userId = user.FindFirstValue("sub");
     await db.SymptomEntries.Where(e => e.UserId == userId).ExecuteDeleteAsync();
+    // The advice is derived from those entries, so it goes with them.
+    await db.SymptomAdvices.Where(a => a.UserId == userId).ExecuteDeleteAsync();
     return Results.NoContent();
 });
+
+/// The caller's saved advice (both languages), or 204 when none was generated yet.
+/// `Stale` = their last-30-days entries are no longer the ones it was written from.
+tracker.MapGet("advice", async (ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub")!;
+    var saved = await db.SymptomAdvices.FindAsync(userId);
+    if (saved is null) return Results.NoContent();
+
+    var (_, fingerprint) = await RecentEntries(db, userId);
+    return Results.Ok(ToAdviceView(saved, saved.Fingerprint != fingerprint));
+});
+
+/// Writes fresh advice in Arabic AND English from the caller's last 30 days and saves it,
+/// so a language switch just shows the other text. Only per-symptom counts and intensities
+/// go to the model: no notes, no dates, nothing that identifies the user.
+tracker.MapPost("advice", async (
+    ClaimsPrincipal user, AppDbContext db, IHttpClientFactory http, IConfiguration config) =>
+{
+    if (string.IsNullOrWhiteSpace(config["OpenRouter:ApiKey"]))
+        return Results.Problem("OpenRouter:ApiKey is not configured.", statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    var userId = user.FindFirstValue("sub")!;
+    var (entries, fingerprint) = await RecentEntries(db, userId);
+    if (entries.Count == 0) return Results.BadRequest("No entries in the last 30 days.");
+
+    var log = string.Join("\n", entries
+        .GroupBy(e => e.Symptom == "other" && !string.IsNullOrWhiteSpace(e.CustomSymptom) ? e.CustomSymptom! : e.Symptom)
+        .OrderByDescending(g => g.Count())
+        .Select(g => $"- {g.Key}: {g.Count()} times, average intensity {g.Average(e => e.Intensity):0.#}/10, " +
+                     $"max {g.Max(e => e.Intensity)}/10, sleep affected {g.Count(e => e.SleepImpact != "none")} times"));
+
+    try
+    {
+        var client = http.CreateClient("openrouter");
+        var ar = GenerateTips(client, log, "Arabic");
+        var en = GenerateTips(client, log, "English");
+        await Task.WhenAll(ar, en);
+
+        var saved = await db.SymptomAdvices.FindAsync(userId);
+        if (saved is null) db.SymptomAdvices.Add(saved = new SymptomAdvice { UserId = userId });
+        saved.Fingerprint = fingerprint;
+        saved.GeneratedAt = DateTime.UtcNow;
+        saved.TipsAr = JsonSerializer.Serialize(ar.Result);
+        saved.TipsEn = JsonSerializer.Serialize(en.Result);
+        await db.SaveChangesAsync();
+
+        return Results.Ok(ToAdviceView(saved, stale: false));
+    }
+    catch (Exception) // network, timeout, non-2xx, or an unexpected response shape
+    {
+        return Results.Problem("The AI model request failed.", statusCode: StatusCodes.Status502BadGateway);
+    }
+}).RequireRateLimiting("submit");
 
 // The production deployment places the Vite build in wwwroot. Keep unknown API
 // routes as real 404 responses, then let client-side routes load the SPA shell.
@@ -570,8 +634,67 @@ static UserAdminView ToAdminView(ClerkUser user) => new(
     DateTimeOffset.FromUnixTimeMilliseconds(user.CreatedAt).UtcDateTime,
     user.LastSignInAt is { } signedIn ? DateTimeOffset.FromUnixTimeMilliseconds(signedIn).UtcDateTime : null);
 
+/// The caller's last 30 days of entries, plus a fingerprint of exactly which entries they are.
+/// Advice is "stale" when its saved fingerprint no longer matches (added, deleted, or aged out).
+static async Task<(List<SymptomEntry> Entries, string Fingerprint)> RecentEntries(AppDbContext db, string userId)
+{
+    var since = DateTime.UtcNow.AddDays(-30).ToString("yyyy-MM-dd");
+    var entries = await db.SymptomEntries
+        .Where(e => e.UserId == userId && string.Compare(e.Date, since) >= 0)
+        .ToListAsync();
+    var ids = string.Join(",", entries.Select(e => e.Id).Order());
+    return (entries, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(ids))));
+}
+
+static SymptomAdviceView ToAdviceView(SymptomAdvice a, bool stale) => new(
+    JsonSerializer.Deserialize<List<string>>(a.TipsAr) ?? [],
+    JsonSerializer.Deserialize<List<string>>(a.TipsEn) ?? [],
+    DateTime.SpecifyKind(a.GeneratedAt, DateTimeKind.Utc),
+    stale);
+
+/// One OpenRouter call: the model's bullet list as plain strings.
+static async Task<List<string>> GenerateTips(HttpClient client, string log, string language)
+{
+    var response = await client.PostAsJsonAsync("chat/completions", new
+    {
+        model = "google/gemini-3.1-flash-lite",
+        temperature = 0.3,
+        max_tokens = 700,
+        messages = new object[]
+        {
+            new { role = "system", content = AdvicePrompt(language) },
+            new { role = "user", content = $"My symptom log for the last 30 days:\n{log}" },
+        },
+    });
+    response.EnsureSuccessStatusCode();
+
+    var data = await response.Content.ReadFromJsonAsync<JsonElement>();
+    var text = data.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "";
+    return text.Split('\n')
+        .Select(line => Program.BulletPrefix().Replace(line.Trim(), "").Trim())
+        .Where(line => line.Length > 0)
+        .ToList();
+}
+
+/// The tracker's AI prompt. Coping steps only: the tracker promises no diagnosis and no treatment.
+static string AdvicePrompt(string language) => $"""
+    You are a supportive health-education assistant for women going through menopause.
+    You get a summary of one woman's symptom log. Write practical self-care points for dealing with these symptoms.
+    Rules:
+    - Write in {language}, addressing her directly and kindly.
+    - Output ONLY a list: one point per line, each line starting with "- ". No intro, headings, or closing text.
+    - 6 to 10 short, concrete points. Start with her most frequent and most intense symptoms.
+    - Everyday steps only: sleep habits, cooling, breathing and relaxation, food and drink triggers, movement, keeping the log.
+    - Never name medicines, supplements, hormones, doses, or treatments. Never diagnose.
+    - The last point says when to see a doctor (severe, new, or worsening symptoms, or bleeding after menopause).
+    """;
+
 partial class Program
 {
     [GeneratedRegex("^user_[A-Za-z0-9]+$")]
     private static partial Regex ClerkUserId();
+
+    /// "- ", "* ", "• ", "1. ", "2) " at the start of a model's list line.
+    [GeneratedRegex(@"^([-*•]|\d+[.)])\s*")]
+    internal static partial Regex BulletPrefix();
 }

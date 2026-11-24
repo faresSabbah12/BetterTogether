@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Download, FileText, ShieldCheck, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
+import { Download, FileText, Loader2, Printer, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -23,8 +24,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Callout, PageHero, RelatedPages, Section } from '@/components/common/Page';
 import { notify } from '@/lib/notify';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import { downloadCsv, useSymptomLog, type SymptomEntry } from '@/hooks/useSymptomLog';
-import { useTranslate } from '@/i18n';
+import { downloadCsv, downloadPdf, useSymptomLog, type SymptomEntry } from '@/hooks/useSymptomLog';
+import { useLanguage, useTranslate } from '@/i18n';
 
 type Option = { id: string; label: string };
 
@@ -34,7 +35,15 @@ const today = () => new Date().toISOString().slice(0, 10);
 export default function Tracker() {
   const { t, list } = useTranslate('tracker');
   const { t: tc } = useTranslate();
-  const { entries, summary, add, remove, clear, windowDays } = useSymptomLog();
+  const { lang } = useLanguage();
+  const { entries, summary, add, remove, clear, advice, generateAdvice, windowDays } =
+    useSymptomLog();
+  const headRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [generating, setGenerating] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [choice, setChoice] = useState<'pdf' | 'print' | null>(null);
+  const [includeTips, setIncludeTips] = useState(false);
 
   usePageMeta(t('META_TITLE'), t('META_DESCRIPTION'));
 
@@ -92,8 +101,48 @@ export default function Tracker() {
     if (pendingDelete && (await remove(pendingDelete))) setPendingDelete(null);
   }
 
+  async function onGenerateTips() {
+    setGenerating(true);
+    try {
+      await generateAdvice();
+    } catch {
+      notify({ kind: 'error', title: t('AI_ERROR') });
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  // Renders the hidden report with or without the tips, then prints it or saves it as PDF.
+  async function output(kind: 'pdf' | 'print', withTips: boolean) {
+    setChoice(null);
+    flushSync(() => setIncludeTips(withTips));
+    if (kind === 'print') return window.print();
+    if (!headRef.current || !bodyRef.current) return;
+    setExporting(true);
+    try {
+      await downloadPdf(headRef.current, bodyRef.current);
+    } catch {
+      notify({ kind: 'error', title: t('EXPORT_PDF_ERROR') });
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  // Tips go in the report only when the visitor accepts; ask just when there are some.
+  const onOutput = (kind: 'pdf' | 'print') => (advice ? setChoice(kind) : output(kind, false));
+
+  // Both languages are saved, so a language switch just picks the other list.
+  const tips = advice && advice[lang];
+
   function onExport() {
-    downloadCsv(entries, (entry: SymptomEntry) => [
+    const header = [
+      t('LIST_DATE'),
+      t('LIST_SYMPTOM'),
+      t('LIST_INTENSITY'),
+      t('LIST_SLEEP'),
+      t('LIST_NOTES'),
+    ];
+    downloadCsv(entries, header, (entry: SymptomEntry) => [
       entry.date,
       symptomLabel(entry),
       String(entry.intensity),
@@ -233,90 +282,260 @@ export default function Tracker() {
       </Section>
 
       {/* Printable summary — this is what the visitor takes to the clinic. */}
-      <Section id="summary" title={t('SUMMARY_TITLE')}>
-        <div className="print-block rounded-3xl border border-border bg-card p-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">{t('EXPORT_BODY')}</p>
-            <div className="no-print flex gap-2">
-              {/* The browser's print dialog is the PDF export: "Save as PDF" keeps Arabic shaping intact. */}
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => window.print()}
-                disabled={!entries.length}
-              >
-                <FileText aria-hidden />
-                {t('EXPORT_PDF')}
-              </Button>
-              <Button variant="outline" size="lg" onClick={onExport} disabled={!entries.length}>
-                <Download aria-hidden />
-                {t('EXPORT_CSV')}
-              </Button>
+      <Section id="summary" title={t('LIST_TITLE')}>
+        <div className="space-y-6">
+          <div className="rounded-3xl border border-border bg-card p-6">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">{t('EXPORT_BODY')}</p>
+              {entries.length > 0 && (
+                <div className="no-print flex flex-wrap gap-2">
+                  <Button variant="outline" size="lg" onClick={() => onOutput('print')}>
+                    <Printer aria-hidden />
+                    {t('EXPORT_PRINT_BUTTON')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => onOutput('pdf')}
+                    disabled={exporting}
+                  >
+                    {exporting ? (
+                      <Loader2 aria-hidden className="animate-spin" />
+                    ) : (
+                      <FileText aria-hidden />
+                    )}
+                    {t('EXPORT_PDF')}
+                  </Button>
+                  <Button variant="outline" size="lg" onClick={onExport}>
+                    <Download aria-hidden />
+                    {t('EXPORT_CSV')}
+                  </Button>
+                  <Button
+                    size="lg"
+                    onClick={onGenerateTips}
+                    disabled={!summary.count || generating}
+                  >
+                    {generating ? (
+                      <Loader2 aria-hidden className="animate-spin" />
+                    ) : (
+                      <Sparkles aria-hidden />
+                    )}
+                    {generating ? t('AI_LOADING') : advice ? t('AI_REGENERATE') : t('AI_BUTTON')}
+                  </Button>
+                </div>
+              )}
             </div>
+
+            {entries.length === 0 ? (
+              <p className="text-muted-foreground">{t('LIST_EMPTY')}</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[40rem] text-start text-sm">
+                  <caption className="sr-only">{t('LIST_TITLE')}</caption>
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th scope="col" className="p-3 text-start font-semibold">
+                        {t('LIST_DATE')}
+                      </th>
+                      <th scope="col" className="p-3 text-start font-semibold">
+                        {t('LIST_SYMPTOM')}
+                      </th>
+                      <th scope="col" className="p-3 text-start font-semibold">
+                        {t('LIST_INTENSITY')}
+                      </th>
+                      <th scope="col" className="p-3 text-start font-semibold">
+                        {t('LIST_SLEEP')}
+                      </th>
+                      <th scope="col" className="p-3 text-start font-semibold">
+                        {t('LIST_NOTES')}
+                      </th>
+                      <th scope="col" className="no-print p-3 text-start font-semibold">
+                        <span className="sr-only">{t('LIST_DELETE')}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {entries.map((entry) => (
+                      <tr key={entry.id} className="border-b border-border/70 last:border-0">
+                        <td className="p-3 text-start">
+                          <span className="latin">{entry.date}</span>
+                        </td>
+                        <td className="p-3">{symptomLabel(entry)}</td>
+                        <td className="p-3">{entry.intensity}/10</td>
+                        <td className="p-3">{labelOf(sleepLevels, entry.sleepImpact)}</td>
+                        <td className="max-w-xs whitespace-normal p-3 text-foreground/75 [overflow-wrap:anywhere]">
+                          {entry.notes || '—'}
+                        </td>
+                        <td className="no-print p-3">
+                          <button
+                            type="button"
+                            onClick={() => setPendingDelete(entry.id)}
+                            aria-label={t('LIST_DELETE_ROW')}
+                            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <Trash2 aria-hidden className="size-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <p className="mt-5 border-t border-border pt-4 text-xs leading-[1.85] text-muted-foreground">
+              {t('EXPORT_PRINT_NOTE')}
+            </p>
           </div>
 
-          <h3 className="hidden text-lg font-semibold print:block">{t('EXPORT_PRINT_TITLE')}</h3>
-
-          {entries.length === 0 ? (
-            <p className="text-muted-foreground">{t('LIST_EMPTY')}</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[40rem] text-start text-sm">
-                <caption className="sr-only">{t('LIST_TITLE')}</caption>
-                <thead>
-                  <tr className="border-b border-border">
-                    <th scope="col" className="p-3 text-start font-semibold">
-                      {t('LIST_DATE')}
-                    </th>
-                    <th scope="col" className="p-3 text-start font-semibold">
-                      {t('LIST_SYMPTOM')}
-                    </th>
-                    <th scope="col" className="p-3 text-start font-semibold">
-                      {t('LIST_INTENSITY')}
-                    </th>
-                    <th scope="col" className="p-3 text-start font-semibold">
-                      {t('LIST_SLEEP')}
-                    </th>
-                    <th scope="col" className="p-3 text-start font-semibold">
-                      {t('LIST_NOTES')}
-                    </th>
-                    <th scope="col" className="no-print p-3 text-start font-semibold">
-                      <span className="sr-only">{t('LIST_DELETE')}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {entries.map((entry) => (
-                    <tr key={entry.id} className="border-b border-border/70 last:border-0">
-                      <td className="latin p-3 text-start">{entry.date}</td>
-                      <td className="p-3">{symptomLabel(entry)}</td>
-                      <td className="p-3">{entry.intensity}/10</td>
-                      <td className="p-3">{labelOf(sleepLevels, entry.sleepImpact)}</td>
-                      <td className="max-w-xs whitespace-normal p-3 text-foreground/75 [overflow-wrap:anywhere]">
-                        {entry.notes || '—'}
-                      </td>
-                      <td className="no-print p-3">
-                        <button
-                          type="button"
-                          onClick={() => setPendingDelete(entry.id)}
-                          aria-label={t('LIST_DELETE_ROW')}
-                          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                        >
-                          <Trash2 aria-hidden className="size-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {advice && tips && (
+            <div data-ai-tips className="print-block rounded-3xl border border-border bg-card p-6">
+              <h3 className="flex items-center gap-2 text-lg font-semibold">
+                <Sparkles aria-hidden className="size-4 text-primary" />
+                {t('AI_TITLE')}
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t('AI_GENERATED_ON')}{' '}
+                <span className="latin">
+                  {new Date(advice.generatedAt).toLocaleDateString('en-CA')}
+                </span>
+              </p>
+              {advice.stale && (
+                <p
+                  role="status"
+                  className="no-print mt-3 rounded-xl border border-border bg-muted/60 p-3 text-sm"
+                >
+                  {t('AI_STALE')}
+                </p>
+              )}
+              <ul className="mt-4 space-y-2 ps-5 leading-[1.85]" style={{ listStyle: 'disc' }}>
+                {tips.map((tip, index) => (
+                  <li key={index}>{tip}</li>
+                ))}
+              </ul>
+              <p className="mt-5 border-t border-border pt-4 text-xs leading-[1.85] text-muted-foreground">
+                {t('AI_NOTE')}
+              </p>
             </div>
           )}
-
-          <p className="mt-5 border-t border-border pt-4 text-xs leading-[1.85] text-muted-foreground">
-            {t('EXPORT_PRINT_NOTE')}
-          </p>
         </div>
       </Section>
+
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <div className="print-report">
+            <table className="w-full text-start text-sm text-black">
+              <thead>
+                <tr>
+                  <th className="p-0 font-normal">
+                    <div
+                      ref={headRef}
+                      className="flex items-center justify-between gap-3 border-b-2 border-[#1f6f69] bg-white pb-3 text-start"
+                    >
+                      <div className="flex items-center gap-3">
+                        <img src="/logo.svg" alt="" className="size-12 rounded-xl" />
+                        <div>
+                          <p className="text-base font-bold">{tc('BRAND_NAME')}</p>
+                          <p className="text-xs text-gray-600">{t('EXPORT_PRINT_TITLE')}</p>
+                        </div>
+                      </div>
+                      <p className="latin text-xs text-gray-600">{today()}</p>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="p-0">
+                    <div ref={bodyRef} className="space-y-5 bg-white pt-4">
+                      {summary.count > 0 && (
+                        <section>
+                          <h3 className="font-semibold">
+                            {t('SUMMARY_TITLE')} · <span className="latin">{windowDays} days</span>
+                          </h3>
+                          <dl className="mt-2 grid grid-cols-4 gap-2">
+                            {[
+                              [t('SUMMARY_ENTRIES'), String(summary.count)],
+                              [t('SUMMARY_AVG_INTENSITY'), `${summary.avgIntensity}/10`],
+                              [t('SUMMARY_TOP_SYMPTOM'), labelOf(symptoms, summary.topSymptom)],
+                              [t('SUMMARY_SLEEP_AFFECTED'), String(summary.sleepAffected)],
+                            ].map(([label, value]) => (
+                              <div key={label} className="rounded-lg border border-gray-300 p-2">
+                                <dt className="text-xs text-gray-600">{label}</dt>
+                                <dd className="font-semibold">{value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </section>
+                      )}
+                      <table className="w-full text-start text-xs">
+                        <thead>
+                          <tr className="border-b border-gray-400">
+                            {[
+                              'LIST_DATE',
+                              'LIST_SYMPTOM',
+                              'LIST_INTENSITY',
+                              'LIST_SLEEP',
+                              'LIST_NOTES',
+                            ].map((key) => (
+                              <th key={key} className="p-2 text-start font-semibold">
+                                {t(key)}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {entries.map((entry) => (
+                            <tr key={entry.id} className="border-b border-gray-200">
+                              <td className="latin p-2 text-start">{entry.date}</td>
+                              <td className="p-2">{symptomLabel(entry)}</td>
+                              <td className="p-2">{entry.intensity}/10</td>
+                              <td className="p-2">{labelOf(sleepLevels, entry.sleepImpact)}</td>
+                              <td className="p-2 [overflow-wrap:anywhere]">{entry.notes || '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {includeTips && tips && (
+                        <section>
+                          <h3 className="font-semibold">{t('AI_TITLE')}</h3>
+                          <ul className="mt-2 space-y-1 ps-5" style={{ listStyle: 'disc' }}>
+                            {tips.map((tip, index) => (
+                              <li key={index}>{tip}</li>
+                            ))}
+                          </ul>
+                          <p className="mt-3 text-xs text-gray-600">{t('AI_NOTE')}</p>
+                        </section>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>,
+          document.body,
+        )}
+
+      <Dialog open={choice !== null} onOpenChange={(open) => !open && setChoice(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('PDF_CHOICE_TITLE')}</DialogTitle>
+            <DialogDescription>
+              {t('PDF_CHOICE_BODY')}
+              {advice?.stale && ` ${t('PDF_CHOICE_STALE')}`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => output(choice!, false)}>
+              {t('PDF_CHOICE_TABLE_ONLY')}
+            </Button>
+            <Button onClick={() => output(choice!, true)}>
+              <Sparkles aria-hidden />
+              {t('PDF_CHOICE_WITH_TIPS')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={pendingDelete !== null}

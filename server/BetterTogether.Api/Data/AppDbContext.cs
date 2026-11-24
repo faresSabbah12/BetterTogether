@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 namespace BetterTogether.Api.Data;
 
 /// <summary>
-/// Everything the API stores. Three tables, all deliberately small.
-/// No health data, no accounts, no research data.
+/// Everything the API stores. Small tables, keyed by Clerk's user id where personal.
+/// Symptom entries are health data: only ever read or written by their owner.
 /// </summary>
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
@@ -12,6 +12,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
     public DbSet<SymptomEntry> SymptomEntries => Set<SymptomEntry>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<SymptomAdvice> SymptomAdvices => Set<SymptomAdvice>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -41,6 +42,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasKey(x => x.Id);
             e.HasIndex(x => x.UserId);   // we always look entries up by user
         });
+
+        modelBuilder.Entity<SymptomAdvice>(a => a.HasKey(x => x.UserId));   // one saved advice per user
     }
 }
 
@@ -130,4 +133,17 @@ public class SymptomEntry
     public int Intensity { get; set; }
     public string SleepImpact { get; set; } = "none";
     public string Notes { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// The last AI coping tips generated for a user, in both languages so a language switch needs
+/// no new call. <see cref="Fingerprint"/> identifies the entries it was written from.
+/// </summary>
+public class SymptomAdvice
+{
+    public string UserId { get; set; } = string.Empty;       // Clerk's "sub"; also the key
+    public string Fingerprint { get; set; } = string.Empty;
+    public DateTime GeneratedAt { get; set; } = DateTime.UtcNow;
+    public string TipsAr { get; set; } = "[]";               // JSON array of strings
+    public string TipsEn { get; set; } = "[]";
 }

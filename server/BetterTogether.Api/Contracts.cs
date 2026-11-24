@@ -102,3 +102,6 @@ public record SymptomEntryInput(
 public record SymptomEntryView(
     Guid Id, string Date, string Symptom, string? CustomSymptom,
     int Intensity, string SleepImpact, string Notes);
+
+/// <summary>Saved AI coping tips in both languages. `Stale`: the entries changed since it was written.</summary>
+public record SymptomAdviceView(List<string> Ar, List<string> En, DateTime GeneratedAt, bool Stale);

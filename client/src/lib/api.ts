@@ -135,6 +135,14 @@ export type SymptomEntryDto = {
   notes: string;
 };
 
+/** `stale`: the entries changed since this advice was written. */
+export type SymptomAdviceDto = {
+  ar: string[];
+  en: string[];
+  generatedAt: string;
+  stale: boolean;
+};
+
 export const trackerApi = (token: string | null) => {
   const headers = { Authorization: `Bearer ${token}` };
   return {
@@ -147,5 +155,10 @@ export const trackerApi = (token: string | null) => {
       }),
     remove: (id: string) => api<void>(`/api/symptom-entries/${id}`, { method: 'DELETE', headers }),
     clear: () => api<void>('/api/symptom-entries', { method: 'DELETE', headers }),
+    /** The saved AI advice (both languages), or undefined when none exists yet. */
+    getAdvice: () => api<SymptomAdviceDto | undefined>('/api/symptom-entries/advice', { headers }),
+    /** Writes fresh advice from the last 30 days and saves it. */
+    generateAdvice: () =>
+      api<SymptomAdviceDto>('/api/symptom-entries/advice', { method: 'POST', headers }),
   };
 };
