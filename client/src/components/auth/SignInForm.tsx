@@ -22,11 +22,19 @@ export function SignInForm({ onSwitch, onForgot }: { onSwitch: () => void; onFor
   const { t } = useTranslate('auth');
   const { isLoaded, signIn, setActive } = useSignIn();
   const [email, setEmail] = useState(() => {
-    try { return localStorage.getItem(REMEMBER_EMAIL_KEY) ?? ''; } catch { return ''; }
+    try {
+      return localStorage.getItem(REMEMBER_EMAIL_KEY) ?? '';
+    } catch {
+      return '';
+    }
   });
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(() => {
-    try { return Boolean(localStorage.getItem(REMEMBER_EMAIL_KEY)); } catch { return false; }
+    try {
+      return Boolean(localStorage.getItem(REMEMBER_EMAIL_KEY));
+    } catch {
+      return false;
+    }
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [busy, setBusy] = useState(false);
@@ -64,10 +72,11 @@ export function SignInForm({ onSwitch, onForgot }: { onSwitch: () => void; onFor
     if (Object.keys(next).length) return;
 
     try {
-      rememberMe
-        ? localStorage.setItem(REMEMBER_EMAIL_KEY, email.trim())
-        : localStorage.removeItem(REMEMBER_EMAIL_KEY);
-    } catch { /* ignore */ }
+      if (rememberMe) localStorage.setItem(REMEMBER_EMAIL_KEY, email.trim());
+      else localStorage.removeItem(REMEMBER_EMAIL_KEY);
+    } catch {
+      /* ignore */
+    }
 
     setBusy(true);
     try {

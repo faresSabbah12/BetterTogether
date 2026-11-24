@@ -78,7 +78,11 @@ export function TextField({
             onClick={() => setVisible((v) => !v)}
             className="absolute inset-y-0 end-0 flex items-center pe-3 text-muted-foreground hover:text-foreground"
           >
-            {visible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
+            {visible ? (
+              <EyeOff aria-hidden className="size-4" />
+            ) : (
+              <Eye aria-hidden className="size-4" />
+            )}
           </button>
         )}
       </div>
@@ -328,7 +332,11 @@ export function NewPasswordField({
           onClick={() => setVisible((v) => !v)}
           className="absolute inset-y-0 end-0 flex items-center pe-3 text-muted-foreground hover:text-foreground"
         >
-          {visible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
+          {visible ? (
+            <EyeOff aria-hidden className="size-4" />
+          ) : (
+            <Eye aria-hidden className="size-4" />
+          )}
         </button>
       </div>
       <FieldMessage id="new-password" error={error} />
