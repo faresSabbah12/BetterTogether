@@ -1,11 +1,15 @@
 import { useState, type SubmitEvent } from 'react';
 import { useSignIn } from '@clerk/clerk-react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { CodeStep, FormError, SubmitButton, TextField } from '@/components/auth/FormFields';
 import { useTranslate } from '@/i18n';
 import { clerkErrors, type FormErrors } from '@/lib/auth';
 import { notify } from '@/lib/notify';
 import { isValidEmail } from '@/lib/profile';
+
+const REMEMBER_EMAIL_KEY = 'bt:remember-email';
 
 type SignInApi = NonNullable<ReturnType<typeof useSignIn>['signIn']>;
 type SignInAttempt = Awaited<ReturnType<SignInApi['create']>>;
@@ -17,8 +21,13 @@ type SignInAttempt = Awaited<ReturnType<SignInApi['create']>>;
 export function SignInForm({ onSwitch, onForgot }: { onSwitch: () => void; onForgot: () => void }) {
   const { t } = useTranslate('auth');
   const { isLoaded, signIn, setActive } = useSignIn();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => {
+    try { return localStorage.getItem(REMEMBER_EMAIL_KEY) ?? ''; } catch { return ''; }
+  });
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(() => {
+    try { return Boolean(localStorage.getItem(REMEMBER_EMAIL_KEY)); } catch { return false; }
+  });
   const [errors, setErrors] = useState<FormErrors>({});
   const [busy, setBusy] = useState(false);
   /** Where the second-factor code went, once one is needed. */
@@ -53,6 +62,12 @@ export function SignInForm({ onSwitch, onForgot }: { onSwitch: () => void; onFor
     if (!password) next.password = t('ERROR_REQUIRED');
     setErrors(next);
     if (Object.keys(next).length) return;
+
+    try {
+      rememberMe
+        ? localStorage.setItem(REMEMBER_EMAIL_KEY, email.trim())
+        : localStorage.removeItem(REMEMBER_EMAIL_KEY);
+    } catch { /* ignore */ }
 
     setBusy(true);
     try {
@@ -98,8 +113,19 @@ export function SignInForm({ onSwitch, onForgot }: { onSwitch: () => void; onFor
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         error={errors.password}
+        showToggle
       />
-      <div className="-mt-2 text-end">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="remember-me"
+            checked={rememberMe}
+            onCheckedChange={(checked) => setRememberMe(Boolean(checked))}
+          />
+          <Label htmlFor="remember-me" className="cursor-pointer font-normal text-sm">
+            {t('REMEMBER_ME')}
+          </Label>
+        </div>
         <Button type="button" variant="link" className="h-auto px-0" onClick={onForgot}>
           {t('FORGOT_PASSWORD')}
         </Button>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth, useUser } from '@clerk/clerk-react';
 import { Lock, LogIn, Mail, Phone, ShieldCheck } from 'lucide-react';
@@ -234,6 +234,17 @@ function ContactForm({ send }: { send: (input: ContactInput) => Promise<void> })
   const [wantsToSend, setWantsToSend] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
   const [sending, setSending] = useState(false);
+
+  // Clear a stale draft when the signed-in user changes so a different user's
+  // name and email never leak into the next user's form.
+  const prevUserId = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const id = user?.id;
+    if (prevUserId.current !== undefined && prevUserId.current !== id) {
+      setValues(EMPTY_CONTACT);
+    }
+    prevUserId.current = id;
+  }, [user?.id, setValues]);
 
   // Only fills what is still empty, so a draft typed before signing in is never overwritten.
   useEffect(() => {

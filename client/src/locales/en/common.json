@@ -98,5 +98,6 @@
   "NOTIF_MARK_ALL": "Mark all as read",
   "NOTIF_EMPTY": "No notifications yet.",
   "NOTIF_UNREAD": "Unread",
-  "NOTIF_CONTACT_ANSWERED": "Your request “{{subject}}” has been answered."
+  "NOTIF_CONTACT_ANSWERED": "Your request “{{subject}}” has been answered.",
+  "NAV_ADMIN_REQUESTS": "Contact requests"
 }

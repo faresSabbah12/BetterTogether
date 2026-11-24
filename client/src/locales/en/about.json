@@ -98,5 +98,22 @@
   "REQUESTS_PREV": "Previous",
   "REQUESTS_NEXT": "Next",
   "REQUESTS_PAGE_OF": "Page {{page}} of {{pages}}",
-  "REQUESTS_EDITED": "edited"
+  "REQUESTS_EDITED": "edited",
+  "REQUESTS_REPLY_TITLE": "Reply from the team",
+  "ADMIN_REQUESTS_EYEBROW": "Administration",
+  "ADMIN_REQUESTS_TITLE": "Contact requests",
+  "ADMIN_REQUESTS_LEAD": "Messages from every user. Open one to read it and reply: the sender sees your reply under their request and gets a notification.",
+  "ADMIN_REQUESTS_STATUS_NEW": "New",
+  "ADMIN_REQUESTS_LOADING": "Loading requests…",
+  "ADMIN_REQUESTS_ERROR_TITLE": "Couldn't load requests",
+  "ADMIN_REQUESTS_MESSAGE": "Message",
+  "ADMIN_REQUESTS_REPLY_LABEL": "Your reply",
+  "ADMIN_REQUESTS_REPLY_HINT": "The sender sees this under their message. Each request gets one reply, and it can't be changed after sending.",
+  "ADMIN_REQUESTS_REPLY_SEND": "Send reply",
+  "ADMIN_REQUESTS_REPLY_SENDING": "Sending…",
+  "ADMIN_REQUESTS_CONFIRM_TITLE": "Send this reply?",
+  "ADMIN_REQUESTS_CONFIRM_BODY": "{{name}} will be notified and the request will be marked as answered. You can't edit the reply afterwards.",
+  "ADMIN_REQUESTS_SENT": "Reply sent",
+  "ADMIN_REQUESTS_SEND_ERROR": "Couldn't send the reply. Please try again.",
+  "ADMIN_REQUESTS_ALREADY": "Another admin has already answered this request."
 }

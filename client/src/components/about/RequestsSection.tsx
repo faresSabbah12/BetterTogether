@@ -1,9 +1,19 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, CircleCheck, Clock, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { ContactFields } from '@/components/about/ContactFields';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Section } from '@/components/common/Page';
-import { Badge } from '@/components/ui/badge';
+import {
+  Detail,
+  FilterTabs,
+  MODAL,
+  MODAL_FOOTER,
+  Pager,
+  ReplyBox,
+  RequestRow,
+  StatusBadge,
+  TextBlock,
+} from '@/components/requests/RequestParts';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,13 +27,7 @@ import { CONTACT_KEYS, trimmedContact, useContactFields } from '@/hooks/useConta
 import { useTranslate } from '@/i18n';
 import { ApiError, type ContactInput, type ContactRequestDto } from '@/lib/api';
 import { notify } from '@/lib/notify';
-import { cn, parseServerDate } from '@/lib/utils';
-
-const formatDate = (iso: string, lang: string, withTime = false) =>
-  parseServerDate(iso).toLocaleString(lang, {
-    dateStyle: 'medium',
-    ...(withTime && { timeStyle: 'short' }),
-  });
+import { formatServerDate, paginate } from '@/lib/utils';
 
 type Filter = 'all' | 'waiting' | 'answered';
 const FILTERS: { id: Filter; labelKey: string }[] = [
@@ -33,6 +37,7 @@ const FILTERS: { id: Filter; labelKey: string }[] = [
 ];
 const inFilter = (request: ContactRequestDto, filter: Filter) =>
   filter === 'all' || (filter === 'answered') === request.handled;
+const statusOf = (request: ContactRequestDto) => (request.handled ? 'answered' : 'waiting');
 
 // ponytail: filtering and paging happen in the browser over the user's whole list. Fine for
 // a few dozen requests each; move both to the API if someone ever has hundreds.
@@ -101,11 +106,11 @@ export function RequestsSection({
 
   const current = requests.find((r) => r.id === active?.id);
   const toDelete = requests.find((r) => r.id === deleteId);
-
-  const visible = requests.filter((r) => inFilter(r, filter));
-  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount); // a delete can empty the last page
-  const rows = visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const paged = paginate(
+    requests.filter((r) => inFilter(r, filter)),
+    page,
+    PAGE_SIZE,
+  );
 
   function chooseFilter(next: Filter) {
     setFilter(next);
@@ -135,87 +140,62 @@ export function RequestsSection({
 
   return (
     <Section id="requests" muted title={t('REQUESTS_TITLE')} lead={t('REQUESTS_LEAD')}>
-      <div
-        role="group"
-        aria-label={t('REQUESTS_FILTER_LABEL')}
-        className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1"
-      >
-        {FILTERS.map(({ id, labelKey }) => {
-          const selected = filter === id;
-          const count = requests.filter((r) => inFilter(r, id)).length;
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => chooseFilter(id)}
-              className={cn(
-                'flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors',
-                selected
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-foreground/75 hover:bg-accent hover:text-accent-foreground',
-              )}
-            >
-              {t(labelKey)}
-              <span
-                className={cn(
-                  'latin rounded-full px-1.5 text-xs',
-                  selected ? 'bg-primary-foreground/20' : 'bg-muted text-muted-foreground',
-                )}
-              >
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <FilterTabs
+        value={filter}
+        onChange={chooseFilter}
+        options={FILTERS.map(({ id, labelKey }) => ({
+          id,
+          label: t(labelKey),
+          count: requests.filter((r) => inFilter(r, id)).length,
+        }))}
+      />
 
-      {rows.length === 0 ? (
+      {paged.rows.length === 0 ? (
         <p className="mt-4 rounded-2xl border border-dashed border-border bg-card/60 px-6 py-10 text-center text-sm text-muted-foreground">
           {t('REQUESTS_EMPTY_FILTER')}
         </p>
       ) : (
         <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
-          {rows.map((request) => (
+          {paged.rows.map((request) => (
             <RequestRow
               key={request.id}
               request={request}
+              status={statusOf(request)}
               lang={lang}
               highlighted={highlight?.id === request.id}
               onView={() => setActive({ id: request.id, mode: 'view', fromView: false })}
-              onEdit={() => setActive({ id: request.id, mode: 'edit', fromView: false })}
-              onDelete={() => setDeleteId(request.id)}
-            />
+            >
+              {/* Answered requests are part of the record: no editing, no deleting. */}
+              {!request.handled && (
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setActive({ id: request.id, mode: 'edit', fromView: false })}
+                    aria-label={`${t('REQUESTS_EDIT')}: ${request.subject}`}
+                    className="hover:text-primary"
+                  >
+                    <Pencil aria-hidden />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setDeleteId(request.id)}
+                    aria-label={`${t('REQUESTS_DELETE')}: ${request.subject}`}
+                    className="hover:text-destructive"
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </>
+              )}
+            </RequestRow>
           ))}
         </ul>
       )}
 
-      {pageCount > 1 && (
-        <nav
-          aria-label={t('REQUESTS_PAGES_LABEL')}
-          className="mt-4 flex items-center justify-between gap-3"
-        >
-          <Button
-            variant="outline"
-            disabled={currentPage === 1}
-            onClick={() => setPage(currentPage - 1)}
-          >
-            <ChevronLeft aria-hidden className="rtl:-scale-x-100" />
-            {t('REQUESTS_PREV')}
-          </Button>
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {t('REQUESTS_PAGE_OF', { page: currentPage, pages: pageCount })}
-          </p>
-          <Button
-            variant="outline"
-            disabled={currentPage === pageCount}
-            onClick={() => setPage(currentPage + 1)}
-          >
-            {t('REQUESTS_NEXT')}
-            <ChevronRight aria-hidden className="rtl:-scale-x-100" />
-          </Button>
-        </nav>
-      )}
+      <Pager page={paged.page} pageCount={paged.pageCount} onChange={setPage} />
 
       {current && active?.mode === 'view' && (
         <ViewDialog
@@ -251,113 +231,6 @@ export function RequestsSection({
   );
 }
 
-function StatusBadge({ handled }: { handled: boolean }) {
-  const { t } = useTranslate('about');
-  const Icon = handled ? CircleCheck : Clock;
-
-  return (
-    <Badge
-      variant={handled ? 'default' : 'secondary'}
-      className={cn(handled && 'bg-success-soft text-success')}
-    >
-      <Icon aria-hidden />
-      {handled ? t('REQUESTS_STATUS_HANDLED') : t('REQUESTS_STATUS_PENDING')}
-    </Badge>
-  );
-}
-
-function RequestRow({
-  request,
-  lang,
-  highlighted,
-  onView,
-  onEdit,
-  onDelete,
-}: {
-  request: ContactRequestDto;
-  lang: string;
-  highlighted: boolean;
-  onView: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const { t } = useTranslate('about');
-  const label = (key: string) => `${t(key)}: ${request.subject}`;
-
-  return (
-    <li
-      id={`request-${request.id}`}
-      className={cn(
-        'relative flex scroll-mt-24 flex-col gap-3 px-5 py-4 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:gap-5',
-        highlighted && 'animate-row-flash',
-      )}
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <StatusBadge handled={request.handled} />
-          <span className="text-xs text-muted-foreground">
-            {formatDate(request.createdAt, lang)}
-            {request.updatedAt && ` · ${t('REQUESTS_EDITED')}`}
-          </span>
-        </div>
-        <h3 className="mt-1.5 text-sm font-semibold">
-          {/* The subject is the row's one big click target: its ::after stretches over the row. */}
-          <button
-            type="button"
-            onClick={onView}
-            className="cursor-pointer text-start break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/40 focus-visible:after:ring-inset"
-          >
-            {request.subject}
-          </button>
-        </h3>
-        <p className="mt-0.5 truncate text-sm text-foreground/70">{request.message}</p>
-      </div>
-
-      {/* z-10: above the stretched subject button, so each icon is its own target. */}
-      <div className="relative z-10 flex shrink-0 items-center gap-0.5 self-end text-muted-foreground sm:self-center">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={onView}
-          aria-label={label('REQUESTS_VIEW')}
-          className="hover:text-primary"
-        >
-          <Eye aria-hidden />
-        </Button>
-        {/* Answered requests are part of the record: no editing, no deleting. */}
-        {!request.handled && (
-          <>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={onEdit}
-              aria-label={label('REQUESTS_EDIT')}
-              className="hover:text-primary"
-            >
-              <Pencil aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={onDelete}
-              aria-label={label('REQUESTS_DELETE')}
-              className="hover:text-destructive"
-            >
-              <Trash2 aria-hidden />
-            </Button>
-          </>
-        )}
-      </div>
-    </li>
-  );
-}
-
-const MODAL = 'max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto p-6 sm:max-w-lg';
-const MODAL_FOOTER = '-mx-6 -mb-6 px-6 py-4';
-
 function ViewDialog({
   request,
   lang,
@@ -376,15 +249,15 @@ function ViewDialog({
       <DialogContent className={MODAL}>
         <DialogHeader className="gap-3 pe-8">
           <div>
-            <StatusBadge handled={request.handled} />
+            <StatusBadge status={statusOf(request)} />
           </div>
-          <DialogTitle className="text-xl leading-snug font-semibold break-words">
+          <DialogTitle className="text-xl leading-snug font-semibold wrap-anywhere">
             {request.subject}
           </DialogTitle>
           <DialogDescription>
-            {t('REQUESTS_SENT_ON', { date: formatDate(request.createdAt, lang, true) })}
+            {t('REQUESTS_SENT_ON', { date: formatServerDate(request.createdAt, lang, true) })}
             {request.updatedAt &&
-              ` · ${t('REQUESTS_EDITED_ON', { date: formatDate(request.updatedAt, lang, true) })}`}
+              ` · ${t('REQUESTS_EDITED_ON', { date: formatServerDate(request.updatedAt, lang, true) })}`}
           </DialogDescription>
         </DialogHeader>
 
@@ -395,17 +268,12 @@ function ViewDialog({
           </Detail>
         </dl>
 
-        <div>
-          <p className="text-xs text-muted-foreground">{t('CONTACT_FIELDS_MESSAGE')}</p>
-          <div className="mt-1.5 max-h-64 overflow-x-hidden overflow-y-auto rounded-xl border border-border bg-muted/40 p-4 text-sm leading-[1.9] break-all whitespace-pre-wrap">
-            {request.message}
-          </div>
-        </div>
+        <TextBlock label={t('CONTACT_FIELDS_MESSAGE')}>{request.message}</TextBlock>
+
+        <ReplyBox request={request} lang={lang} />
 
         {request.handled && (
-          <p className="rounded-xl bg-success-soft/60 px-4 py-3 text-sm text-success">
-            {t('REQUESTS_LOCKED_NOTE')}
-          </p>
+          <p className="text-xs text-muted-foreground">{t('REQUESTS_LOCKED_NOTE')}</p>
         )}
 
         <DialogFooter className={MODAL_FOOTER}>
@@ -421,25 +289,6 @@ function ViewDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function Detail({
-  label,
-  latin,
-  children,
-}: {
-  label: string;
-  latin?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="min-w-0 rounded-xl bg-muted/50 px-3.5 py-2.5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={cn('mt-0.5 text-sm font-medium break-words', latin && 'latin break-all')}>
-        {children}
-      </dd>
-    </div>
   );
 }
 

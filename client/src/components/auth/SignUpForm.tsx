@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
-import { useSignUp } from '@clerk/clerk-react';
+import { useSignIn, useSignUp } from '@clerk/clerk-react';
+import { isClerkAPIResponseError } from '@clerk/clerk-react/errors';
 import { Button } from '@/components/ui/button';
 import {
   CodeStep,
@@ -31,6 +32,7 @@ import {
 export function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
   const { t } = useTranslate('auth');
   const { isLoaded, signUp, setActive } = useSignUp();
+  const { signIn, setActive: setActiveSignIn } = useSignIn();
   const [profile, setProfile] = useState<ProfileForm>(EMPTY_PROFILE);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -84,6 +86,25 @@ export function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
       await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
       setVerifying(true);
     } catch (err) {
+      // ponytail: dev-only auto-sign-in; remove when Clerk instance allows duplicate emails
+      if (
+        import.meta.env.DEV &&
+        isClerkAPIResponseError(err) &&
+        err.errors.some((e) => e.code === 'form_identifier_exists') &&
+        signIn &&
+        setActiveSignIn
+      ) {
+        try {
+          const attempt = await signIn.create({ identifier: email.trim(), password });
+          if (attempt.status === 'complete') {
+            await setActiveSignIn({ session: attempt.createdSessionId });
+            notify({ kind: 'success', title: t('SIGNED_IN') });
+            return;
+          }
+        } catch {
+          // fall through to show the original error
+        }
+      }
       setErrors(clerkErrors(err, t));
     } finally {
       setBusy(false);
@@ -161,6 +182,7 @@ export function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
           value={confirm}
           onChange={(event) => setConfirm(event.target.value)}
           error={errors.confirm}
+          showToggle
         />
       </section>
 

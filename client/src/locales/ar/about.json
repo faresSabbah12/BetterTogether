@@ -97,5 +97,22 @@
   "REQUESTS_PREV": "السابق",
   "REQUESTS_NEXT": "التالي",
   "REQUESTS_PAGE_OF": "صفحة {{page}} من {{pages}}",
-  "REQUESTS_EDITED": "معدَّل"
+  "REQUESTS_EDITED": "معدَّل",
+  "REQUESTS_REPLY_TITLE": "ردّ الفريق",
+  "ADMIN_REQUESTS_EYEBROW": "الإدارة",
+  "ADMIN_REQUESTS_TITLE": "طلبات التواصل",
+  "ADMIN_REQUESTS_LEAD": "رسائل جميع المستخدمين. افتح أي طلب لقراءته والردّ عليه: يظهر ردّك للمرسل تحت طلبه ويصله إشعار.",
+  "ADMIN_REQUESTS_STATUS_NEW": "جديد",
+  "ADMIN_REQUESTS_LOADING": "جارٍ تحميل الطلبات…",
+  "ADMIN_REQUESTS_ERROR_TITLE": "تعذّر تحميل الطلبات",
+  "ADMIN_REQUESTS_MESSAGE": "الرسالة",
+  "ADMIN_REQUESTS_REPLY_LABEL": "ردّك",
+  "ADMIN_REQUESTS_REPLY_HINT": "يرى المرسل هذا الردّ تحت رسالته. لكل طلب ردّ واحد، ولا يمكن تعديله بعد الإرسال.",
+  "ADMIN_REQUESTS_REPLY_SEND": "إرسال الردّ",
+  "ADMIN_REQUESTS_REPLY_SENDING": "جارٍ الإرسال…",
+  "ADMIN_REQUESTS_CONFIRM_TITLE": "إرسال هذا الردّ؟",
+  "ADMIN_REQUESTS_CONFIRM_BODY": "سيصل إشعار إلى {{name}} وسيُعلَّم الطلب كمُجاب. لا يمكن تعديل الردّ بعد ذلك.",
+  "ADMIN_REQUESTS_SENT": "تمّ إرسال الردّ",
+  "ADMIN_REQUESTS_SEND_ERROR": "تعذّر إرسال الردّ. حاول مرة أخرى.",
+  "ADMIN_REQUESTS_ALREADY": "ردّ مشرف آخر على هذا الطلب بالفعل."
 }

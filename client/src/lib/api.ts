@@ -55,6 +55,9 @@ export type ContactRequestDto = ContactInput & {
   createdAt: string;
   updatedAt: string | null;
   handled: boolean;
+  seenAt: string | null;
+  reply: string | null;
+  repliedAt: string | null;
 };
 
 export const contactApi = (token: string | null) => {
@@ -74,6 +77,22 @@ export const contactApi = (token: string | null) => {
         headers,
       }),
     remove: (id: string) => api<void>(`/api/contact/${id}`, { method: 'DELETE', headers }),
+  };
+};
+
+// --- Every user's contact requests (admins only; the server re-checks the role) ---
+
+export const adminContactApi = (token: string | null) => {
+  const headers = { Authorization: `Bearer ${token}` };
+  return {
+    list: () => api<ContactRequestDto[]>('/api/admin/contact', { headers }),
+    seen: (id: string) => api<void>(`/api/admin/contact/${id}/seen`, { method: 'POST', headers }),
+    reply: (id: string, reply: string) =>
+      api<ContactRequestDto>(`/api/admin/contact/${id}/reply`, {
+        method: 'POST',
+        body: JSON.stringify({ reply }),
+        headers,
+      }),
   };
 };
 

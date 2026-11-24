@@ -98,5 +98,6 @@
   "NOTIF_MARK_ALL": "تعليم الكل كمقروء",
   "NOTIF_EMPTY": "لا توجد إشعارات بعد.",
   "NOTIF_UNREAD": "غير مقروء",
-  "NOTIF_CONTACT_ANSWERED": "تمّ الرد على طلبك «{{subject}}»."
+  "NOTIF_CONTACT_ANSWERED": "تمّ الرد على طلبك «{{subject}}».",
+  "NAV_ADMIN_REQUESTS": "طلبات التواصل"
 }

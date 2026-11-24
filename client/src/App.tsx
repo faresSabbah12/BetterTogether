@@ -23,6 +23,7 @@ const Tracker = lazy(() => import('@/pages/Tracker'));
 const About = lazy(() => import('@/pages/About'));
 const Profile = lazy(() => import('@/pages/Profile'));
 const Admin = lazy(() => import('@/pages/Admin'));
+const AdminRequests = lazy(() => import('@/pages/AdminRequests'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 
 function App() {
@@ -51,6 +52,7 @@ function App() {
                 </Route>
                 <Route element={<RequireAdmin />}>
                   <Route path="admin" element={<Admin />} />
+                  <Route path="admin/requests" element={<AdminRequests />} />
                 </Route>
                 <Route path="*" element={<NotFound />} />
               </Route>
