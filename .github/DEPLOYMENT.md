@@ -42,6 +42,9 @@ Clerk__Issuer=https://YOUR-CLERK-INSTANCE.clerk.accounts.dev
 Clerk__SecretKey=YOUR-CLERK-SECRET
 Cors__Origins__0=https://better-together.win
 Cors__Origins__1=https://www.better-together.win
+# Optional: enables Noor's model-generated responses. Without it she uses the
+# site's local content search.
+OPENROUTER_API_KEY=YOUR-OPENROUTER-KEY
 ```
 
 The SQLite database is stored at `/root/better/bettertogether.db`. Deployment
