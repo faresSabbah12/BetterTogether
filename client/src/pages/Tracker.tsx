@@ -421,99 +421,100 @@ export default function Tracker() {
         </div>
       </Section>
 
-      {createPortal(
-        <div className="print-report">
-          <table className="w-full text-start text-sm text-black">
-            <thead>
-              <tr>
-                <th className="p-0 font-normal">
-                  <div
-                    ref={headRef}
-                    className="flex items-center justify-between gap-3 border-b-2 border-[#1f6f69] bg-white pb-3 text-start"
-                  >
-                    <div className="flex items-center gap-3">
-                      <img src="/logo.svg" alt="" className="size-12 rounded-xl" />
-                      <div>
-                        <p className="text-base font-bold">{tc('BRAND_NAME')}</p>
-                        <p className="text-xs text-gray-600">{t('EXPORT_PRINT_TITLE')}</p>
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <div className="print-report">
+            <table className="w-full text-start text-sm text-black">
+              <thead>
+                <tr>
+                  <th className="p-0 font-normal">
+                    <div
+                      ref={headRef}
+                      className="flex items-center justify-between gap-3 border-b-2 border-[#1f6f69] bg-white pb-3 text-start"
+                    >
+                      <div className="flex items-center gap-3">
+                        <img src="/logo.svg" alt="" className="size-12 rounded-xl" />
+                        <div>
+                          <p className="text-base font-bold">{tc('BRAND_NAME')}</p>
+                          <p className="text-xs text-gray-600">{t('EXPORT_PRINT_TITLE')}</p>
+                        </div>
                       </div>
+                      <p className="latin text-xs text-gray-600">{today()}</p>
                     </div>
-                    <p className="latin text-xs text-gray-600">{today()}</p>
-                  </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="p-0">
-                  <div ref={bodyRef} className="space-y-5 bg-white pt-4">
-                    {summary.count > 0 && (
-                      <section>
-                        <h3 className="font-semibold">
-                          {t('SUMMARY_TITLE')} · <span className="latin">{windowDays} days</span>
-                        </h3>
-                        <dl className="mt-2 grid grid-cols-4 gap-2">
-                          {[
-                            [t('SUMMARY_ENTRIES'), String(summary.count)],
-                            [t('SUMMARY_AVG_INTENSITY'), `${summary.avgIntensity}/10`],
-                            [t('SUMMARY_TOP_SYMPTOM'), labelOf(symptoms, summary.topSymptom)],
-                            [t('SUMMARY_SLEEP_AFFECTED'), String(summary.sleepAffected)],
-                          ].map(([label, value]) => (
-                            <div key={label} className="rounded-lg border border-gray-300 p-2">
-                              <dt className="text-xs text-gray-600">{label}</dt>
-                              <dd className="font-semibold">{value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </section>
-                    )}
-                    <table className="w-full text-start text-xs">
-                      <thead>
-                        <tr className="border-b border-gray-400">
-                          {[
-                            'LIST_DATE',
-                            'LIST_SYMPTOM',
-                            'LIST_INTENSITY',
-                            'LIST_SLEEP',
-                            'LIST_NOTES',
-                          ].map((key) => (
-                            <th key={key} className="p-2 text-start font-semibold">
-                              {t(key)}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {entries.map((entry) => (
-                          <tr key={entry.id} className="border-b border-gray-200">
-                            <td className="latin p-2 text-start">{entry.date}</td>
-                            <td className="p-2">{symptomLabel(entry)}</td>
-                            <td className="p-2">{entry.intensity}/10</td>
-                            <td className="p-2">{labelOf(sleepLevels, entry.sleepImpact)}</td>
-                            <td className="p-2 [overflow-wrap:anywhere]">{entry.notes || '—'}</td>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="p-0">
+                    <div ref={bodyRef} className="space-y-5 bg-white pt-4">
+                      {summary.count > 0 && (
+                        <section>
+                          <h3 className="font-semibold">
+                            {t('SUMMARY_TITLE')} · <span className="latin">{windowDays} days</span>
+                          </h3>
+                          <dl className="mt-2 grid grid-cols-4 gap-2">
+                            {[
+                              [t('SUMMARY_ENTRIES'), String(summary.count)],
+                              [t('SUMMARY_AVG_INTENSITY'), `${summary.avgIntensity}/10`],
+                              [t('SUMMARY_TOP_SYMPTOM'), labelOf(symptoms, summary.topSymptom)],
+                              [t('SUMMARY_SLEEP_AFFECTED'), String(summary.sleepAffected)],
+                            ].map(([label, value]) => (
+                              <div key={label} className="rounded-lg border border-gray-300 p-2">
+                                <dt className="text-xs text-gray-600">{label}</dt>
+                                <dd className="font-semibold">{value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </section>
+                      )}
+                      <table className="w-full text-start text-xs">
+                        <thead>
+                          <tr className="border-b border-gray-400">
+                            {[
+                              'LIST_DATE',
+                              'LIST_SYMPTOM',
+                              'LIST_INTENSITY',
+                              'LIST_SLEEP',
+                              'LIST_NOTES',
+                            ].map((key) => (
+                              <th key={key} className="p-2 text-start font-semibold">
+                                {t(key)}
+                              </th>
+                            ))}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {includeTips && tips && (
-                      <section>
-                        <h3 className="font-semibold">{t('AI_TITLE')}</h3>
-                        <ul className="mt-2 space-y-1 ps-5" style={{ listStyle: 'disc' }}>
-                          {tips.map((tip, index) => (
-                            <li key={index}>{tip}</li>
+                        </thead>
+                        <tbody>
+                          {entries.map((entry) => (
+                            <tr key={entry.id} className="border-b border-gray-200">
+                              <td className="latin p-2 text-start">{entry.date}</td>
+                              <td className="p-2">{symptomLabel(entry)}</td>
+                              <td className="p-2">{entry.intensity}/10</td>
+                              <td className="p-2">{labelOf(sleepLevels, entry.sleepImpact)}</td>
+                              <td className="p-2 [overflow-wrap:anywhere]">{entry.notes || '—'}</td>
+                            </tr>
                           ))}
-                        </ul>
-                        <p className="mt-3 text-xs text-gray-600">{t('AI_NOTE')}</p>
-                      </section>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>,
-        document.body,
-      )}
+                        </tbody>
+                      </table>
+                      {includeTips && tips && (
+                        <section>
+                          <h3 className="font-semibold">{t('AI_TITLE')}</h3>
+                          <ul className="mt-2 space-y-1 ps-5" style={{ listStyle: 'disc' }}>
+                            {tips.map((tip, index) => (
+                              <li key={index}>{tip}</li>
+                            ))}
+                          </ul>
+                          <p className="mt-3 text-xs text-gray-600">{t('AI_NOTE')}</p>
+                        </section>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>,
+          document.body,
+        )}
 
       <Dialog open={choice !== null} onOpenChange={(open) => !open && setChoice(null)}>
         <DialogContent>
