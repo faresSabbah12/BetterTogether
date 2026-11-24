@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@clerk/clerk-react';
-import { trackerApi } from '@/lib/api';
+import { trackerApi, type SymptomAdviceDto } from '@/lib/api';
 import { notify } from '@/lib/notify';
 
 export type SymptomEntry = {
@@ -27,6 +27,16 @@ function daysAgo(iso: string) {
 export function useSymptomLog() {
   const { getToken } = useAuth();
   const [entries, setEntries] = useState<SymptomEntry[]>([]);
+  const [advice, setAdvice] = useState<SymptomAdviceDto | null>(null);
+
+  /** Re-reads the saved advice, which also tells us whether it is out of date. */
+  const refreshAdvice = useCallback(async () => {
+    try {
+      setAdvice((await trackerApi(await getToken()).getAdvice()) ?? null);
+    } catch {
+      /* the advice box is optional: keep what we have */
+    }
+  }, [getToken]);
 
   useEffect(() => {
     (async () => {
@@ -35,8 +45,9 @@ export function useSymptomLog() {
       } catch {
         notify({ kind: 'error', title: 'Could not load your entries.' });
       }
+      await refreshAdvice();
     })();
-  }, [getToken]);
+  }, [getToken, refreshAdvice]);
 
   const sorted = useMemo(
     () => [...entries].sort((a, b) => b.date.localeCompare(a.date)),
@@ -85,6 +96,7 @@ export function useSymptomLog() {
     try {
       const saved = await trackerApi(await getToken()).add(entry);
       setEntries((previous) => [...previous, saved]);
+      void refreshAdvice();
       return true;
     } catch {
       notify({ kind: 'error', title: 'Could not save the entry.' });
@@ -96,6 +108,7 @@ export function useSymptomLog() {
     try {
       await trackerApi(await getToken()).remove(id);
       setEntries((previous) => previous.filter((entry) => entry.id !== id));
+      void refreshAdvice();
       return true;
     } catch {
       notify({ kind: 'error', title: 'Could not delete the entry.' });
@@ -107,6 +120,7 @@ export function useSymptomLog() {
     try {
       await trackerApi(await getToken()).clear();
       setEntries([]);
+      setAdvice(null);
       return true;
     } catch {
       notify({ kind: 'error', title: 'Could not delete the entries.' });
@@ -114,12 +128,21 @@ export function useSymptomLog() {
     }
   }
 
-  /** AI self-care points for the last 30 days. Throws on failure. */
-  async function advice(lang: string) {
-    return (await trackerApi(await getToken()).advice(lang)).tips;
+  /** Writes and saves fresh advice (both languages). Throws on failure. */
+  async function generateAdvice() {
+    setAdvice(await trackerApi(await getToken()).generateAdvice());
   }
 
-  return { entries: sorted, summary, add, remove, clear, advice, windowDays: WINDOW_DAYS };
+  return {
+    entries: sorted,
+    summary,
+    add,
+    remove,
+    clear,
+    advice,
+    generateAdvice,
+    windowDays: WINDOW_DAYS,
+  };
 }
 
 /** Saves `node` as a multi-page A4 PDF. Rendered by the browser itself, so Arabic stays shaped. */

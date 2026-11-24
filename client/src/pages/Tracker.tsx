@@ -35,9 +35,9 @@ export default function Tracker() {
   const { t, list } = useTranslate('tracker');
   const { t: tc } = useTranslate();
   const { lang } = useLanguage();
-  const { entries, summary, add, remove, clear, advice, windowDays } = useSymptomLog();
+  const { entries, summary, add, remove, clear, advice, generateAdvice, windowDays } =
+    useSymptomLog();
   const exportRef = useRef<HTMLDivElement>(null);
-  const [tips, setTips] = useState<string[] | null>(null);
   const [generating, setGenerating] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [pdfChoiceOpen, setPdfChoiceOpen] = useState(false);
@@ -101,7 +101,7 @@ export default function Tracker() {
   async function onGenerateTips() {
     setGenerating(true);
     try {
-      setTips(await advice(lang));
+      await generateAdvice();
     } catch {
       notify({ kind: 'error', title: t('AI_ERROR') });
     } finally {
@@ -126,7 +126,10 @@ export default function Tracker() {
   }
 
   // Only ask about the AI tips when there are some to include.
-  const onPdfClick = () => (tips ? setPdfChoiceOpen(true) : exportPdf(false));
+  const onPdfClick = () => (advice ? setPdfChoiceOpen(true) : exportPdf(false));
+
+  // Both languages are saved, so a language switch just picks the other list.
+  const tips = advice && advice[lang];
 
   function onExport() {
     downloadCsv(entries, (entry: SymptomEntry) => [
@@ -302,7 +305,7 @@ export default function Tracker() {
                     ) : (
                       <Sparkles aria-hidden />
                     )}
-                    {generating ? t('AI_LOADING') : t('AI_BUTTON')}
+                    {generating ? t('AI_LOADING') : advice ? t('AI_REGENERATE') : t('AI_BUTTON')}
                   </Button>
                 </div>
               )}
@@ -372,12 +375,26 @@ export default function Tracker() {
             </p>
           </div>
 
-          {tips && (
+          {advice && tips && (
             <div data-ai-tips className="print-block rounded-3xl border border-border bg-card p-6">
               <h3 className="flex items-center gap-2 text-lg font-semibold">
                 <Sparkles aria-hidden className="size-4 text-primary" />
                 {t('AI_TITLE')}
               </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t('AI_GENERATED_ON')}{' '}
+                <span className="latin">
+                  {new Date(advice.generatedAt).toLocaleDateString('en-CA')}
+                </span>
+              </p>
+              {advice.stale && (
+                <p
+                  role="status"
+                  className="no-print mt-3 rounded-xl border border-border bg-muted/60 p-3 text-sm"
+                >
+                  {t('AI_STALE')}
+                </p>
+              )}
               <ul className="mt-4 space-y-2 ps-5 leading-[1.85]" style={{ listStyle: 'disc' }}>
                 {tips.map((tip, index) => (
                   <li key={index}>{tip}</li>
@@ -395,7 +412,10 @@ export default function Tracker() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('PDF_CHOICE_TITLE')}</DialogTitle>
-            <DialogDescription>{t('PDF_CHOICE_BODY')}</DialogDescription>
+            <DialogDescription>
+              {t('PDF_CHOICE_BODY')}
+              {advice?.stale && ` ${t('PDF_CHOICE_STALE')}`}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => exportPdf(false)}>
