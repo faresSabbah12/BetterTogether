@@ -22,6 +22,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             story.HasKey(s => s.Id);
             story.Property(s => s.Status).HasConversion<string>();
             story.HasIndex(s => s.Status);
+            story.HasIndex(s => s.UserId);   // "my stories" looks rows up by user
         });
 
         modelBuilder.Entity<ContactMessage>(message =>
@@ -60,13 +61,16 @@ public enum StoryStatus
 }
 
 /// <summary>
-/// A personal experience submitted by a visitor.
-/// Nothing that identifies the author is collected: no email, no phone, no IP.
-/// <see cref="DisplayName"/> is a pseudonym the author chose, and may be empty.
+/// A personal experience submitted by a signed-in user.
+/// <see cref="DisplayName"/> is what the public sees; it is empty when the author chose to stay anonymous.
+/// <see cref="UserId"/> and <see cref="AuthorName"/> are for the author and moderators only, never public.
 /// </summary>
 public class Story
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    public string UserId { get; set; } = string.Empty;   // Clerk's "sub"; empty on rows from before sign-in was required
+    public string? AuthorName { get; set; }              // real name from Clerk, for moderators only
+    public bool IsAnonymous { get; set; }
     public string DisplayName { get; set; } = string.Empty;
     public string? AgeRange { get; set; }
     public string Title { get; set; } = string.Empty;
@@ -77,9 +81,10 @@ public class Story
 
     public StoryStatus Status { get; set; } = StoryStatus.Pending;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }   // set when the author edits it while pending
     public DateTime? ReviewedAt { get; set; }
 
-    /// <summary>Free-text note the moderator leaves for the record. Never returned publicly.</summary>
+    /// <summary>The moderator's note: required on reject and shown to the author. Never returned publicly.</summary>
     public string? ModeratorNote { get; set; }
 
     /// <summary>How many visitors flagged this story. Moderators sort by this.</summary>
@@ -111,7 +116,7 @@ public class Notification
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string UserId { get; set; } = string.Empty;   // Clerk's "sub" of the recipient
-    public string Kind { get; set; } = string.Empty;     // "contact-answered"
+    public string Kind { get; set; } = string.Empty;     // one of NotificationKinds
     public Guid? RefId { get; set; }                     // what it is about, e.g. a ContactMessage id
     public string Title { get; set; } = string.Empty;    // snapshot (the request's subject)
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -121,6 +126,8 @@ public class Notification
 public static class NotificationKinds
 {
     public const string ContactAnswered = "contact-answered";
+    public const string StoryApproved = "story-approved";
+    public const string StoryRejected = "story-rejected";
 }
 
 public class SymptomEntry

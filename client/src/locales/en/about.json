@@ -118,5 +118,7 @@
   "ADMIN_REQUESTS_EDIT_SAVE": "Save changes",
   "ADMIN_REQUESTS_EDIT_SAVED": "Reply updated",
   "ADMIN_REQUESTS_SEND_ERROR": "Couldn't send the reply. Please try again.",
-  "ADMIN_REQUESTS_ALREADY": "Another admin has already answered this request."
+  "ADMIN_REQUESTS_ALREADY": "Another admin has already answered this request.",
+  "REQUESTS_STATUS_APPROVED": "Published",
+  "REQUESTS_STATUS_REJECTED": "Not approved"
 }

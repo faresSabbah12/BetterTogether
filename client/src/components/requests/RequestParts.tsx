@@ -1,13 +1,22 @@
-import { CircleCheck, Clock, Eye, MessageSquareReply, Sparkle } from 'lucide-react';
+import { CircleCheck, CircleX, Clock, Eye, MessageSquareReply, Sparkle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTranslate } from '@/i18n';
 import type { ContactRequestDto } from '@/lib/api';
 import { cn, formatServerDate } from '@/lib/utils';
 
-/** Pieces shared by "Your requests" (/about) and the admin inbox (/admin/requests). */
+/**
+ * Pieces shared by the request lists: contact ("Your requests" on /about, /admin/requests)
+ * and stories ("Your stories" on /stories, /admin/stories).
+ */
 
-export type RequestStatus = 'new' | 'waiting' | 'answered';
+export type RequestStatus = 'new' | 'waiting' | 'answered' | 'approved' | 'rejected';
+
+/** What a row shows. Stories map title/body onto subject/message. */
+export type RowItem = Pick<
+  ContactRequestDto,
+  'id' | 'name' | 'subject' | 'message' | 'createdAt' | 'updatedAt'
+>;
 
 export const MODAL = 'max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto p-6 sm:max-w-lg';
 export const MODAL_FOOTER = '-mx-6 -mb-6 px-6 py-4';
@@ -19,6 +28,16 @@ const STATUS = {
     icon: CircleCheck,
     key: 'REQUESTS_STATUS_HANDLED',
     className: 'bg-success-soft text-success',
+  },
+  approved: {
+    icon: CircleCheck,
+    key: 'REQUESTS_STATUS_APPROVED',
+    className: 'bg-success-soft text-success',
+  },
+  rejected: {
+    icon: CircleX,
+    key: 'REQUESTS_STATUS_REJECTED',
+    className: 'bg-destructive/10 text-destructive',
   },
 } as const;
 
@@ -95,7 +114,7 @@ export function RequestRow({
   onView,
   children,
 }: {
-  request: ContactRequestDto;
+  request: RowItem;
   status: RequestStatus;
   lang: string;
   highlighted?: boolean;
@@ -184,16 +203,38 @@ export function TextBlock({ label, children }: { label: string; children: React.
   );
 }
 
-/** The team's answer, under the message. */
-export function ReplyBox({ request, lang }: { request: ContactRequestDto; lang: string }) {
+/** The team's answer under the message — or, with `title` and `tone="bad"`, a rejection reason. */
+export function ReplyBox({
+  request,
+  lang,
+  title,
+  tone = 'good',
+}: {
+  request: Pick<ContactRequestDto, 'reply' | 'repliedAt'>;
+  lang: string;
+  title?: string;
+  tone?: 'good' | 'bad';
+}) {
   const { t } = useTranslate('about');
   if (!request.reply) return null;
 
   return (
-    <section className="rounded-xl border border-success/30 bg-success-soft/40 p-4">
-      <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-success">
+    <section
+      className={cn(
+        'rounded-xl border p-4',
+        tone === 'good'
+          ? 'border-success/30 bg-success-soft/40'
+          : 'border-destructive/30 bg-destructive/5',
+      )}
+    >
+      <h3
+        className={cn(
+          'flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold',
+          tone === 'good' ? 'text-success' : 'text-destructive',
+        )}
+      >
         <MessageSquareReply aria-hidden className="size-4" />
-        {t('REQUESTS_REPLY_TITLE')}
+        {title ?? t('REQUESTS_REPLY_TITLE')}
         {request.repliedAt && (
           <span className="text-xs font-normal text-muted-foreground">
             {formatServerDate(request.repliedAt, lang, true)}

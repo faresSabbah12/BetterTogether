@@ -57,7 +57,7 @@ export function ContactFields({
   );
 }
 
-function FormField({
+export function FormField({
   id,
   label,
   error,

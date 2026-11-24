@@ -46,6 +46,64 @@ export type Story = {
   publishedAt: string;
 };
 
+// --- Story submissions (signed-in authors; the server only returns the caller's own) ---
+
+/** `displayName` is ignored by the server when `isAnonymous`: the public never gets a name. */
+export type StoryInput = {
+  displayName: string;
+  ageRange: string;
+  title: string;
+  body: string;
+  isAnonymous: boolean;
+};
+
+export type StoryStatus = 'pending' | 'approved' | 'rejected';
+
+export type MyStoryDto = Omit<StoryInput, 'ageRange'> & {
+  id: string;
+  ageRange: string | null;
+  status: StoryStatus;
+  createdAt: string;
+  updatedAt: string | null;
+  reviewedAt: string | null;
+  /** The rejection reason, shown to the author. */
+  moderatorNote: string | null;
+};
+
+/** `authorName` is the real name from the account: moderators only. */
+export type AdminStoryDto = MyStoryDto & { authorName: string | null; reportCount: number };
+
+export const storiesApi = (token: string | null) => {
+  const headers = { Authorization: `Bearer ${token}` };
+  const body = (input: StoryInput) => JSON.stringify({ ...input, consent: true });
+  return {
+    mine: () => api<MyStoryDto[]>('/api/stories/mine', { headers }),
+    submit: (input: StoryInput) =>
+      api<MyStoryDto>('/api/stories', { method: 'POST', body: body(input), headers }),
+    update: (id: string, input: StoryInput) =>
+      api<MyStoryDto>(`/api/stories/mine/${id}`, { method: 'PUT', body: body(input), headers }),
+    remove: (id: string) => api<void>(`/api/stories/mine/${id}`, { method: 'DELETE', headers }),
+  };
+};
+
+// --- Story moderation (admins only; the server re-checks the role) ---
+
+export const adminStoriesApi = (token: string | null) => {
+  const headers = { Authorization: `Bearer ${token}` };
+  return {
+    list: () => api<AdminStoryDto[]>('/api/admin/stories', { headers }),
+    approve: (id: string) =>
+      api<AdminStoryDto>(`/api/admin/stories/${id}/approve`, { method: 'POST', headers }),
+    reject: (id: string, note: string) =>
+      api<AdminStoryDto>(`/api/admin/stories/${id}/reject`, {
+        method: 'POST',
+        body: JSON.stringify({ note }),
+        headers,
+      }),
+    remove: (id: string) => api<void>(`/api/admin/stories/${id}`, { method: 'DELETE', headers }),
+  };
+};
+
 // --- Contact requests (signed-in users; the server only returns the caller's own) ---
 
 export type ContactInput = { name: string; email: string; subject: string; message: string };
@@ -106,7 +164,7 @@ export const adminContactApi = (token: string | null) => {
 
 export type NotificationDto = {
   id: string;
-  kind: 'contact-answered';
+  kind: 'contact-answered' | 'story-approved' | 'story-rejected';
   refId: string | null;
   title: string;
   createdAt: string;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
-import { ChevronDown, Inbox, Menu, X } from 'lucide-react';
+import { BookHeart, ChevronDown, Inbox, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -101,6 +101,12 @@ export function SiteHeader() {
                           {t('NAV_ADMIN_REQUESTS')}
                         </Link>
                       </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/admin/stories">
+                          <BookHeart aria-hidden />
+                          {t('NAV_ADMIN_STORIES')}
+                        </Link>
+                      </DropdownMenuItem>
                     </>
                   )}
                 </DropdownMenuContent>
@@ -192,6 +198,18 @@ export function SiteHeader() {
                       >
                         <Inbox aria-hidden className="size-4 text-primary" />
                         {t('NAV_ADMIN_REQUESTS')}
+                      </NavLink>
+                      <NavLink
+                        to="/admin/stories"
+                        className={({ isActive }) =>
+                          cn(
+                            'flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground',
+                            isActive && 'bg-brand-soft text-primary',
+                          )
+                        }
+                      >
+                        <BookHeart aria-hidden className="size-4 text-primary" />
+                        {t('NAV_ADMIN_STORIES')}
                       </NavLink>
                     </li>
                   )}

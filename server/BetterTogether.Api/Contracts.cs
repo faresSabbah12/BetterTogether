@@ -3,14 +3,22 @@ using System.Text.Json;
 
 namespace BetterTogether.Api;
 
-/// <summary>What the browser sends when a visitor submits an experience.</summary>
+/// <summary>What the browser sends when a user submits or edits an experience.</summary>
+// Limits mirror client/src/hooks/useStoryFields.ts — change both together.
+// DisplayName must be 2+ chars unless IsAnonymous; the endpoint checks that.
 public record StorySubmission(
     [property: MaxLength(40)] string? DisplayName,
     [property: MaxLength(20)] string? AgeRange,
-    [property: Required, MaxLength(90)] string Title,
+    [property: Required, MinLength(5), MaxLength(90)] string Title,
     [property: Required, MinLength(50), MaxLength(4000)] string Body,
-    bool Consent
+    bool Consent,
+    bool IsAnonymous
 );
+
+/// <summary>One of the caller's own stories, with its review outcome.</summary>
+public record MyStoryView(
+    Guid Id, string DisplayName, string? AgeRange, string Title, string Body, bool IsAnonymous,
+    string Status, DateTime CreatedAt, DateTime? UpdatedAt, DateTime? ReviewedAt, string? ModeratorNote);
 
 /// <summary>
 /// What the public endpoint returns. Deliberately narrower than the entity:
@@ -21,18 +29,22 @@ public record StoryView(Guid Id, string DisplayName, string? AgeRange, string Ti
 /// <summary>What a moderator sees — the full record, including the review trail.</summary>
 public record StoryAdminView(
     Guid Id,
+    string? AuthorName,
+    bool IsAnonymous,
     string DisplayName,
     string? AgeRange,
     string Title,
     string Body,
     string Status,
     DateTime CreatedAt,
+    DateTime? UpdatedAt,
     DateTime? ReviewedAt,
     int ReportCount,
     string? ModeratorNote
 );
 
-public record ModerationDecision([property: MaxLength(500)] string? Note);
+/// <summary>A rejection always carries a reason; the author sees it.</summary>
+public record RejectDecision([property: Required, MinLength(5), MaxLength(500)] string Note);
 
 // Limits mirror client/src/pages/About.tsx — change both together.
 public record ContactSubmission(

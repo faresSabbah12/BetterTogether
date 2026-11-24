@@ -177,35 +177,68 @@ app.MapGet("/api/stories", async (AppDbContext db) =>
     return Results.Ok(stories);
 });
 
-/// Accepts a submission and parks it as Pending. Nothing is ever auto-published.
-app.MapPost("/api/stories", async (StorySubmission submission, AppDbContext db) =>
+/// Accepts a submission from a signed-in user and parks it as Pending. Nothing is ever auto-published.
+/// The real name is looked up in Clerk (not taken from the form) so moderators know who wrote it,
+/// even when the author asked to stay anonymous in public.
+app.MapPost("/api/stories", async (
+    StorySubmission submission, ClaimsPrincipal user, AppDbContext db, IHttpClientFactory http, IConfiguration config) =>
 {
-    if (Validate(submission) is { } problem) return problem;
+    if (StoryInputProblem(submission) is { } problem) return problem;
 
-    if (!submission.Consent)
-    {
-        return Results.ValidationProblem(new Dictionary<string, string[]>
-        {
-            ["consent"] = ["Publication consent is required."],
-        });
-    }
-
+    var userId = user.FindFirstValue("sub")!;
     var story = new Story
     {
-        DisplayName = submission.DisplayName?.Trim() ?? string.Empty,
-        AgeRange = string.IsNullOrWhiteSpace(submission.AgeRange) ? null : submission.AgeRange.Trim(),
-        Title = submission.Title.Trim(),
-        Body = submission.Body.Trim(),
+        UserId = userId,
+        AuthorName = await ClerkName(http, config, userId),
         Consent = true,
         Status = StoryStatus.Pending,
     };
+    ApplyStory(story, submission);
+    story.UpdatedAt = null;
 
     db.Stories.Add(story);
     await db.SaveChangesAsync();
+    return Results.Ok(ToMyStory(story));
+}).RequireAuthorization().RequireRateLimiting("submit");
 
-    // The new id is intentionally not returned: nothing public exists yet.
-    return Results.Accepted();
-}).RequireRateLimiting("submit");
+// --- My stories: the author's own submissions, editable only while pending ---
+var myStories = app.MapGroup("/api/stories/mine").RequireAuthorization();
+
+myStories.MapGet("", async (ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    var rows = await db.Stories
+        .Where(s => s.UserId == userId)
+        .OrderByDescending(s => s.CreatedAt)
+        .ToListAsync();
+    return Results.Ok(rows.Select(ToMyStory));
+});
+
+myStories.MapPut("{id:guid}", async (Guid id, StorySubmission input, ClaimsPrincipal user, AppDbContext db) =>
+{
+    if (StoryInputProblem(input) is { } problem) return problem;
+
+    var userId = user.FindFirstValue("sub");
+    var story = await db.Stories.FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId);
+    if (story is null) return Results.NotFound();
+    if (story.Status != StoryStatus.Pending) return Results.Conflict();   // reviewed: locked
+
+    ApplyStory(story, input);
+    await db.SaveChangesAsync();
+    return Results.Ok(ToMyStory(story));
+});
+
+myStories.MapDelete("{id:guid}", async (Guid id, ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    var story = await db.Stories.FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId);
+    if (story is null) return Results.NotFound();
+    if (story.Status != StoryStatus.Pending) return Results.Conflict();
+
+    db.Stories.Remove(story);
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+});
 
 /// Lets a reader flag a published story. Increments a counter moderators sort by.
 app.MapPost("/api/stories/{id:guid}/report", async (Guid id, AppDbContext db) =>
@@ -330,28 +363,29 @@ notifications.MapPost("read-all", async (ClaimsPrincipal user, AppDbContext db) 
 
 var admin = app.MapGroup("/api/admin").RequireAuthorization("Admin");
 
-/// The moderation queue. `status` is pending | approved | rejected.
-admin.MapGet("/stories", async (AppDbContext db, string status = "pending") =>
+/// The moderation queue. `status` is all | pending | approved | rejected.
+admin.MapGet("/stories", async (AppDbContext db, string status = "all") =>
 {
-    if (!Enum.TryParse<StoryStatus>(status, true, out var parsed)) return Results.BadRequest();
+    var query = db.Stories.AsQueryable();
+    if (status != "all")
+    {
+        if (!Enum.TryParse<StoryStatus>(status, true, out var parsed)) return Results.BadRequest();
+        query = query.Where(s => s.Status == parsed);
+    }
 
-    var stories = await db.Stories
-        .Where(s => s.Status == parsed)
-        .OrderByDescending(s => s.ReportCount).ThenBy(s => s.CreatedAt)
-        .Select(s => new StoryAdminView(
-            s.Id, s.DisplayName, s.AgeRange, s.Title, s.Body,
-            s.Status.ToString(), s.CreatedAt, s.ReviewedAt, s.ReportCount, s.ModeratorNote))
+    var stories = await query
+        .OrderByDescending(s => s.ReportCount).ThenByDescending(s => s.CreatedAt)
         .ToListAsync();
-
-    return Results.Ok(stories);
+    return Results.Ok(stories.Select(ToAdminStory));
 });
 
 /// Publishes a story. This is the ONLY way a story becomes publicly visible.
-admin.MapPost("/stories/{id:guid}/approve", (Guid id, ModerationDecision? decision, AppDbContext db) =>
-    Decide(id, StoryStatus.Approved, decision?.Note, db));
+admin.MapPost("/stories/{id:guid}/approve", (Guid id, AppDbContext db) =>
+    Decide(id, StoryStatus.Approved, null, db));
 
-admin.MapPost("/stories/{id:guid}/reject", (Guid id, ModerationDecision? decision, AppDbContext db) =>
-    Decide(id, StoryStatus.Rejected, decision?.Note, db));
+/// Declines a story. The reason is required and shown to the author.
+admin.MapPost("/stories/{id:guid}/reject", async (Guid id, RejectDecision decision, AppDbContext db) =>
+    Validate(decision) ?? await Decide(id, StoryStatus.Rejected, decision.Note.Trim(), db));
 
 /// Removes a story for good — used when an author asks for their story to be deleted.
 admin.MapDelete("/stories/{id:guid}", async (Guid id, AppDbContext db) =>
@@ -605,17 +639,82 @@ static IResult? Validate<T>(T model) where T : notnull
         .ToDictionary(group => group.Key, group => group.Select(pair => pair.ErrorMessage ?? "Invalid").ToArray()));
 }
 
+/// One decision per story: only a pending story can be approved or rejected, and its author is
+/// notified. Taking a published story down is a delete.
 static async Task<IResult> Decide(Guid id, StoryStatus status, string? note, AppDbContext db)
 {
     var story = await db.Stories.FindAsync(id);
     if (story is null) return Results.NotFound();
+    if (story.Status != StoryStatus.Pending) return Results.Conflict();   // another admin got there first
 
     story.Status = status;
     story.ReviewedAt = DateTime.UtcNow;
     story.ModeratorNote = note;
+    // Stories from before sign-in was required have no owner to tell.
+    if (story.UserId != "")
+    {
+        db.Notifications.Add(new Notification
+        {
+            UserId = story.UserId,
+            Kind = status == StoryStatus.Approved ? NotificationKinds.StoryApproved : NotificationKinds.StoryRejected,
+            RefId = story.Id,
+            Title = story.Title,
+        });
+    }
     await db.SaveChangesAsync();
 
-    return Results.NoContent();
+    return Results.Ok(ToAdminStory(story));
+}
+
+/// Model checks plus the rules DataAnnotations can't express. Null when valid.
+static IResult? StoryInputProblem(StorySubmission input)
+{
+    if (Validate(input) is { } problem) return problem;
+
+    var errors = new Dictionary<string, string[]>();
+    if (!input.Consent) errors["consent"] = ["Publication consent is required."];
+    if (!input.IsAnonymous && (input.DisplayName?.Trim().Length ?? 0) < 2)
+        errors["displayName"] = ["A display name of at least 2 characters is required unless anonymous."];
+    return errors.Count == 0 ? null : Results.ValidationProblem(errors);
+}
+
+/// Copies the author's input onto a story. An anonymous story never stores a public name.
+static void ApplyStory(Story story, StorySubmission input)
+{
+    story.IsAnonymous = input.IsAnonymous;
+    story.DisplayName = input.IsAnonymous ? "" : input.DisplayName!.Trim();
+    story.AgeRange = string.IsNullOrWhiteSpace(input.AgeRange) ? null : input.AgeRange.Trim();
+    story.Title = input.Title.Trim();
+    story.Body = input.Body.Trim();
+    story.UpdatedAt = DateTime.UtcNow;
+}
+
+static MyStoryView ToMyStory(Story s) => new(
+    s.Id, s.DisplayName, s.AgeRange, s.Title, s.Body, s.IsAnonymous,
+    s.Status.ToString().ToLowerInvariant(), s.CreatedAt, s.UpdatedAt, s.ReviewedAt, s.ModeratorNote);
+
+static StoryAdminView ToAdminStory(Story s) => new(
+    s.Id, s.AuthorName, s.IsAnonymous, s.DisplayName, s.AgeRange, s.Title, s.Body,
+    s.Status.ToString().ToLowerInvariant(), s.CreatedAt, s.UpdatedAt, s.ReviewedAt, s.ReportCount, s.ModeratorNote);
+
+/// The user's real name (or email) from Clerk's Backend API. Null when Clerk is not configured or fails:
+/// the story is still accepted, moderators just see no name.
+static async Task<string?> ClerkName(IHttpClientFactory http, IConfiguration config, string userId)
+{
+    if (string.IsNullOrWhiteSpace(config["Clerk:SecretKey"]) || !ClerkUserId().IsMatch(userId)) return null;
+    try
+    {
+        var json = new JsonSerializerOptions(JsonSerializerDefaults.Web) { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
+        var user = await http.CreateClient("clerk").GetFromJsonAsync<ClerkUser>($"users/{userId}", json);
+        if (user is null) return null;
+        var name = $"{user.FirstName} {user.LastName}".Trim();
+        return name != "" ? name
+            : user.EmailAddresses.FirstOrDefault(e => e.Id == user.PrimaryEmailAddressId)?.EmailAddress;
+    }
+    catch (Exception) // network, timeout, non-2xx, unexpected shape
+    {
+        return null;
+    }
 }
 
 static IResult ClerkNotConfigured() =>
