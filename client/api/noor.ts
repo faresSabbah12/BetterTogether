@@ -112,6 +112,16 @@ export default async function handler(request: Request): Promise<Response> {
     .slice(-24) // 12 turns x 2 messages
     .map((item) => ({ role: item.role, content: item.content.slice(0, 1000) }));
 
+  // Per-message reminders: the nearest instruction to the answer is the one the model follows most.
+  const replyInEnglish = /[A-Za-z]/.test(question) && !/[؀-ۿ]/.test(question);
+  const reminders = [
+    'أجيبي فقط من المقاطع أو من معلومات المشروع في تعليمات النظام. لا تستخدمي معرفتك العامة.',
+    replyInEnglish ? 'The user wrote in English: reply in English.' : 'أجيبي بالعربية.',
+    history.length ? 'هذه متابعة لحديث سابق: لا تعيدي التحية ولا تعريفك بنفسك.' : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
@@ -124,7 +134,7 @@ export default async function handler(request: Request): Promise<Response> {
         ...history,
         {
           role: 'user',
-          content: `مقاطع من الموقع:\n${excerpts || '(لا توجد مقاطع مطابقة لهذا السؤال.)'}\n\nسؤال المستخدم: ${question}`,
+          content: `مقاطع من الموقع:\n${excerpts || '(لا توجد مقاطع مطابقة لهذا السؤال.)'}\n\nسؤال المستخدم: ${question}\n\n${reminders}`,
         },
       ],
     }),
@@ -132,7 +142,13 @@ export default async function handler(request: Request): Promise<Response> {
 
   if (!response.ok) return new Response(await response.text(), { status: 502 });
 
-  const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+  const data = (await response.json()) as {
+    choices?: { message?: { content?: string } }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
+  };
   const text: string = data?.choices?.[0]?.message?.content?.trim() ?? '';
+  console.log(
+    `[noor] prompt_tokens=${data.usage?.prompt_tokens} completion_tokens=${data.usage?.completion_tokens}`,
+  );
   return Response.json({ text });
 }

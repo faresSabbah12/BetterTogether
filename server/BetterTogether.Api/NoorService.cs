@@ -56,6 +56,15 @@ public sealed class NoorService(
             .Select(item => new { role = item.Role!, content = Limit(item.Content, 1000) })
             .ToArray();
 
+        // Per-message reminders: the nearest instruction to the answer is the one the model follows most.
+        var replyInEnglish = question.Any(char.IsAsciiLetter) && !question.Any(c => c >= '؀' && c <= 'ۿ');
+        var reminders = string.Join('\n', new[]
+        {
+            "أجيبي فقط من المقاطع أو من معلومات المشروع في تعليمات النظام. لا تستخدمي معرفتك العامة.",
+            replyInEnglish ? "The user wrote in English: reply in English." : "أجيبي بالعربية.",
+            history.Length > 0 ? "هذه متابعة لحديث سابق: لا تعيدي التحية ولا تعريفك بنفسك." : null,
+        }.Where(line => line is not null));
+
         using var providerRequest = new HttpRequestMessage(HttpMethod.Post, "chat/completions");
         providerRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         providerRequest.Content = JsonContent.Create(new
@@ -68,7 +77,7 @@ public sealed class NoorService(
                 .Append(new
                 {
                     role = "user",
-                    content = $"مقاطع من الموقع:\n{(string.IsNullOrEmpty(excerpts) ? "(لا توجد مقاطع مطابقة لهذا السؤال.)" : excerpts)}\n\nسؤال المستخدم: {question[..Math.Min(question.Length, 500)]}",
+                    content = $"مقاطع من الموقع:\n{(string.IsNullOrEmpty(excerpts) ? "(لا توجد مقاطع مطابقة لهذا السؤال.)" : excerpts)}\n\nسؤال المستخدم: {question[..Math.Min(question.Length, 500)]}\n\n{reminders}",
                 })
                 .ToArray(),
         });
@@ -84,6 +93,14 @@ public sealed class NoorService(
 
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
             using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+            if (document.RootElement.TryGetProperty("usage", out var usage))
+            {
+                logger.LogInformation(
+                    "Noor tokens: prompt={Prompt} completion={Completion}",
+                    usage.TryGetProperty("prompt_tokens", out var p) ? p.GetInt32() : -1,
+                    usage.TryGetProperty("completion_tokens", out var c) ? c.GetInt32() : -1);
+            }
+
             string? text = null;
             if (document.RootElement.TryGetProperty("choices", out var choices)
                 && choices.ValueKind == JsonValueKind.Array
