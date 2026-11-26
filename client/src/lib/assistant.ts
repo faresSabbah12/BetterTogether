@@ -46,7 +46,13 @@ export function askLocal(question: string): AssistantAnswer {
  *
  * `token` is the Clerk session token; `/api/noor` refuses to call the model without one.
  */
-export async function ask(question: string, token?: string | null): Promise<AssistantAnswer> {
+export type HistoryTurn = { role: 'user' | 'assistant'; content: string };
+
+export async function ask(
+  question: string,
+  token?: string | null,
+  history: HistoryTurn[] = [],
+): Promise<AssistantAnswer> {
   const local = askLocal(question);
   if (local.safety) return local;
 
@@ -57,7 +63,7 @@ export async function ask(question: string, token?: string | null): Promise<Assi
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` }),
       },
-      body: JSON.stringify({ question, context: local.matches }),
+      body: JSON.stringify({ question, context: local.matches, history }),
     });
     if (!response.ok) return local;
 

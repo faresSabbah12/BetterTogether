@@ -4,7 +4,12 @@ using System.Text.Json;
 
 namespace BetterTogether.Api;
 
-public record NoorRequest(string? Question, IReadOnlyList<NoorExcerpt>? Context);
+public record NoorRequest(
+    string? Question,
+    IReadOnlyList<NoorExcerpt>? Context,
+    IReadOnlyList<NoorHistoryMessage>? History = null);
+
+public record NoorHistoryMessage(string? Role, string? Content);
 
 public record NoorExcerpt(string? Title, string? Page, string? Text);
 
@@ -44,22 +49,28 @@ public sealed class NoorService(
                 .Select(item =>
                     $"### {Limit(item.Title, 120)} — {Limit(item.Page, 120)}\n{Limit(item.Text, 900)}"));
 
+        // The browser already caps this; re-check here because the body is not trusted.
+        var history = (request.History ?? [])
+            .Where(item => item.Role is "user" or "assistant" && !string.IsNullOrEmpty(item.Content))
+            .TakeLast(24) // 12 turns x 2 messages
+            .Select(item => new { role = item.Role!, content = Limit(item.Content, 1000) })
+            .ToArray();
+
         using var providerRequest = new HttpRequestMessage(HttpMethod.Post, "chat/completions");
         providerRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         providerRequest.Content = JsonContent.Create(new
         {
             model = configuration["OpenRouter:Model"] ?? DefaultModel,
             temperature = 0.2,
-            max_tokens = 250,
-            messages = new[]
-            {
-                new { role = "system", content = SystemPrompt },
-                new
+            max_tokens = 2000,
+            messages = new[] { new { role = "system", content = SystemPrompt } }
+                .Concat(history)
+                .Append(new
                 {
                     role = "user",
-                    content = $"مقاطع من الموقع:\n{(string.IsNullOrEmpty(excerpts) ? "(لا توجد مقاطع مطابقة لهذا السؤال.)" : excerpts)}\n\nسؤال الزائرة: {question[..Math.Min(question.Length, 500)]}",
-                },
-            },
+                    content = $"مقاطع من الموقع:\n{(string.IsNullOrEmpty(excerpts) ? "(لا توجد مقاطع مطابقة لهذا السؤال.)" : excerpts)}\n\nسؤال المستخدم: {question[..Math.Min(question.Length, 500)]}",
+                })
+                .ToArray(),
         });
 
         try

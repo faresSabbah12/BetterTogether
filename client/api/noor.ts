@@ -22,6 +22,7 @@ import { SYSTEM } from './noorPrompt.ts';
 const MODEL = 'google/gemini-3.1-flash-lite';
 
 type Excerpt = { title?: unknown; page?: unknown; text?: unknown };
+type HistoryItem = { role?: unknown; content?: unknown };
 
 /**
  * Clerk's Frontend API origin, which is also the session token's issuer. It is
@@ -84,7 +85,7 @@ export default async function handler(request: Request): Promise<Response> {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return new Response('OPENROUTER_API_KEY is not set', { status: 503 });
 
-  let body: { question?: unknown; context?: unknown };
+  let body: { question?: unknown; context?: unknown; history?: unknown };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -102,18 +103,28 @@ export default async function handler(request: Request): Promise<Response> {
     )
     .join('\n\n');
 
+  // The browser already caps this; re-check here because the body is not trusted.
+  const history = (Array.isArray(body.history) ? (body.history as HistoryItem[]) : [])
+    .filter(
+      (item): item is { role: 'user' | 'assistant'; content: string } =>
+        (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string',
+    )
+    .slice(-24) // 12 turns x 2 messages
+    .map((item) => ({ role: item.role, content: item.content.slice(0, 1000) }));
+
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: MODEL,
       temperature: 0.2,
-      max_tokens: 250,
+      max_tokens: 2000,
       messages: [
         { role: 'system', content: SYSTEM },
+        ...history,
         {
           role: 'user',
-          content: `مقاطع من الموقع:\n${excerpts || '(لا توجد مقاطع مطابقة لهذا السؤال.)'}\n\nسؤال الزائرة: ${question}`,
+          content: `مقاطع من الموقع:\n${excerpts || '(لا توجد مقاطع مطابقة لهذا السؤال.)'}\n\nسؤال المستخدم: ${question}`,
         },
       ],
     }),

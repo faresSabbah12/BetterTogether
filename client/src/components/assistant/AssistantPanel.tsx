@@ -30,6 +30,9 @@ type Turn = { id: number; question: string; answer: AssistantAnswer };
 
 const FALLBACK_LINKS = ['/journey', '/symptoms', '/management', '/faq'];
 
+/** How many past question/answer pairs Noor is shown, so she knows the conversation so far. */
+const HISTORY_TURNS = 12;
+
 /**
  * Which face Noor wears, derived from what is already happening — there is no
  * separate avatar state to keep in sync. Order matters: what she is doing right
@@ -152,7 +155,15 @@ export function AssistantPanel({
     setVoiceError(false);
     setPending(value);
     try {
-      const answer = await ask(value, await getToken());
+      // Only turns the model actually answered: a safety or offline-search turn was never its words.
+      const history = turns
+        .filter((turn) => turn.answer.text)
+        .slice(-HISTORY_TURNS)
+        .flatMap((turn) => [
+          { role: 'user' as const, content: turn.question },
+          { role: 'assistant' as const, content: turn.answer.text! },
+        ]);
+      const answer = await ask(value, await getToken(), history);
       setTurns((previous) => [...previous, { id: Date.now(), question: value, answer }]);
       if (aloud) {
         speak(
