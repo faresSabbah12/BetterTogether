@@ -47,7 +47,7 @@ async function signingKey(issuer: string, kid: string, refetch = true) {
 }
 
 /** True for an unexpired session token that Clerk signed for this instance. */
-async function hasValidSession(request: Request): Promise<boolean> {
+export async function hasValidSession(request: Request): Promise<boolean> {
   const issuer = clerkIssuer();
   const token = request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1];
   if (!issuer || !token) return false;

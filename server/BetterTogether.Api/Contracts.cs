@@ -3,6 +3,9 @@ using System.Text.Json;
 
 namespace BetterTogether.Api;
 
+/// <summary>Noor's answer, to be read aloud by /api/noor/speech.</summary>
+public record SpeechRequest(string? Text);
+
 /// <summary>What the browser sends when a user submits or edits an experience.</summary>
 // Limits mirror client/src/hooks/useStoryFields.ts — change both together.
 // DisplayName must be 2+ chars unless IsAnonymous; the endpoint checks that.

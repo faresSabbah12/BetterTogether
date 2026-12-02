@@ -48,6 +48,9 @@ DataProtection__KeysPath=/root/better-keys
 # Optional: enables Noor's model-generated responses. Without it she uses the
 # site's local content search.
 OPENROUTER_API_KEY=YOUR-OPENROUTER-KEY
+# Optional: gives Noor one fixed voice on every device (Google Cloud Text-to-Speech).
+# Without it the browser reads her answers with the device's own voice.
+GoogleTts__ApiKey=YOUR-GOOGLE-TTS-KEY
 ```
 
 The SQLite database is stored at `/root/better/bettertogether.db`. Deployment

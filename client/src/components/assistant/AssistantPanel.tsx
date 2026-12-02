@@ -303,13 +303,15 @@ export function AssistantPanel({
           { role: 'user' as const, content: turn.question },
           { role: 'assistant' as const, content: turn.answer.text! },
         ]);
-      const answer = await ask(value, await getToken(), history, profile);
+      const token = await getToken();
+      const answer = await ask(value, token, history, profile);
       setTurns((previous) => [...previous, { id: Date.now(), question: value, answer }]);
       saveTurn(value, answer);
       if (aloud) {
         speak(
           spokenAnswer(answer),
           lang,
+          token,
           () => setSpeaking(true),
           () => setSpeaking(false),
         );

@@ -49,6 +49,11 @@ builder.Services.AddRateLimiter(options =>
             ?? context.Connection.RemoteIpAddress?.ToString()
             ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
+    options.AddPolicy("speech", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue("sub")
+            ?? context.Connection.RemoteIpAddress?.ToString()
+            ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
     options.AddPolicy("chats", context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirstValue("sub")
             ?? context.Connection.RemoteIpAddress?.ToString()
@@ -111,6 +116,15 @@ builder.Services.AddHttpClient("openrouter", client =>
     client.BaseAddress = new Uri("https://openrouter.ai/api/v1/");
     client.Timeout = TimeSpan.FromSeconds(30);
     client.DefaultRequestHeaders.Authorization = new("Bearer", builder.Configuration["OpenRouter:ApiKey"]);
+});
+// Google Cloud Text-to-Speech, for Noor's voice. Set "GoogleTts:ApiKey" with
+// `dotnet user-secrets` (or env GoogleTts__ApiKey). Without it /api/noor/speech answers 503
+// and the browser reads the answer with the device's own voice instead.
+builder.Services.AddHttpClient("googletts", client =>
+{
+    client.BaseAddress = new Uri("https://texttospeech.googleapis.com/v1/");
+    client.Timeout = TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.Add("X-Goog-Api-Key", builder.Configuration["GoogleTts:ApiKey"] ?? "");
 });
 builder.Services.AddHttpClient<NoorService>(client =>
 {
@@ -178,6 +192,51 @@ app.MapPost("/api/noor", async (
             "Noor's model provider request failed.", statusCode: StatusCodes.Status502BadGateway),
     };
 }).RequireAuthorization().RequireRateLimiting("noor");
+
+// Noor's voice: one fixed voice per language on every device. The text is sent to Google
+// to be spoken and is not stored or logged here. Mirrored in client/api/noorSpeech.ts.
+app.MapPost("/api/noor/speech", async (
+    SpeechRequest request, IHttpClientFactory http, IConfiguration config, CancellationToken cancellationToken) =>
+{
+    var text = request.Text?.Trim();
+    if (string.IsNullOrEmpty(text))
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["text"] = ["Text is required."] });
+    }
+    if (string.IsNullOrWhiteSpace(config["GoogleTts:ApiKey"]))
+    {
+        return Results.Problem("Noor's voice is not configured.", statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
+    // Arabic letters anywhere = the Arabic voice; Noor answers in the language of the question.
+    var arabic = text.Any(c => c >= '؀' && c <= 'ۿ');
+    try
+    {
+        using var response = await http.CreateClient("googletts").PostAsJsonAsync("text:synthesize", new
+        {
+            input = new { text = text[..Math.Min(text.Length, 2000)] }, // Google allows 5000 bytes
+            // Chirp 3 HD "Aoede" (female) exists in both languages: one voice for Noor everywhere.
+            voice = arabic
+                ? new { languageCode = "ar-XA", name = "ar-XA-Chirp3-HD-Aoede" }
+                : new { languageCode = "en-US", name = "en-US-Chirp3-HD-Aoede" },
+            audioConfig = new { audioEncoding = "MP3" },
+        }, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            app.Logger.LogWarning("Google TTS returned {StatusCode}.", response.StatusCode);
+            return Results.Problem("Noor's voice provider request failed.", statusCode: StatusCodes.Status502BadGateway);
+        }
+
+        var audio = (await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken))
+            .GetProperty("audioContent").GetString();
+        return Results.File(Convert.FromBase64String(audio!), "audio/mpeg");
+    }
+    catch (Exception exception) when (exception is HttpRequestException or JsonException or KeyNotFoundException or TaskCanceledException)
+    {
+        app.Logger.LogWarning(exception, "The Noor voice request failed.");
+        return Results.Problem("Noor's voice provider request failed.", statusCode: StatusCodes.Status502BadGateway);
+    }
+}).RequireAuthorization().RequireRateLimiting("speech");
 
 /// Approved stories only. Pending and rejected submissions never leave the server.
 app.MapGet("/api/stories", async (AppDbContext db) =>

@@ -38,6 +38,7 @@ That is the whole site. No database, no API key, no backend required.
 | `src/lib/`              | `site.ts` (routes + project facts), `api.ts`, `assistant*.ts` (Noor), `speech.ts`                                                              |
 | `src/index.css`         | Tailwind config, **all** colour tokens, base styles, print rules                                                                               |
 | `api/noor.ts`           | Local-development handler for Noor's OpenRouter call; production uses the ASP.NET `/api/noor` endpoint.                                        |
+| `api/noorSpeech.ts`     | Local-development handler for Noor's Google voice; production uses the ASP.NET `/api/noor/speech` endpoint.                                    |
 | `public/media/`         | Videos and PDFs. See the READMEs in there. Noor is drawn in code, not stored here — `media/noor/` only holds the spec for her future 3D model. |
 | `scripts/`              | The three self-checks                                                                                                                          |
 
@@ -51,6 +52,7 @@ Copy `.env.example` to `.env`. Both variables are optional:
 | ---------------------------------------- | --------------------------------------------- | -------------------------------------------- |
 | `VITE_API_URL`                           | Story submission and the contact form go live | Both render disabled, labelled "قريبًا"      |
 | `OPENROUTER_API_KEY` _(in `.env.local`)_ | Noor phrases her answers with a model         | Noor answers with the matching site excerpts |
+| `GOOGLE_TTS_API_KEY` _(in `.env.local`)_ | Noor has one fixed voice on every device      | The browser reads her with the device's voice |
 
 > ⚠️ Restart the dev server after changing `.env` — Vite reads it at startup only.
 > Never give a secret a `VITE_` prefix; that publishes it in the bundle.

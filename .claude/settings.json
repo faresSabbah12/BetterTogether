@@ -7,7 +7,8 @@
       "Bash(npm run *)",
       "Bash(npx prettier *)",
       "Bash(npx tsc *)",
-      "Bash(npx eslint *)"
+      "Bash(npx eslint *)",
+      "WebSearch"
     ]
   }
 }
