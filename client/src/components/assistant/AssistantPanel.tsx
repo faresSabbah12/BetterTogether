@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth, useUser } from '@clerk/clerk-react';
 import {
   ArrowLeft,
+  History,
   Info,
   Loader2,
   Mic,
@@ -11,6 +12,7 @@ import {
   Send,
   Sparkles,
   Square,
+  SquarePen,
   Trash2,
   Volume2,
   VolumeX,
@@ -20,8 +22,10 @@ import { NoorAvatar } from '@/components/assistant/NoorAvatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toKey, useTranslate } from '@/i18n';
-import { ask, type AssistantAnswer } from '@/lib/assistant';
+import { chatsApi, isApiConfigured, type ChatSummaryDto } from '@/lib/api';
+import { ask, fromSavedTurn, toSavedTurn, type AssistantAnswer } from '@/lib/assistant';
 import type { NoorState } from '@/lib/noor';
+import { noorProfile } from '@/lib/profile';
 import { NAV_ITEMS } from '@/lib/site';
 import { listen, speak, stopSpeaking, voiceInputSupported } from '@/lib/speech';
 import { cn } from '@/lib/utils';
@@ -32,6 +36,27 @@ const FALLBACK_LINKS = ['/journey', '/symptoms', '/management', '/faq'];
 
 /** How many past question/answer pairs Noor is shown, so she knows the conversation so far. */
 const HISTORY_TURNS = 12;
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Today / last 7 days / last 30 days, newest first; empty groups are left out. */
+function groupChats(chats: ChatSummaryDto[], now = new Date()) {
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  const groups: [string, ChatSummaryDto[]][] = [
+    ['HISTORY_TODAY', []],
+    ['HISTORY_WEEK', []],
+    ['HISTORY_MONTH', []],
+  ];
+  for (const chat of chats) {
+    const time = Date.parse(chat.updatedAt);
+    groups[time >= today ? 0 : time >= today - 6 * DAY ? 1 : 2][1].push(chat);
+  }
+  return groups.filter(([, list]) => list.length > 0);
+}
+
+/** The history list sits beside the chat on wide screens, and over it on phones. */
+const isWide = () =>
+  typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches;
 
 /**
  * Which face Noor wears, derived from what is already happening — there is no
@@ -69,6 +94,7 @@ export function AssistantPanel({
   const { t, list, lang } = useTranslate('assistant');
   const { t: tc } = useTranslate();
   const { getToken } = useAuth();
+  const { user } = useUser();
   const location = useLocation();
   const [question, setQuestion] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -85,6 +111,20 @@ export function AssistantPanel({
   /** Playing the exit animation; `onClose` runs when it ends. */
   const [closing, setClosing] = useState(false);
   const requestClose = useCallback(() => setClosing(true), []);
+  /** The caller's saved chats; null while loading. */
+  const [chats, setChats] = useState<ChatSummaryDto[] | null>(null);
+  const [chatsFailed, setChatsFailed] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(() => isApiConfigured && isWide());
+  /** The saved chat on screen, for highlighting it in the list. */
+  const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  /**
+   * Saves run one after another on this chain, which resolves to the chat's id. So a
+   * second question asked before the first save returns appends instead of starting
+   * a duplicate chat. `chatGeneration` bumps on "new chat" or opening another chat, so
+   * a late save of the old chat never takes over the screen.
+   */
+  const saveChainRef = useRef<Promise<string | null>>(Promise.resolve(null));
+  const chatGenerationRef = useRef(0);
   const cancelListenRef = useRef<(() => void) | null>(null);
   const submitRef = useRef<(text: string, aloud?: boolean) => void>(() => {});
   const logRef = useRef<HTMLDivElement>(null);
@@ -96,10 +136,110 @@ export function AssistantPanel({
   const presets = list<string>(toKey('PRESETS', topic));
   const pageLabel = current ? tc(current.labelKey) : tc('NAV_HOME');
   const state = noorState({ listening, speaking, pending, failed, turns });
+  const profile = noorProfile(user);
+  // The name is only ever used here, in the browser: it is never sent to the model.
+  const firstName = user?.firstName?.trim();
+  const greeting = firstName
+    ? t(profile.gender === 'male' ? 'GREETING_NAMED_MALE' : 'GREETING_NAMED_FEMALE', {
+        name: firstName,
+      })
+    : t('GREETING');
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (!isApiConfigured) return;
+    let live = true;
+    getToken()
+      .then((token) => chatsApi(token).list())
+      .then(
+        (list) => live && setChats(list),
+        () => live && setChatsFailed(true),
+      );
+    return () => {
+      live = false;
+    };
+  }, [getToken]);
+
+  /** Saves one turn in the background. The chat keeps working if saving fails. */
+  function saveTurn(question: string, answer: AssistantAnswer) {
+    if (!isApiConfigured) return;
+    const turn = toSavedTurn(question, answer);
+    const generation = chatGenerationRef.current;
+    saveChainRef.current = saveChainRef.current.then(async (id) => {
+      try {
+        const api = chatsApi(await getToken());
+        const now = new Date().toISOString();
+        if (id) {
+          await api.append(id, turn);
+          setChats((list) => {
+            const chat = list?.find((item) => item.id === id);
+            return chat && list
+              ? [{ ...chat, updatedAt: now }, ...list.filter((item) => item !== chat)]
+              : list;
+          });
+          return id;
+        }
+        const chat = await api.create(turn);
+        setChats((list) => [chat, ...(list ?? [])]);
+        if (generation === chatGenerationRef.current) setActiveChatId(chat.id);
+        return generation === chatGenerationRef.current ? chat.id : null;
+      } catch {
+        return id;
+      }
+    });
+  }
+
+  /** Points the save chain at another chat (or none), dropping any late save of the old one. */
+  function switchChat(id: string | null) {
+    chatGenerationRef.current += 1;
+    saveChainRef.current = Promise.resolve(id);
+    setActiveChatId(id);
+    setFailed(null);
+    hush();
+  }
+
+  function newChat() {
+    switchChat(null);
+    setTurns([]);
+    if (!isWide()) setHistoryOpen(false);
+    inputRef.current?.focus();
+  }
+
+  async function openChat(id: string) {
+    if (pending) return;
+    try {
+      const chat = await chatsApi(await getToken()).get(id);
+      switchChat(chat.id);
+      setTurns(chat.turns.map((turn, index) => ({ id: index, ...fromSavedTurn(turn) })));
+      if (!isWide()) setHistoryOpen(false);
+    } catch {
+      setChatsFailed(true);
+    }
+  }
+
+  async function deleteChat(id: string) {
+    try {
+      await chatsApi(await getToken()).remove(id);
+      setChats((list) => list?.filter((chat) => chat.id !== id) ?? list);
+      if (id === activeChatId) newChat();
+    } catch {
+      setChatsFailed(true);
+    }
+  }
+
+  async function deleteAllChats() {
+    if (!window.confirm(t('HISTORY_DELETE_ALL_CONFIRM'))) return;
+    try {
+      await chatsApi(await getToken()).clear();
+      setChats([]);
+      newChat();
+    } catch {
+      setChatsFailed(true);
+    }
+  }
 
   // Follow the conversation as it grows — but not on open, where scrolling to
   // the bottom would skip straight past Noor to the empty end of the panel.
@@ -163,8 +303,9 @@ export function AssistantPanel({
           { role: 'user' as const, content: turn.question },
           { role: 'assistant' as const, content: turn.answer.text! },
         ]);
-      const answer = await ask(value, await getToken(), history);
+      const answer = await ask(value, await getToken(), history, profile);
       setTurns((previous) => [...previous, { id: Date.now(), question: value, answer }]);
+      saveTurn(value, answer);
       if (aloud) {
         speak(
           spokenAnswer(answer),
@@ -265,6 +406,7 @@ export function AssistantPanel({
       }}
       className={cn(
         'fixed inset-0 z-50 flex origin-bottom-left flex-col overflow-hidden bg-card shadow-2xl sm:inset-auto sm:bottom-24 sm:start-6 sm:h-[min(42rem,calc(100dvh-8rem))] sm:w-[26rem] sm:rounded-3xl sm:border sm:border-border rtl:origin-bottom-right',
+        historyOpen && 'sm:w-[min(44rem,calc(100vw-3rem))]',
         closing ? 'animate-panel-out' : 'animate-panel-in',
       )}
     >
@@ -278,6 +420,22 @@ export function AssistantPanel({
           </div>
           <p className="text-xs text-muted-foreground">{t('PANEL_SUBTITLE')}</p>
         </div>
+        {isApiConfigured && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className={cn(
+              'rounded-full hover:bg-card/70',
+              historyOpen && 'bg-card/70 text-primary',
+            )}
+            aria-label={t('HISTORY_TOGGLE')}
+            aria-expanded={historyOpen}
+            aria-controls="assistant-history"
+            onClick={() => setHistoryOpen((open) => !open)}
+          >
+            <History aria-hidden />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -289,182 +447,272 @@ export function AssistantPanel({
         </Button>
       </div>
 
-      <div ref={logRef} className="grow overflow-y-auto p-4">
-        {/* Before the first question Noor herself opens the panel — she is the
+      <div className="relative flex min-h-0 grow">
+        {historyOpen && (
+          <nav
+            id="assistant-history"
+            aria-label={t('HISTORY_TOGGLE')}
+            className="absolute inset-0 z-10 flex flex-col overflow-y-auto bg-card p-3 sm:static sm:w-64 sm:shrink-0 sm:border-e sm:border-border sm:bg-muted/30"
+          >
+            <Button variant="outline" size="sm" className="mb-3 justify-start" onClick={newChat}>
+              <SquarePen aria-hidden />
+              {t('NEW_CHAT')}
+            </Button>
+
+            {chatsFailed && (
+              <p className="mb-2 px-2 text-xs text-muted-foreground">{t('HISTORY_LOAD_ERROR')}</p>
+            )}
+            {chats === null ? (
+              !chatsFailed && (
+                <Loader2
+                  aria-hidden
+                  className="mx-auto mt-2 size-4 animate-spin text-muted-foreground"
+                />
+              )
+            ) : chats.length === 0 ? (
+              <p className="px-2 text-xs text-muted-foreground">{t('HISTORY_EMPTY')}</p>
+            ) : (
+              groupChats(chats).map(([key, list]) => (
+                <div key={key} className="mb-3">
+                  <h3 className="mb-1 px-2 text-[0.7rem] font-semibold text-muted-foreground">
+                    {t(key)}
+                  </h3>
+                  <ul className="space-y-0.5">
+                    {list.map((chat) => (
+                      <li key={chat.id} className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openChat(chat.id)}
+                          disabled={Boolean(pending)}
+                          aria-current={chat.id === activeChatId ? 'true' : undefined}
+                          className={cn(
+                            'min-w-0 grow truncate rounded-lg px-2 py-1.5 text-start text-xs transition-colors hover:bg-brand-soft/50 hover:text-primary disabled:pointer-events-none disabled:opacity-50',
+                            chat.id === activeChatId && 'bg-brand-soft/60 font-medium text-primary',
+                          )}
+                        >
+                          {chat.title}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteChat(chat.id)}
+                          aria-label={t('HISTORY_DELETE', { title: chat.title })}
+                          className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:text-destructive"
+                        >
+                          <Trash2 aria-hidden className="size-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))
+            )}
+
+            <div className="mt-auto space-y-2 px-2 pt-3 text-[0.7rem] leading-relaxed text-muted-foreground">
+              <p>{t('HISTORY_RETENTION')}</p>
+              {Boolean(chats?.length) && (
+                <button
+                  type="button"
+                  onClick={deleteAllChats}
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-destructive"
+                >
+                  <Trash2 aria-hidden className="size-3" />
+                  {t('HISTORY_DELETE_ALL')}
+                </button>
+              )}
+            </div>
+          </nav>
+        )}
+
+        <div className="flex min-w-0 grow flex-col">
+          <div ref={logRef} className="grow overflow-y-auto p-4">
+            {/* Before the first question Noor herself opens the panel — she is the
             identity, so she comes before the words about her. She disappears
             as soon as there is a conversation to make room for. */}
-        {turns.length === 0 && !pending && !failed && (
-          <div className="animate-fade-up mb-4 flex flex-col items-center text-center">
-            <NoorAvatar state={state} size="xl" className="aspect-square max-w-40" />
-            <p className="mt-3 text-sm leading-[1.85] text-foreground/75">{t('GREETING')}</p>
-          </div>
-        )}
-
-        <div className="rounded-xl border border-primary/20 bg-brand-soft/30 p-3 text-xs leading-[1.85] text-foreground/80">
-          <p className="flex gap-2">
-            <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" />
-            <span>{t('IDENTITY')}</span>
-          </p>
-          <p className="mt-2 ps-5.5">{t('DEMO_NOTICE')}</p>
-        </div>
-
-        <p className="mt-3 text-xs text-muted-foreground">
-          {t('CONTEXT_LINE', { page: pageLabel })}
-        </p>
-
-        <div aria-live="polite" className="mt-4 space-y-4" role="log" aria-label={t('PANEL_TITLE')}>
-          {turns.map((turn) => (
-            <div key={turn.id} className="space-y-2">
-              <UserBubble>{turn.question}</UserBubble>
-              <AnswerBubble answer={turn.answer} />
-            </div>
-          ))}
-
-          {pending && (
-            <div className="space-y-2">
-              <UserBubble>{pending}</UserBubble>
-              <div className="flex animate-message-in items-center gap-2.5">
-                <NoorAvatar state="thinking" size="sm" className="rounded-full ring-2 ring-card" />
-                <TypingIndicator label={t('THINKING')} />
+            {turns.length === 0 && !pending && !failed && (
+              <div className="animate-fade-up mb-4 flex flex-col items-center text-center">
+                <NoorAvatar state={state} size="xl" className="aspect-square max-w-40" />
+                <p className="mt-3 text-sm leading-[1.85] text-foreground/75">{greeting}</p>
               </div>
+            )}
+
+            <div className="rounded-xl border border-primary/20 bg-brand-soft/30 p-3 text-xs leading-[1.85] text-foreground/80">
+              <p className="flex gap-2">
+                <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                <span>{t('IDENTITY')}</span>
+              </p>
+              <p className="mt-2 ps-5.5">{t('DEMO_NOTICE')}</p>
             </div>
-          )}
 
-          {failed && (
-            <div className="space-y-2">
-              <UserBubble>{failed}</UserBubble>
-              <div className="flex animate-message-in items-start gap-2.5">
-                <NoorAvatar
-                  state="attention"
-                  size="sm"
-                  className="mt-0.5 rounded-full ring-2 ring-card"
-                />
-                <div className="w-fit max-w-[92%] rounded-2xl rounded-ss-md border border-border/70 bg-muted px-4 py-3">
-                  <p className="text-sm leading-[1.85]">{t('ERROR')}</p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-2"
-                    onClick={() => submit(failed)}
-                  >
-                    <RotateCcw aria-hidden />
-                    {t('RETRY')}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* What Noor is doing, in words. Her animation says the same thing, but
-              it is cancelled under reduced motion and invisible to a screen reader. */}
-          {listening && (
-            <p className="flex items-center gap-2 text-xs font-medium text-primary">
-              <Mic aria-hidden className="size-3.5 animate-pulse" />
-              {t('VOICE_LISTENING')}
+            <p className="mt-3 text-xs text-muted-foreground">
+              {t('CONTEXT_LINE', { page: pageLabel })}
             </p>
-          )}
 
-          {speaking && (
-            <p className="flex items-center gap-2 text-xs font-medium text-primary">
-              <Volume2 aria-hidden className="size-3.5" />
-              {t('VOICE_SPEAKING')}
-            </p>
-          )}
-
-          {voiceError && <p className="text-xs text-muted-foreground">{t('VOICE_ERROR')}</p>}
-        </div>
-
-        {presets.length > 0 && (
-          <div className="mt-5">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">{t('PRESETS_TITLE')}</p>
-            <ul className="flex flex-wrap gap-1.5">
-              {presets.map((preset) => (
-                <li key={preset}>
-                  <button
-                    type="button"
-                    onClick={() => submit(preset)}
-                    disabled={Boolean(pending)}
-                    className="rounded-full border border-border bg-card px-3 py-1.5 text-start text-xs shadow-xs transition-[translate,border-color,background-color,color] duration-200 hover:-translate-y-px hover:border-primary/35 hover:bg-brand-soft/50 hover:text-primary active:translate-y-0 disabled:pointer-events-none disabled:opacity-50"
-                  >
-                    {preset}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <details className="mt-5 rounded-xl border border-border bg-muted/50 p-3 text-xs">
-          <summary className="cursor-pointer font-medium transition-colors hover:text-primary">
-            {t('LIMITS_TITLE')}
-          </summary>
-          <ul className="mt-2 space-y-1 ps-4 text-muted-foreground" style={{ listStyle: 'disc' }}>
-            {list<string>('LIMITS_ITEMS').map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </details>
-      </div>
-
-      <form
-        className="border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit(question);
-        }}
-      >
-        <div className="flex items-center gap-2">
-          <label htmlFor="assistant-input" className="sr-only">
-            {t('INPUT_LABEL')}
-          </label>
-          <Input
-            id="assistant-input"
-            ref={inputRef}
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder={t('INPUT_PLACEHOLDER')}
-            className="h-10 rounded-full px-4"
-            autoComplete="off"
-          />
-          {micSupported && (
-            <Button
-              type="button"
-              size="icon-lg"
-              variant={mic.variant}
-              aria-label={mic.label}
-              aria-pressed={Boolean(pending || listening || speaking)}
-              // No repeat presses while an answer is in flight; stopping the
-              // microphone or Noor's voice stays available at every other point.
-              disabled={Boolean(pending)}
-              onClick={mic.onClick}
+            <div
+              aria-live="polite"
+              className="mt-4 space-y-4"
+              role="log"
+              aria-label={t('PANEL_TITLE')}
             >
-              <mic.Icon aria-hidden className={mic.animate} />
-            </Button>
-          )}
-          <Button
-            type="submit"
-            size="icon-lg"
-            className="rounded-full"
-            aria-label={pending ? t('SENDING') : t('SEND')}
-            disabled={!question.trim() || Boolean(pending)}
-          >
-            <Send aria-hidden />
-          </Button>
-        </div>
-        {turns.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setTurns([]);
-              setFailed(null);
+              {turns.map((turn) => (
+                <div key={turn.id} className="space-y-2">
+                  <UserBubble>{turn.question}</UserBubble>
+                  <AnswerBubble answer={turn.answer} />
+                </div>
+              ))}
+
+              {pending && (
+                <div className="space-y-2">
+                  <UserBubble>{pending}</UserBubble>
+                  <div className="flex animate-message-in items-center gap-2.5">
+                    <NoorAvatar
+                      state="thinking"
+                      size="sm"
+                      className="rounded-full ring-2 ring-card"
+                    />
+                    <TypingIndicator label={t('THINKING')} />
+                  </div>
+                </div>
+              )}
+
+              {failed && (
+                <div className="space-y-2">
+                  <UserBubble>{failed}</UserBubble>
+                  <div className="flex animate-message-in items-start gap-2.5">
+                    <NoorAvatar
+                      state="attention"
+                      size="sm"
+                      className="mt-0.5 rounded-full ring-2 ring-card"
+                    />
+                    <div className="w-fit max-w-[92%] rounded-2xl rounded-ss-md border border-border/70 bg-muted px-4 py-3">
+                      <p className="text-sm leading-[1.85]">{t('ERROR')}</p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-2"
+                        onClick={() => submit(failed)}
+                      >
+                        <RotateCcw aria-hidden />
+                        {t('RETRY')}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* What Noor is doing, in words. Her animation says the same thing, but
+              it is cancelled under reduced motion and invisible to a screen reader. */}
+              {listening && (
+                <p className="flex items-center gap-2 text-xs font-medium text-primary">
+                  <Mic aria-hidden className="size-3.5 animate-pulse" />
+                  {t('VOICE_LISTENING')}
+                </p>
+              )}
+
+              {speaking && (
+                <p className="flex items-center gap-2 text-xs font-medium text-primary">
+                  <Volume2 aria-hidden className="size-3.5" />
+                  {t('VOICE_SPEAKING')}
+                </p>
+              )}
+
+              {voiceError && <p className="text-xs text-muted-foreground">{t('VOICE_ERROR')}</p>}
+            </div>
+
+            {presets.length > 0 && (
+              <div className="mt-5">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  {t('PRESETS_TITLE')}
+                </p>
+                <ul className="flex flex-wrap gap-1.5">
+                  {presets.map((preset) => (
+                    <li key={preset}>
+                      <button
+                        type="button"
+                        onClick={() => submit(preset)}
+                        disabled={Boolean(pending)}
+                        className="rounded-full border border-border bg-card px-3 py-1.5 text-start text-xs shadow-xs transition-[translate,border-color,background-color,color] duration-200 hover:-translate-y-px hover:border-primary/35 hover:bg-brand-soft/50 hover:text-primary active:translate-y-0 disabled:pointer-events-none disabled:opacity-50"
+                      >
+                        {preset}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <details className="mt-5 rounded-xl border border-border bg-muted/50 p-3 text-xs">
+              <summary className="cursor-pointer font-medium transition-colors hover:text-primary">
+                {t('LIMITS_TITLE')}
+              </summary>
+              <ul
+                className="mt-2 space-y-1 ps-4 text-muted-foreground"
+                style={{ listStyle: 'disc' }}
+              >
+                {list<string>('LIMITS_ITEMS').map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </details>
+          </div>
+
+          <form
+            className="border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit(question);
             }}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-md px-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
           >
-            <Trash2 aria-hidden className="size-3.5" />
-            {t('CLEAR')}
-          </button>
-        )}
-      </form>
+            <div className="flex items-center gap-2">
+              <label htmlFor="assistant-input" className="sr-only">
+                {t('INPUT_LABEL')}
+              </label>
+              <Input
+                id="assistant-input"
+                ref={inputRef}
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                placeholder={t('INPUT_PLACEHOLDER')}
+                className="h-10 rounded-full px-4"
+                autoComplete="off"
+              />
+              {micSupported && (
+                <Button
+                  type="button"
+                  size="icon-lg"
+                  variant={mic.variant}
+                  aria-label={mic.label}
+                  aria-pressed={Boolean(pending || listening || speaking)}
+                  // No repeat presses while an answer is in flight; stopping the
+                  // microphone or Noor's voice stays available at every other point.
+                  disabled={Boolean(pending)}
+                  onClick={mic.onClick}
+                >
+                  <mic.Icon aria-hidden className={mic.animate} />
+                </Button>
+              )}
+              <Button
+                type="submit"
+                size="icon-lg"
+                className="rounded-full"
+                aria-label={pending ? t('SENDING') : t('SEND')}
+                disabled={!question.trim() || Boolean(pending)}
+              >
+                <Send aria-hidden />
+              </Button>
+            </div>
+            {turns.length > 0 && (
+              <button
+                type="button"
+                onClick={newChat}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-md px-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <SquarePen aria-hidden className="size-3.5" />
+                {t('NEW_CHAT')}
+              </button>
+            )}
+          </form>
+        </div>
+      </div>
     </div>
   );
 }

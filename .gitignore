@@ -13,6 +13,8 @@ obj/
 *.db
 *.db-shm
 *.db-wal
+# Data Protection key ring (decrypts saved Noor chats) — never commit
+server/BetterTogether.Api/keys/
 
 # Environment
 .env

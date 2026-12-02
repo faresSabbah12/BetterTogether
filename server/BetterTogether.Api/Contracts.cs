@@ -117,3 +117,20 @@ public record SymptomEntryView(
 
 /// <summary>Saved AI coping tips in both languages. `Stale`: the entries changed since it was written.</summary>
 public record SymptomAdviceView(List<string> Ar, List<string> En, DateTime GeneratedAt, bool Stale);
+
+/// <summary>
+/// One question and what Noor showed for it, as the browser saves it.
+/// Only the ids of the site excerpts are kept: the browser rebuilds titles and links from
+/// its own content index, so a saved chat can never carry a link of its own.
+/// `Safety` mirrors SafetyKind in client/src/lib/assistantCore.ts — change both together.
+/// </summary>
+public record ChatTurnInput(
+    [property: Required, MaxLength(500)] string Question,
+    [property: MaxLength(8000)] string? Text,
+    [property: RegularExpression("^(urgent|selfHarm|coercion|diagnosis|prescription)$")] string? Safety,
+    [property: MaxLength(4)] List<string>? MatchIds
+);
+
+public record ChatSummaryView(Guid Id, string Title, DateTime UpdatedAt);
+
+public record ChatView(Guid Id, string Title, DateTime UpdatedAt, List<ChatTurnInput> Turns);

@@ -76,6 +76,44 @@ async function hasValidSession(request: Request): Promise<boolean> {
   }
 }
 
+/**
+ * One fixed sentence about who is asking, from account fields the user can edit — so only
+ * exact allow-listed values are used and nothing raw reaches the model. Mirrors
+ * `ProfileLine` in server/BetterTogether.Api/NoorService.cs; change both together.
+ */
+function profileLine(raw: unknown): string {
+  const profile = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const male = profile.gender === 'male';
+  const age = profile.age;
+  const name = typeof profile.name === 'string' ? profile.name.trim() : '';
+  const facts = [
+    name.length > 0 && name.length <= 30 && /^[\p{L}\p{M}]+( [\p{L}\p{M}]+)*$/u.test(name)
+      ? `${male ? 'اسمه' : profile.gender === 'female' ? 'اسمها' : 'اسمه/اسمها'} الأول «${name}»`
+      : '',
+    profile.gender === 'male' ? 'ذكر' : profile.gender === 'female' ? 'أنثى' : '',
+    Number.isInteger(age) && (age as number) >= 18 && (age as number) <= 120
+      ? `العمر ${age} سنة`
+      : '',
+    profile.maritalStatus === 'married'
+      ? male
+        ? 'متزوج'
+        : 'متزوجة'
+      : profile.maritalStatus === 'single'
+        ? male
+          ? 'غير متزوج'
+          : 'غير متزوجة'
+        : '',
+  ].filter(Boolean);
+  if (!facts.length) return '';
+  const address =
+    profile.gender === 'male'
+      ? ' خاطِبيه بصيغة المذكّر.'
+      : profile.gender === 'female'
+        ? ' خاطِبيها بصيغة المؤنّث.'
+        : '';
+  return `عن المستخدم (من بيانات الحساب): ${facts.join('، ')}.${address}`;
+}
+
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
 
@@ -85,7 +123,7 @@ export default async function handler(request: Request): Promise<Response> {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return new Response('OPENROUTER_API_KEY is not set', { status: 503 });
 
-  let body: { question?: unknown; context?: unknown; history?: unknown };
+  let body: { question?: unknown; context?: unknown; history?: unknown; profile?: unknown };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -115,9 +153,10 @@ export default async function handler(request: Request): Promise<Response> {
   // Per-message reminders: the nearest instruction to the answer is the one the model follows most.
   const replyInEnglish = /[A-Za-z]/.test(question) && !/[؀-ۿ]/.test(question);
   const reminders = [
-    'أجيبي فقط من المقاطع أو من معلومات المشروع في تعليمات النظام. لا تستخدمي معرفتك العامة.',
+    'أجيبي فقط من المقاطع أو من معلومات المشروع في تعليمات النظام. لا تستخدمي معرفتك العامة. أمّا ما قاله المستخدم عن نفسه أو سأله سابقًا في هذه المحادثة (كاسمه) فاستخدميه واذكريه عند السؤال.',
     replyInEnglish ? 'The user wrote in English: reply in English.' : 'أجيبي بالعربية.',
     history.length ? 'هذه متابعة لحديث سابق: لا تعيدي التحية ولا تعريفك بنفسك.' : '',
+    profileLine(body.profile),
   ]
     .filter(Boolean)
     .join('\n');

@@ -1,15 +1,25 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace BetterTogether.Api;
 
 public record NoorRequest(
     string? Question,
     IReadOnlyList<NoorExcerpt>? Context,
-    IReadOnlyList<NoorHistoryMessage>? History = null);
+    IReadOnlyList<NoorHistoryMessage>? History = null,
+    NoorProfile? Profile = null);
 
 public record NoorHistoryMessage(string? Role, string? Content);
+
+/// <summary>
+/// From the user's account (Clerk unsafeMetadata, which the user can edit), so untrusted:
+/// only exact allow-listed values are used, and the model only sees text built here.
+/// The first name is free text, so it is used only if it is letters and spaces (30 at most).
+/// The last name, email and phone never reach this record.
+/// </summary>
+public record NoorProfile(string? Gender, string? MaritalStatus, int? Age, string? Name = null);
 
 public record NoorExcerpt(string? Title, string? Page, string? Text);
 
@@ -60,9 +70,10 @@ public sealed class NoorService(
         var replyInEnglish = question.Any(char.IsAsciiLetter) && !question.Any(c => c >= '؀' && c <= 'ۿ');
         var reminders = string.Join('\n', new[]
         {
-            "أجيبي فقط من المقاطع أو من معلومات المشروع في تعليمات النظام. لا تستخدمي معرفتك العامة.",
+            "أجيبي فقط من المقاطع أو من معلومات المشروع في تعليمات النظام. لا تستخدمي معرفتك العامة. أمّا ما قاله المستخدم عن نفسه أو سأله سابقًا في هذه المحادثة (كاسمه) فاستخدميه واذكريه عند السؤال.",
             replyInEnglish ? "The user wrote in English: reply in English." : "أجيبي بالعربية.",
             history.Length > 0 ? "هذه متابعة لحديث سابق: لا تعيدي التحية ولا تعريفك بنفسك." : null,
+            ProfileLine(request.Profile),
         }.Where(line => line is not null));
 
         using var providerRequest = new HttpRequestMessage(HttpMethod.Post, "chat/completions");
@@ -120,6 +131,43 @@ public sealed class NoorService(
             return new(NoorCallStatus.ProviderFailed);
         }
     }
+
+    /// <summary>
+    /// One fixed sentence about who is asking, or null. Mirrored in client/api/noor.ts.
+    /// Unknown values are dropped, never echoed, so this field cannot carry instructions.
+    /// </summary>
+    internal static string? ProfileLine(NoorProfile? profile)
+    {
+        if (profile is null) return null;
+        var male = profile.Gender == "male";
+        var name = profile.Name?.Trim();
+        var facts = new[]
+        {
+            name is { Length: > 0 and <= 30 } && NameLetters.IsMatch(name)
+                ? $"{(profile.Gender switch { "male" => "اسمه", "female" => "اسمها", _ => "اسمه/اسمها" })} الأول «{name}»"
+                : null,
+            profile.Gender switch { "male" => "ذكر", "female" => "أنثى", _ => null },
+            profile.Age is >= 18 and <= 120 ? $"العمر {profile.Age} سنة" : null,
+            profile.MaritalStatus switch
+            {
+                "married" => male ? "متزوج" : "متزوجة",
+                "single" => male ? "غير متزوج" : "غير متزوجة",
+                _ => null,
+            },
+        }.Where(fact => fact is not null).ToArray();
+        if (facts.Length == 0) return null;
+
+        var address = profile.Gender switch
+        {
+            "male" => " خاطِبيه بصيغة المذكّر.",
+            "female" => " خاطِبيها بصيغة المؤنّث.",
+            _ => "",
+        };
+        return $"عن المستخدم (من بيانات الحساب):{string.Join("، ", facts)}.{address}";
+    }
+
+    /// <summary>Letters and single spaces only: no digits, symbols or markup. Mirrors `noorName` in profile.ts.</summary>
+    private static readonly Regex NameLetters = new(@"^[\p{L}\p{M}]+( [\p{L}\p{M}]+)*$", RegexOptions.Compiled);
 
     private static string Limit(string? value, int length) =>
         string.IsNullOrEmpty(value) ? string.Empty : value[..Math.Min(value.Length, length)];

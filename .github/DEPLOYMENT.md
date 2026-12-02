@@ -42,6 +42,9 @@ Clerk__Issuer=https://YOUR-CLERK-INSTANCE.clerk.accounts.dev
 Clerk__SecretKey=YOUR-CLERK-SECRET
 Cors__Origins__0=https://better-together.win
 Cors__Origins__1=https://www.better-together.win
+# Required: the key ring that encrypts saved Noor chats. The API refuses to start
+# without it. Keep it outside the deploy output, readable only by root.
+DataProtection__KeysPath=/root/better-keys
 # Optional: enables Noor's model-generated responses. Without it she uses the
 # site's local content search.
 OPENROUTER_API_KEY=YOUR-OPENROUTER-KEY
@@ -50,6 +53,12 @@ OPENROUTER_API_KEY=YOUR-OPENROUTER-KEY
 The SQLite database is stored at `/root/better/bettertogether.db`. Deployment
 overwrites published application files but does not delete that database or
 other files already in the directory.
+
+Saved Noor chats in that database are encrypted with the keys in
+`DataProtection__KeysPath`. Create the folder once (`mkdir -m 700 /root/better-keys`)
+and back it up **separately** from the database. A database backup without
+its keys cannot be read, and if the keys are lost, saved chats are lost too.
+Chats expire after 30 days anyway, so at most a month of history is affected.
 
 ## TLS check
 

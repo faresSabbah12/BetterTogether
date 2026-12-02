@@ -7,7 +7,9 @@ using System.Threading.RateLimiting;
 using BetterTogether.Api;
 using BetterTogether.Api.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -47,7 +49,24 @@ builder.Services.AddRateLimiter(options =>
             ?? context.Connection.RemoteIpAddress?.ToString()
             ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
+    options.AddPolicy("chats", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue("sub")
+            ?? context.Connection.RemoteIpAddress?.ToString()
+            ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(10) }));
 });
+
+// Encrypts saved Noor chats at rest. The key ring lives outside the database, so a copied
+// db file or backup alone is unreadable. Losing the keys folder makes saved chats
+// unreadable too (at most 30 days of history): keep and back it up separately.
+builder.Services.AddDataProtection()
+    .SetApplicationName("BetterTogether")
+    .PersistKeysToFileSystem(new DirectoryInfo(
+        builder.Configuration["DataProtection:KeysPath"]
+        ?? Path.Combine(builder.Environment.ContentRootPath, "keys")));
+
+// Deletes Noor chats 30 days after their last message.
+builder.Services.AddHostedService<ChatRetention>();
 
 // Sign-in is Clerk. The browser sends its Clerk session token as a Bearer token;
 // we verify it against the instance's published keys (found via Clerk:Issuer).
@@ -113,7 +132,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Refuse to run outside Development with admin endpoints that cannot authenticate anyone.
-foreach (var setting in new[] { "Clerk:Issuer", "Clerk:SecretKey" })
+// DataProtection:KeysPath must point at a folder that survives redeploys, or saved chats are lost.
+foreach (var setting in new[] { "Clerk:Issuer", "Clerk:SecretKey", "DataProtection:KeysPath" })
 {
     if (!app.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(app.Configuration[setting]))
     {
@@ -613,6 +633,116 @@ tracker.MapPost("advice", async (
     }
 }).RequireRateLimiting("submit");
 
+// ---------------------------------------------------------------------------
+// Noor chat history (signed-in users; only ever the caller's own chats)
+// ---------------------------------------------------------------------------
+
+// Conversations are health data. The owner is always the token's "sub", never the body;
+// someone else's chat, or an expired one, is simply "not found". Text is encrypted at rest.
+var chats = app.MapGroup("/api/chats")
+    .RequireAuthorization()
+    .RequireRateLimiting("chats")
+    .WithMetadata(new RequestSizeLimitAttribute(64 * 1024))
+    .AddEndpointFilter(async (context, next) =>
+    {
+        context.HttpContext.Response.Headers.CacheControl = "no-store";
+        return await next(context);
+    });
+
+chats.MapGet("", async (ClaimsPrincipal user, AppDbContext db, IDataProtectionProvider dp) =>
+{
+    var userId = user.FindFirstValue("sub");
+    var cutoff = ChatRetention.Cutoff();
+    var rows = await db.ChatSessions
+        .Where(c => c.UserId == userId && c.UpdatedAt >= cutoff)
+        .OrderByDescending(c => c.UpdatedAt)
+        .Take(ChatLimits.ChatsPerUser)
+        .Select(c => new { c.Id, c.Title, c.UpdatedAt })
+        .ToListAsync();
+
+    var protector = ChatProtector(dp);
+    return Results.Ok(rows
+        .Select(c => (c, title: TryUnprotect(protector, c.Title)))
+        .Where(pair => pair.title is not null)
+        .Select(pair => new ChatSummaryView(pair.c.Id, pair.title!, AsUtc(pair.c.UpdatedAt))));
+});
+
+chats.MapGet("{id:guid}", async (Guid id, ClaimsPrincipal user, AppDbContext db, IDataProtectionProvider dp) =>
+{
+    var chat = await FindChat(db, id, user.FindFirstValue("sub"));
+    var protector = ChatProtector(dp);
+    var title = chat is null ? null : TryUnprotect(protector, chat.Title);
+    var turns = chat is null ? null : ReadTurns(protector, chat);
+    if (chat is null || title is null || turns is null) return Results.NotFound();
+    return Results.Ok(new ChatView(chat.Id, title, AsUtc(chat.UpdatedAt), turns));
+});
+
+/// Starts a chat with its first turn. The title is the first question, made on the server.
+chats.MapPost("", async (ChatTurnInput input, ClaimsPrincipal user, AppDbContext db, IDataProtectionProvider dp) =>
+{
+    if (ChatTurnProblem(input) is { } problem) return problem;
+
+    var userId = user.FindFirstValue("sub")!;
+    var turn = CleanTurn(input);
+    var title = ChatTitle(turn.Question);
+    var protector = ChatProtector(dp);
+    var chat = new ChatSession
+    {
+        UserId = userId,
+        Title = protector.Protect(title),
+        TurnsJson = protector.Protect(JsonSerializer.Serialize(new List<ChatTurnInput> { turn })),
+        TurnCount = 1,
+    };
+    db.ChatSessions.Add(chat);
+    await db.SaveChangesAsync();
+
+    // Keep the newest chats only, so one account cannot grow without bound.
+    var overflow = await db.ChatSessions
+        .Where(c => c.UserId == userId)
+        .OrderByDescending(c => c.UpdatedAt)
+        .Skip(ChatLimits.ChatsPerUser)
+        .Select(c => c.Id)
+        .ToListAsync();
+    if (overflow.Count > 0) await db.ChatSessions.Where(c => overflow.Contains(c.Id)).ExecuteDeleteAsync();
+
+    return Results.Ok(new ChatSummaryView(chat.Id, title, AsUtc(chat.UpdatedAt)));
+});
+
+chats.MapPost("{id:guid}/turns", async (
+    Guid id, ChatTurnInput input, ClaimsPrincipal user, AppDbContext db, IDataProtectionProvider dp) =>
+{
+    if (ChatTurnProblem(input) is { } problem) return problem;
+
+    var chat = await FindChat(db, id, user.FindFirstValue("sub"));
+    var protector = ChatProtector(dp);
+    var turns = chat is null ? null : ReadTurns(protector, chat);
+    if (chat is null || turns is null) return Results.NotFound();
+    if (turns.Count >= ChatLimits.TurnsPerChat) return Results.Conflict();
+
+    // ponytail: read-modify-write; two tabs appending to one chat at the same instant can
+    // drop a turn. Add a concurrency token on ChatSession if that ever matters.
+    turns.Add(CleanTurn(input));
+    chat.TurnsJson = protector.Protect(JsonSerializer.Serialize(turns));
+    chat.TurnCount = turns.Count;
+    chat.UpdatedAt = DateTime.UtcNow;
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+});
+
+chats.MapDelete("{id:guid}", async (Guid id, ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    var deleted = await db.ChatSessions.Where(c => c.Id == id && c.UserId == userId).ExecuteDeleteAsync();
+    return deleted == 0 ? Results.NotFound() : Results.NoContent();
+});
+
+chats.MapDelete("", async (ClaimsPrincipal user, AppDbContext db) =>
+{
+    var userId = user.FindFirstValue("sub");
+    await db.ChatSessions.Where(c => c.UserId == userId).ExecuteDeleteAsync();
+    return Results.NoContent();
+});
+
 // The production deployment places the Vite build in wwwroot. Keep unknown API
 // routes as real 404 responses, then let client-side routes load the SPA shell.
 app.MapMethods(
@@ -638,6 +768,46 @@ static IResult? Validate<T>(T model) where T : notnull
         .GroupBy(pair => pair.name)
         .ToDictionary(group => group.Key, group => group.Select(pair => pair.ErrorMessage ?? "Invalid").ToArray()));
 }
+
+static IDataProtector ChatProtector(IDataProtectionProvider provider) => provider.CreateProtector("ChatHistory.v1");
+
+/// <summary>Null when the text cannot be decrypted, e.g. the key ring was lost: the chat is then treated as gone.</summary>
+static string? TryUnprotect(IDataProtector protector, string cipher)
+{
+    try { return protector.Unprotect(cipher); }
+    catch (System.Security.Cryptography.CryptographicException) { return null; }
+}
+
+static List<ChatTurnInput>? ReadTurns(IDataProtector protector, ChatSession chat) =>
+    TryUnprotect(protector, chat.TurnsJson) is { } json ? JsonSerializer.Deserialize<List<ChatTurnInput>>(json) : null;
+
+/// <summary>The caller's own, unexpired chat — or null, whoever else's it is.</summary>
+static Task<ChatSession?> FindChat(AppDbContext db, Guid id, string? userId)
+{
+    var cutoff = ChatRetention.Cutoff();
+    return db.ChatSessions.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId && c.UpdatedAt >= cutoff);
+}
+
+static IResult? ChatTurnProblem(ChatTurnInput input) =>
+    Validate(input) ?? (input.MatchIds?.Any(id => string.IsNullOrEmpty(id) || id.Length > 200) == true
+        ? Results.ValidationProblem(new Dictionary<string, string[]> { ["matchIds"] = ["Invalid excerpt id."] })
+        : null);
+
+static ChatTurnInput CleanTurn(ChatTurnInput input) => input with
+{
+    Question = input.Question.Trim(),
+    Text = string.IsNullOrWhiteSpace(input.Text) ? null : input.Text.Trim(),
+    MatchIds = input.MatchIds ?? [],
+};
+
+static string ChatTitle(string question)
+{
+    var title = Regex.Replace(question, @"\s+", " ").Trim();
+    return title.Length <= 60 ? title : $"{title[..59]}…";
+}
+
+/// <summary>SQLite hands dates back without a kind; they were written as UTC, so say so on the wire.</summary>
+static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
 /// One decision per story: only a pending story can be approved or rejected, and its author is
 /// notified. Taking a published story down is a delete.
