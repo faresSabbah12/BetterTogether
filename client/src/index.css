@@ -497,6 +497,28 @@
     );
 }
 
+/* Noor's photo in the home hero: solid at the page's end edge, dissolving into
+   whatever the theme paints behind it by the time it reaches the text, with a
+   soft foot so it never ends in a hard line. A mask, not an overlay colour, so
+   light and dark themes both show through without a seam. */
+@utility noor-fade {
+  mask-image:
+    linear-gradient(to left, #000 35%, transparent 95%),
+    linear-gradient(to top, transparent, #000 22%);
+  mask-composite: intersect;
+
+  &:where([dir='rtl'] *) {
+    mask-image:
+      linear-gradient(to right, #000 35%, transparent 95%),
+      linear-gradient(to top, transparent, #000 22%);
+  }
+}
+
+/* The same photo on phones, stacked above Noor's card: it fades downward instead. */
+@utility noor-fade-down {
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
 /* Brand gradient text. Both ends clear AA on the page, and forced-colours
    mode gets plain system text instead of an invisible fill. */
 @utility text-gradient {
