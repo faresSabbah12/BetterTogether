@@ -109,7 +109,7 @@ export default function FaqPage() {
             <h2 className="text-lg font-semibold">{t('CTA_TITLE')}</h2>
             <p className="mt-2 text-sm leading-[1.9] text-foreground/80">{t('CTA_BODY')}</p>
             <Link
-              to="/about#contact"
+              to="/contact"
               className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
               <ArrowLeft aria-hidden className="size-4 ltr:-scale-x-100" />

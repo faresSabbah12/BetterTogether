@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAuth } from '@clerk/clerk-react';
 import { X } from 'lucide-react';
 import { AssistantPanel } from '@/components/assistant/AssistantPanel';
-import { AuthDialog } from '@/components/auth/AuthDialog';
 import { NoorAvatar } from '@/components/assistant/NoorAvatar';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useTranslate } from '@/i18n';
@@ -16,14 +14,12 @@ import { NOOR_HINT_STORAGE_KEY, NOOR_OPEN_EVENT } from '@/lib/noor';
  * it — or opens Noor — it stays gone on this browser, and so does the slow
  * ripple that invites a first click: returning visitors get a still launcher.
  *
- * Talking with Noor needs an account. `open` means "the visitor wants Noor":
- * signed in, that is the panel; signed out, the sign-in dialog — and the moment
- * they sign in, the dialog gives way to the panel they asked for.
+ * Anyone can open Noor: guests get a few questions before the panel itself asks
+ * them to sign in (see `AssistantPanel`), so the conversation is never lost to a
+ * sign-in wall.
  */
 export function AssistantLauncher({ showHint = true }: { showHint?: boolean }) {
   const { t } = useTranslate('assistant');
-  const { t: ta } = useTranslate('auth');
-  const { isLoaded, isSignedIn } = useAuth();
   const [open, setOpen] = useState(false);
   /** Set when the panel was opened by voice, so it starts listening on mount. */
   const [withVoice, setWithVoice] = useState(false);
@@ -75,8 +71,7 @@ export function AssistantLauncher({ showHint = true }: { showHint?: boolean }) {
           }}
           aria-label={t('LAUNCHER_ARIA')}
           aria-expanded={open}
-          // Stays visible until Clerk has loaded and something can replace it.
-          hidden={open && isLoaded}
+          hidden={open}
           className="group relative inline-flex items-center gap-2.5 rounded-full border border-primary/20 bg-primary p-1.5 text-sm font-medium text-primary-foreground shadow-lg transition-[translate,box-shadow,scale] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-offset-4 active:scale-[0.96] active:duration-100 sm:pe-5"
         >
           <NoorAvatar size="sm" className="rounded-full bg-primary-foreground/15" />
@@ -84,14 +79,7 @@ export function AssistantLauncher({ showHint = true }: { showHint?: boolean }) {
         </button>
       </div>
 
-      {open && isSignedIn && (
-        <AssistantPanel autoVoice={withVoice} onClose={() => setOpen(false)} />
-      )}
-      <AuthDialog
-        open={open && isLoaded && !isSignedIn}
-        reason={ta('REASON_NOOR')}
-        onClose={() => setOpen(false)}
-      />
+      {open && <AssistantPanel autoVoice={withVoice} onClose={() => setOpen(false)} />}
     </>
   );
 }

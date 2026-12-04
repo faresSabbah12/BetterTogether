@@ -89,5 +89,10 @@
   "PRESETS_TRACKER_3": "How do I delete all my entries?",
   "PRESETS_ABOUT_1": "Who made this site?",
   "PRESETS_ABOUT_2": "What do you store about me?",
-  "PRESETS_ABOUT_3": "How can I contact you?"
+  "PRESETS_ABOUT_3": "How can I contact you?",
+  "GUEST_LEFT": "Questions left without an account: {{count}}",
+  "GUEST_SIGN_IN": "Sign in",
+  "GUEST_GATE_TITLE": "Sign in to keep talking with Noor",
+  "GUEST_GATE_BODY": "You have used your free questions. An account is free, keeps this conversation right here, and lets Noor keep helping you.",
+  "GUEST_GATE_CTA": "Sign in or create an account"
 }

@@ -120,5 +120,6 @@
   "ADMIN_REQUESTS_SEND_ERROR": "Couldn't send the reply. Please try again.",
   "ADMIN_REQUESTS_ALREADY": "Another admin has already answered this request.",
   "REQUESTS_STATUS_APPROVED": "Published",
-  "REQUESTS_STATUS_REJECTED": "Not approved"
+  "REQUESTS_STATUS_REJECTED": "Not approved",
+  "REQUESTS_STATUS_RETURNED": "Needs changes"
 }

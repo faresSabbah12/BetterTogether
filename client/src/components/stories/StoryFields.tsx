@@ -18,45 +18,51 @@ function Counter({ value, max }: { value: string; max: number }) {
 /**
  * The story's fields, laid out the same in the page form and the edit modal.
  * Ticking "anonymous" removes the name field: nothing to fill, nothing published.
+ * `lockAuthor` (a moderator editing an anonymous story) hides the anonymity choice:
+ * that one is the author's alone.
  */
 export function StoryFields({
   form,
   idPrefix,
+  lockAuthor = false,
 }: {
   form: ReturnType<typeof useStoryFields>;
   idPrefix: string;
+  lockAuthor?: boolean;
 }) {
   const { t } = useTranslate('stories');
   const { bind, errors, touched, values, setValues } = form;
 
   return (
     <>
-      <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4">
-        <Checkbox
-          id={`${idPrefix}-anonymous`}
-          checked={values.isAnonymous}
-          onCheckedChange={(checked) =>
-            setValues((current) => ({ ...current, isAnonymous: checked === true }))
-          }
-          className="mt-0.5"
-          aria-describedby={`${idPrefix}-anonymous-hint`}
-        />
-        <div className="min-w-0">
-          <Label
-            htmlFor={`${idPrefix}-anonymous`}
-            className="flex items-center gap-1.5 text-sm font-medium"
-          >
-            <EyeOff aria-hidden className="size-4 text-primary" />
-            {t('SUBMIT_ANONYMOUS_LABEL')}
-          </Label>
-          <p
-            id={`${idPrefix}-anonymous-hint`}
-            className="mt-1 text-xs leading-[1.8] text-muted-foreground"
-          >
-            {t('SUBMIT_ANONYMOUS_HINT')}
-          </p>
+      {!lockAuthor && (
+        <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4">
+          <Checkbox
+            id={`${idPrefix}-anonymous`}
+            checked={values.isAnonymous}
+            onCheckedChange={(checked) =>
+              setValues((current) => ({ ...current, isAnonymous: checked === true }))
+            }
+            className="mt-0.5"
+            aria-describedby={`${idPrefix}-anonymous-hint`}
+          />
+          <div className="min-w-0">
+            <Label
+              htmlFor={`${idPrefix}-anonymous`}
+              className="flex items-center gap-1.5 text-sm font-medium"
+            >
+              <EyeOff aria-hidden className="size-4 text-primary" />
+              {t('SUBMIT_ANONYMOUS_LABEL')}
+            </Label>
+            <p
+              id={`${idPrefix}-anonymous-hint`}
+              className="mt-1 text-xs leading-[1.8] text-muted-foreground"
+            >
+              {t('SUBMIT_ANONYMOUS_HINT')}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         {!values.isAnonymous && (

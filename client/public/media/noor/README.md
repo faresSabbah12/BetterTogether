@@ -1,13 +1,14 @@
 # نور ثلاثية الأبعاد | Noor's 3D model
 
-**نور اليوم صورة واحدة:** `noor-portrait.jpg` (600×600، شخصية ثلاثية الأبعاد
-شبه واقعية، من الرأس إلى الخصر). يعرضها `src/components/assistant/NoorAvatar.tsx`
+**نور اليوم صورة واحدة:** `noor-photo.jpg` (598×566، صورة واقعية
+من الرأس إلى الخصر). يعرضها `src/components/assistant/NoorAvatar.tsx`
 بكل الأحجام، ويقرّب على الوجه في الأحجام الصغيرة.
 
-**Noor today is one image:** `noor-portrait.jpg` (600×600, a semi-realistic 3D
-character, head to waist). `src/components/assistant/NoorAvatar.tsx` shows it at
+**Noor today is one image:** `noor-photo.jpg` (598×566, a realistic
+photo, head to waist). `src/components/assistant/NoorAvatar.tsx` shows it at
 every size, zooming on her face when small. To change her look, replace that
-file with another square portrait, face in the upper middle.
+file with another near-square portrait, face in the upper middle (the small
+avatar crop in NoorAvatar assumes it).
 
 هذا الملف يصف النموذج ثلاثي الأبعاد المتحرّك الذي قد يحلّ محلّ الصورة لاحقًا.
 This file specifies the rigged 3D model that could replace the portrait later.
