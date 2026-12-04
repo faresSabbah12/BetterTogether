@@ -148,6 +148,54 @@ export function profileFrom(user: {
   };
 }
 
+/** What Noor is told about the user. The last name, email and phone are never included. */
+export type NoorProfile = {
+  name?: string;
+  gender?: Gender;
+  maritalStatus?: MaritalStatus;
+  age?: number;
+};
+
+/**
+ * The first name, cut down to letters and spaces (30 at most) so free text from an
+ * editable field cannot carry digits, symbols or markup to the model. Empty when nothing is left.
+ * The server applies the same rule again; change both together.
+ */
+export function noorName(firstName: string): string {
+  return firstName
+    .replace(/\s+/g, ' ')
+    .replace(/[^\p{L}\p{M} ]/gu, '')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+    .slice(0, 30)
+    .trim();
+}
+
+/** Whole years from a YYYY-MM-DD birthday to `today`. */
+export function ageOn(birthday: string, today = new Date()) {
+  const [year, month, day] = birthday.split('-').map(Number);
+  const hadBirthday =
+    today.getUTCMonth() + 1 > month ||
+    (today.getUTCMonth() + 1 === month && today.getUTCDate() >= day);
+  return today.getUTCFullYear() - year - (hadBirthday ? 0 : 1);
+}
+
+/** The account fields Noor may use, from `profileFrom`'s already-cleaned values. Missing ones are left out. */
+export function noorProfile(
+  user: Parameters<typeof profileFrom>[0] | null | undefined,
+  today = new Date(),
+): NoorProfile {
+  if (!user) return {};
+  const form = profileFrom(user);
+  const name = noorName(form.firstName);
+  return {
+    ...(name && { name }),
+    ...(form.gender && { gender: form.gender }),
+    ...(form.maritalStatus && { maritalStatus: form.maritalStatus }),
+    ...(form.birthday && { age: ageOn(form.birthday, today) }),
+  };
+}
+
 function oneOf<T extends string>(options: readonly T[], value: unknown): T | undefined {
   return options.find((option) => option === value);
 }

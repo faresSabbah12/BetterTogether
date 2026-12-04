@@ -241,3 +241,32 @@ export const trackerApi = (token: string | null) => {
       api<SymptomAdviceDto>('/api/symptom-entries/advice', { method: 'POST', headers }),
   };
 };
+
+// --- Noor chat history (signed-in users; the server only returns the caller's own chats) ---
+
+/** One saved turn. Only excerpt ids are stored; the browser rebuilds the links itself. */
+export type ChatTurnDto = {
+  question: string;
+  text?: string | null;
+  safety?: string | null;
+  matchIds: string[];
+};
+
+export type ChatSummaryDto = { id: string; title: string; updatedAt: string };
+
+export type ChatDto = ChatSummaryDto & { turns: ChatTurnDto[] };
+
+export const chatsApi = (token: string | null) => {
+  const headers = { Authorization: `Bearer ${token}` };
+  return {
+    list: () => api<ChatSummaryDto[]>('/api/chats', { headers }),
+    get: (id: string) => api<ChatDto>(`/api/chats/${id}`, { headers }),
+    /** Starts a chat with its first turn; the server makes the title from the question. */
+    create: (turn: ChatTurnDto) =>
+      api<ChatSummaryDto>('/api/chats', { method: 'POST', body: JSON.stringify(turn), headers }),
+    append: (id: string, turn: ChatTurnDto) =>
+      api<void>(`/api/chats/${id}/turns`, { method: 'POST', body: JSON.stringify(turn), headers }),
+    remove: (id: string) => api<void>(`/api/chats/${id}`, { method: 'DELETE', headers }),
+    clear: () => api<void>('/api/chats', { method: 'DELETE', headers }),
+  };
+};

@@ -1,4 +1,6 @@
 import { resources } from '@/i18n/resources';
+import type { ChatTurnDto } from '@/lib/api';
+import type { NoorProfile } from '@/lib/profile';
 import {
   buildIndex,
   checkSafety,
@@ -46,7 +48,15 @@ export function askLocal(question: string): AssistantAnswer {
  *
  * `token` is the Clerk session token; `/api/noor` refuses to call the model without one.
  */
-export async function ask(question: string, token?: string | null): Promise<AssistantAnswer> {
+export type HistoryTurn = { role: 'user' | 'assistant'; content: string };
+
+export async function ask(
+  question: string,
+  token?: string | null,
+  history: HistoryTurn[] = [],
+  /** Gender, marital status and age from the account — never the name (see `noorProfile`). */
+  profile: NoorProfile = {},
+): Promise<AssistantAnswer> {
   const local = askLocal(question);
   if (local.safety) return local;
 
@@ -57,7 +67,7 @@ export async function ask(question: string, token?: string | null): Promise<Assi
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` }),
       },
-      body: JSON.stringify({ question, context: local.matches }),
+      body: JSON.stringify({ question, context: local.matches, history, profile }),
     });
     if (!response.ok) return local;
 
@@ -66,4 +76,35 @@ export async function ask(question: string, token?: string | null): Promise<Assi
   } catch {
     return local;
   }
+}
+
+const SAFETY_KINDS: readonly SafetyKind[] = [
+  'urgent',
+  'selfHarm',
+  'coercion',
+  'diagnosis',
+  'prescription',
+];
+
+/** A turn as the server keeps it: excerpt ids only, never their text or links. */
+export function toSavedTurn(question: string, answer: AssistantAnswer): ChatTurnDto {
+  return {
+    question,
+    text: answer.text ?? null,
+    safety: answer.safety ?? null,
+    matchIds: answer.matches.map((match) => match.id),
+  };
+}
+
+/** Back from the server. Excerpts come from this site's own index; ids it no longer has are dropped. */
+export function fromSavedTurn(turn: ChatTurnDto): { question: string; answer: AssistantAnswer } {
+  const index = getIndex();
+  return {
+    question: turn.question,
+    answer: {
+      safety: SAFETY_KINDS.find((kind) => kind === turn.safety),
+      matches: turn.matchIds.flatMap((id) => index.find((entry) => entry.id === id) ?? []),
+      ...(turn.text && { text: turn.text }),
+    },
+  };
 }

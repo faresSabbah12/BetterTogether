@@ -1,8 +1,14 @@
 /**
- * Voice for Noor, using the browser's own speech APIs — no library, no upload,
- * nothing stored. Recognition is Chrome/Edge/Safari only, so the UI asks
+ * Voice for Noor. Listening uses the browser's own recognition — no library, nothing
+ * sent to or stored by this site (Chrome and Safari do send the audio to their own
+ * vendor's recognition service). Recognition is Chrome/Edge/Safari only, so the UI asks
  * `voiceInputSupported()` first and simply hides the microphone elsewhere rather
  * than offering a button that cannot work.
+ *
+ * Speaking asks the server (`/api/noor/speech`) for Noor's answer as audio, so she
+ * has the same voice on every device. That sends her answer text to Google to be
+ * spoken; nothing is stored. If the server cannot (no key, offline, signed out, or
+ * the browser blocks playback), the device's own voice reads it instead.
  */
 
 /** Only the slice of the (still unstandardised) recognition API we use. */
@@ -97,14 +103,81 @@ function voiceFor(locale: string) {
 }
 
 /**
- * Reads Noor's answer aloud, replacing anything already being spoken.
+ * Reads Noor's answer aloud, replacing anything already being spoken: the server's
+ * voice when it answers, the device's own voice when it does not.
  *
  * `onStart`/`onEnd` drive her mouth and the voice button's label, so they must
- * both fire or neither: an unsupported browser calls `onEnd` immediately rather
- * than leaving the interface waiting on a voice that will never arrive.
+ * both fire or neither: nothing to say calls `onEnd` immediately rather than
+ * leaving the interface waiting on a voice that will never arrive.
  */
-export function speak(text: string, lang: string, onStart?: () => void, onEnd?: () => void) {
-  if (!voiceOutputSupported() || !text) {
+export async function speak(
+  text: string,
+  lang: string,
+  token: string | null,
+  onStart?: () => void,
+  onEnd?: () => void,
+) {
+  if (!text) {
+    onEnd?.();
+    return;
+  }
+  stopSpeaking(); // also invalidates any earlier request still downloading
+  const mine = turn;
+
+  const blob = token ? await fetchVoice(text, token) : null;
+  if (mine !== turn) return; // silenced, or replaced, while it downloaded
+  if (blob && (await playVoice(blob, onStart, onEnd))) return;
+  if (mine !== turn) return; // `pause()` made the pending `play()` reject
+  speakWithDevice(text, lang, onStart, onEnd);
+}
+
+/** Bumped by every `speak`/`stopSpeaking`, so a slow download never talks over a newer or silenced one. */
+let turn = 0;
+let stopAudio: (() => void) | null = null;
+
+/** Noor's answer as MP3 from the server, or null for "use the device's voice". */
+async function fetchVoice(text: string, token: string): Promise<Blob | null> {
+  try {
+    const response = await fetch('/api/noor/speech', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ text }),
+    });
+    return response.ok ? await response.blob() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** False when the browser refuses to play (e.g. iOS Safari after an async gap): the caller falls back. */
+async function playVoice(blob: Blob, onStart?: () => void, onEnd?: () => void) {
+  const url = URL.createObjectURL(blob);
+  const element = new Audio(url);
+  const release = () => {
+    element.onplaying = element.onended = element.onerror = null;
+    URL.revokeObjectURL(url);
+    stopAudio = null;
+  };
+  element.onplaying = () => onStart?.();
+  element.onended = element.onerror = () => {
+    release();
+    onEnd?.();
+  };
+  stopAudio = () => {
+    element.pause();
+    release();
+  };
+  try {
+    await element.play();
+    return true;
+  } catch {
+    release();
+    return false;
+  }
+}
+
+function speakWithDevice(text: string, lang: string, onStart?: () => void, onEnd?: () => void) {
+  if (!voiceOutputSupported()) {
     onEnd?.();
     return;
   }
@@ -140,6 +213,8 @@ function silenceCurrent() {
 }
 
 export function stopSpeaking() {
+  turn++;
+  stopAudio?.();
   if (!voiceOutputSupported()) return;
   silenceCurrent();
   window.speechSynthesis.cancel();

@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<SymptomEntry> SymptomEntries => Set<SymptomEntry>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<SymptomAdvice> SymptomAdvices => Set<SymptomAdvice>();
+    public DbSet<ChatSession> ChatSessions => Set<ChatSession>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -45,6 +46,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         });
 
         modelBuilder.Entity<SymptomAdvice>(a => a.HasKey(x => x.UserId));   // one saved advice per user
+
+        modelBuilder.Entity<ChatSession>(c =>
+        {
+            c.HasKey(x => x.Id);
+            c.HasIndex(x => new { x.UserId, x.UpdatedAt });   // "my recent chats"
+            c.HasIndex(x => x.UpdatedAt);                     // the 30-day purge
+        });
     }
 }
 
@@ -160,4 +168,20 @@ public class SymptomAdvice
     public DateTime GeneratedAt { get; set; } = DateTime.UtcNow;
     public string TipsAr { get; set; } = "[]";               // JSON array of strings
     public string TipsEn { get; set; } = "[]";
+}
+
+/// <summary>
+/// One Noor conversation, owned by one user and deleted 30 days after its last message
+/// (see ChatRetention). <see cref="Title"/> and <see cref="TurnsJson"/> are encrypted with
+/// ASP.NET Data Protection: a copied database file alone does not reveal what was said.
+/// </summary>
+public class ChatSession
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string UserId { get; set; } = string.Empty;     // Clerk's "sub" of the owner
+    public string Title { get; set; } = string.Empty;      // ciphertext
+    public string TurnsJson { get; set; } = string.Empty;  // ciphertext of a JSON array of ChatTurnInput
+    public int TurnCount { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

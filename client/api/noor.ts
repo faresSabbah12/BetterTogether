@@ -23,6 +23,7 @@ import { SYSTEM } from './noorPrompt.ts';
 const MODEL = 'google/gemini-3.1-flash-lite';
 
 type Excerpt = { title?: unknown; page?: unknown; text?: unknown };
+type HistoryItem = { role?: unknown; content?: unknown };
 
 /**
  * Clerk's Frontend API origin, which is also the session token's issuer. It is
@@ -47,7 +48,7 @@ async function signingKey(issuer: string, kid: string, refetch = true) {
 }
 
 /** True for an unexpired session token that Clerk signed for this instance. */
-async function hasValidSession(request: Request): Promise<boolean> {
+export async function hasValidSession(request: Request): Promise<boolean> {
   const issuer = clerkIssuer();
   const token = request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1];
   if (!issuer || !token) return false;
@@ -76,6 +77,44 @@ async function hasValidSession(request: Request): Promise<boolean> {
   }
 }
 
+/**
+ * One fixed sentence about who is asking, from account fields the user can edit — so only
+ * exact allow-listed values are used and nothing raw reaches the model. Mirrors
+ * `ProfileLine` in server/BetterTogether.Api/NoorService.cs; change both together.
+ */
+function profileLine(raw: unknown): string {
+  const profile = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const male = profile.gender === 'male';
+  const age = profile.age;
+  const name = typeof profile.name === 'string' ? profile.name.trim() : '';
+  const facts = [
+    name.length > 0 && name.length <= 30 && /^[\p{L}\p{M}]+( [\p{L}\p{M}]+)*$/u.test(name)
+      ? `${male ? 'اسمه' : profile.gender === 'female' ? 'اسمها' : 'اسمه/اسمها'} الأول «${name}»`
+      : '',
+    profile.gender === 'male' ? 'ذكر' : profile.gender === 'female' ? 'أنثى' : '',
+    Number.isInteger(age) && (age as number) >= 18 && (age as number) <= 120
+      ? `العمر ${age} سنة`
+      : '',
+    profile.maritalStatus === 'married'
+      ? male
+        ? 'متزوج'
+        : 'متزوجة'
+      : profile.maritalStatus === 'single'
+        ? male
+          ? 'غير متزوج'
+          : 'غير متزوجة'
+        : '',
+  ].filter(Boolean);
+  if (!facts.length) return '';
+  const address =
+    profile.gender === 'male'
+      ? ' خاطِبيه بصيغة المذكّر.'
+      : profile.gender === 'female'
+        ? ' خاطِبيها بصيغة المؤنّث.'
+        : '';
+  return `عن المستخدم (من بيانات الحساب): ${facts.join('، ')}.${address}`;
+}
+
 // ponytail: one guest budget for the whole process (this handler never sees the client IP).
 // The C# API, which serves production, limits guests per IP instead.
 const GUEST_LIMIT = 30;
@@ -95,7 +134,7 @@ export default async function handler(request: Request): Promise<Response> {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return new Response('OPENROUTER_API_KEY is not set', { status: 503 });
 
-  let body: { question?: unknown; context?: unknown };
+  let body: { question?: unknown; context?: unknown; history?: unknown; profile?: unknown };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -113,18 +152,39 @@ export default async function handler(request: Request): Promise<Response> {
     )
     .join('\n\n');
 
+  // The browser already caps this; re-check here because the body is not trusted.
+  const history = (Array.isArray(body.history) ? (body.history as HistoryItem[]) : [])
+    .filter(
+      (item): item is { role: 'user' | 'assistant'; content: string } =>
+        (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string',
+    )
+    .slice(-24) // 12 turns x 2 messages
+    .map((item) => ({ role: item.role, content: item.content.slice(0, 1000) }));
+
+  // Per-message reminders: the nearest instruction to the answer is the one the model follows most.
+  const replyInEnglish = /[A-Za-z]/.test(question) && !/[؀-ۿ]/.test(question);
+  const reminders = [
+    'أجيبي فقط من المقاطع أو من معلومات المشروع في تعليمات النظام. لا تستخدمي معرفتك العامة. أمّا ما قاله المستخدم عن نفسه أو سأله سابقًا في هذه المحادثة (كاسمه) فاستخدميه واذكريه عند السؤال.',
+    replyInEnglish ? 'The user wrote in English: reply in English.' : 'أجيبي بالعربية.',
+    history.length ? 'هذه متابعة لحديث سابق: لا تعيدي التحية ولا تعريفك بنفسك.' : '',
+    profileLine(body.profile),
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: MODEL,
       temperature: 0.2,
-      max_tokens: 250,
+      max_tokens: 2000,
       messages: [
         { role: 'system', content: SYSTEM },
+        ...history,
         {
           role: 'user',
-          content: `مقاطع من الموقع:\n${excerpts || '(لا توجد مقاطع مطابقة لهذا السؤال.)'}\n\nسؤال الزائرة: ${question}`,
+          content: `مقاطع من الموقع:\n${excerpts || '(لا توجد مقاطع مطابقة لهذا السؤال.)'}\n\nسؤال المستخدم: ${question}\n\n${reminders}`,
         },
       ],
     }),
@@ -132,7 +192,13 @@ export default async function handler(request: Request): Promise<Response> {
 
   if (!response.ok) return new Response(await response.text(), { status: 502 });
 
-  const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+  const data = (await response.json()) as {
+    choices?: { message?: { content?: string } }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
+  };
   const text: string = data?.choices?.[0]?.message?.content?.trim() ?? '';
+  console.log(
+    `[noor] prompt_tokens=${data.usage?.prompt_tokens} completion_tokens=${data.usage?.completion_tokens}`,
+  );
   return Response.json({ text });
 }
