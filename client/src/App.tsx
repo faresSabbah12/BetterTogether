@@ -21,6 +21,8 @@ const Faq = lazy(() => import('@/pages/Faq'));
 const Myths = lazy(() => import('@/pages/Myths'));
 const Tracker = lazy(() => import('@/pages/Tracker'));
 const About = lazy(() => import('@/pages/About'));
+const Contact = lazy(() => import('@/pages/Contact'));
+const Legal = lazy(() => import('@/pages/Legal'));
 const Profile = lazy(() => import('@/pages/Profile'));
 const Admin = lazy(() => import('@/pages/Admin'));
 const AdminRequests = lazy(() => import('@/pages/AdminRequests'));
@@ -46,6 +48,10 @@ function App() {
                 <Route path="faq" element={<Faq />} />
                 <Route path="myths" element={<Myths />} />
                 <Route path="about" element={<About />} />
+                <Route path="contact" element={<Contact />} />
+                <Route path="privacy" element={<Legal page="privacy" />} />
+                <Route path="accessibility" element={<Legal page="accessibility" />} />
+                <Route path="disclaimer" element={<Legal page="disclaimer" />} />
                 <Route element={<RequireAuth />}>
                   <Route path="tracker" element={<Tracker />} />
                   <Route path="profile" element={<Profile />} />

@@ -6,6 +6,7 @@ import {
   History,
   Info,
   Loader2,
+  LogIn,
   Mic,
   MicOff,
   RotateCcw,
@@ -19,12 +20,14 @@ import {
   X,
 } from 'lucide-react';
 import { NoorAvatar } from '@/components/assistant/NoorAvatar';
+import { AuthDialog } from '@/components/auth/AuthDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { toKey, useTranslate } from '@/i18n';
 import { chatsApi, isApiConfigured, type ChatSummaryDto } from '@/lib/api';
 import { ask, fromSavedTurn, toSavedTurn, type AssistantAnswer } from '@/lib/assistant';
-import type { NoorState } from '@/lib/noor';
+import { NOOR_GUEST_QUESTIONS, NOOR_GUEST_STORAGE_KEY, type NoorState } from '@/lib/noor';
 import { noorProfile } from '@/lib/profile';
 import { NAV_ITEMS } from '@/lib/site';
 import { listen, speak, stopSpeaking, voiceInputSupported } from '@/lib/speech';
@@ -93,8 +96,18 @@ export function AssistantPanel({
 }) {
   const { t, list, lang } = useTranslate('assistant');
   const { t: tc } = useTranslate();
-  const { getToken } = useAuth();
+  const { t: ta } = useTranslate('auth');
+  const { isLoaded, isSignedIn, getToken } = useAuth();
   const { user } = useUser();
+  // Guests get a short preview, counted on this browser. Past it the input gives way
+  // to a sign-in card; signing in keeps the panel, and the conversation, as it is.
+  const [guestAsked, setGuestAsked] = useLocalStorage(NOOR_GUEST_STORAGE_KEY, 0);
+  const guest = isLoaded && !isSignedIn;
+  const guestLeft = Math.max(0, NOOR_GUEST_QUESTIONS - guestAsked);
+  const gated = guest && guestLeft === 0;
+  const [authOpen, setAuthOpen] = useState(false);
+  // Closes by itself the moment sign-in succeeds.
+  const authShown = authOpen && guest;
   const location = useLocation();
   const [question, setQuestion] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -115,6 +128,7 @@ export function AssistantPanel({
   const [chats, setChats] = useState<ChatSummaryDto[] | null>(null);
   const [chatsFailed, setChatsFailed] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(() => isApiConfigured && isWide());
+  const showHistory = historyOpen && isSignedIn;
   /** The saved chat on screen, for highlighting it in the list. */
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   /**
@@ -150,7 +164,7 @@ export function AssistantPanel({
   }, []);
 
   useEffect(() => {
-    if (!isApiConfigured) return;
+    if (!isApiConfigured || !isSignedIn) return;
     let live = true;
     getToken()
       .then((token) => chatsApi(token).list())
@@ -161,11 +175,11 @@ export function AssistantPanel({
     return () => {
       live = false;
     };
-  }, [getToken]);
+  }, [getToken, isSignedIn]);
 
   /** Saves one turn in the background. The chat keeps working if saving fails. */
   function saveTurn(question: string, answer: AssistantAnswer) {
-    if (!isApiConfigured) return;
+    if (!isApiConfigured || !isSignedIn) return;
     const turn = toSavedTurn(question, answer);
     const generation = chatGenerationRef.current;
     saveChainRef.current = saveChainRef.current.then(async (id) => {
@@ -248,8 +262,10 @@ export function AssistantPanel({
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: 'smooth' });
   }, [turns, pending, failed]);
 
-  // Escape closes; focus stays inside the panel while it is open.
+  // Escape closes; focus stays inside the panel while it is open. The sign-in
+  // dialog, when it is up, handles both itself.
   useEffect(() => {
+    if (authShown) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') requestClose();
       if (event.key !== 'Tab' || !panelRef.current) return;
@@ -269,7 +285,7 @@ export function AssistantPanel({
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [requestClose]);
+  }, [requestClose, authShown]);
 
   /** What Noor says out loud — the model's reply, or the same text the panel shows. */
   function spokenAnswer(answer: AssistantAnswer) {
@@ -287,7 +303,7 @@ export function AssistantPanel({
 
   async function submit(text: string, aloud = false) {
     const value = text.trim();
-    if (!value || pending) return;
+    if (!value || pending || gated) return;
 
     hush();
     setQuestion('');
@@ -303,10 +319,11 @@ export function AssistantPanel({
           { role: 'user' as const, content: turn.question },
           { role: 'assistant' as const, content: turn.answer.text! },
         ]);
-      const token = await getToken();
+      const token = isSignedIn ? await getToken() : null;
       const answer = await ask(value, token, history, profile);
       setTurns((previous) => [...previous, { id: Date.now(), question: value, answer }]);
-      saveTurn(value, answer);
+      if (guest) setGuestAsked((n) => n + 1);
+      else saveTurn(value, answer);
       if (aloud) {
         speak(
           spokenAnswer(answer),
@@ -408,7 +425,7 @@ export function AssistantPanel({
       }}
       className={cn(
         'fixed inset-0 z-50 flex origin-bottom-left flex-col overflow-hidden bg-card shadow-2xl sm:inset-auto sm:bottom-24 sm:start-6 sm:h-[min(42rem,calc(100dvh-8rem))] sm:w-[26rem] sm:rounded-3xl sm:border sm:border-border rtl:origin-bottom-right',
-        historyOpen && 'sm:w-[min(44rem,calc(100vw-3rem))]',
+        showHistory && 'sm:w-[min(44rem,calc(100vw-3rem))]',
         closing ? 'animate-panel-out' : 'animate-panel-in',
       )}
     >
@@ -422,16 +439,16 @@ export function AssistantPanel({
           </div>
           <p className="text-xs text-muted-foreground">{t('PANEL_SUBTITLE')}</p>
         </div>
-        {isApiConfigured && (
+        {isApiConfigured && isSignedIn && (
           <Button
             variant="ghost"
             size="icon-sm"
             className={cn(
               'rounded-full hover:bg-card/70',
-              historyOpen && 'bg-card/70 text-primary',
+              showHistory && 'bg-card/70 text-primary',
             )}
             aria-label={t('HISTORY_TOGGLE')}
-            aria-expanded={historyOpen}
+            aria-expanded={showHistory}
             aria-controls="assistant-history"
             onClick={() => setHistoryOpen((open) => !open)}
           >
@@ -450,7 +467,7 @@ export function AssistantPanel({
       </div>
 
       <div className="relative flex min-h-0 grow">
-        {historyOpen && (
+        {showHistory && (
           <nav
             id="assistant-history"
             aria-label={t('HISTORY_TOGGLE')}
@@ -631,7 +648,7 @@ export function AssistantPanel({
                       <button
                         type="button"
                         onClick={() => submit(preset)}
-                        disabled={Boolean(pending)}
+                        disabled={Boolean(pending) || gated}
                         className="rounded-full border border-border bg-card px-3 py-1.5 text-start text-xs shadow-xs transition-[translate,border-color,background-color,color] duration-200 hover:-translate-y-px hover:border-primary/35 hover:bg-brand-soft/50 hover:text-primary active:translate-y-0 disabled:pointer-events-none disabled:opacity-50"
                       >
                         {preset}
@@ -657,64 +674,97 @@ export function AssistantPanel({
             </details>
           </div>
 
-          <form
-            className="border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-            onSubmit={(event) => {
-              event.preventDefault();
-              submit(question);
-            }}
-          >
-            <div className="flex items-center gap-2">
-              <label htmlFor="assistant-input" className="sr-only">
-                {t('INPUT_LABEL')}
-              </label>
-              <Input
-                id="assistant-input"
-                ref={inputRef}
-                value={question}
-                onChange={(event) => setQuestion(event.target.value)}
-                placeholder={t('INPUT_PLACEHOLDER')}
-                className="h-10 rounded-full px-4"
-                autoComplete="off"
-              />
-              {micSupported && (
-                <Button
-                  type="button"
-                  size="icon-lg"
-                  variant={mic.variant}
-                  aria-label={mic.label}
-                  aria-pressed={Boolean(pending || listening || speaking)}
-                  // No repeat presses while an answer is in flight; stopping the
-                  // microphone or Noor's voice stays available at every other point.
-                  disabled={Boolean(pending)}
-                  onClick={mic.onClick}
-                >
-                  <mic.Icon aria-hidden className={mic.animate} />
-                </Button>
-              )}
-              <Button
-                type="submit"
-                size="icon-lg"
-                className="rounded-full"
-                aria-label={pending ? t('SENDING') : t('SEND')}
-                disabled={!question.trim() || Boolean(pending)}
-              >
-                <Send aria-hidden />
+          {gated ? (
+            // The preview is used up: the input gives way to one clear next step. The
+            // conversation above stays, and continues here once they are signed in.
+            <div className="animate-message-in border-t border-border bg-[linear-gradient(120deg,color-mix(in_oklch,var(--sage)_25%,var(--card)),color-mix(in_oklch,var(--lavender)_22%,var(--card)))] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <div className="flex items-start gap-3">
+                <NoorAvatar size="md" className="rounded-full shadow-sm ring-2 ring-card" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{t('GUEST_GATE_TITLE')}</p>
+                  <p className="mt-1 text-xs leading-[1.8] text-foreground/75">
+                    {t('GUEST_GATE_BODY')}
+                  </p>
+                </div>
+              </div>
+              <Button className="mt-3 h-10 w-full rounded-full" onClick={() => setAuthOpen(true)}>
+                <LogIn aria-hidden className="rtl:-scale-x-100" />
+                {t('GUEST_GATE_CTA')}
               </Button>
             </div>
-            {turns.length > 0 && (
-              <button
-                type="button"
-                onClick={newChat}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-md px-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                <SquarePen aria-hidden className="size-3.5" />
-                {t('NEW_CHAT')}
-              </button>
-            )}
-          </form>
+          ) : (
+            <form
+              className="border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+              onSubmit={(event) => {
+                event.preventDefault();
+                submit(question);
+              }}
+            >
+              {guest && (
+                <p className="mb-2 flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
+                  <span aria-live="polite">{t('GUEST_LEFT', { count: guestLeft })}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAuthOpen(true)}
+                    className="shrink-0 font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {t('GUEST_SIGN_IN')}
+                  </button>
+                </p>
+              )}
+              <div className="flex items-center gap-2">
+                <label htmlFor="assistant-input" className="sr-only">
+                  {t('INPUT_LABEL')}
+                </label>
+                <Input
+                  id="assistant-input"
+                  ref={inputRef}
+                  value={question}
+                  onChange={(event) => setQuestion(event.target.value)}
+                  placeholder={t('INPUT_PLACEHOLDER')}
+                  className="h-10 rounded-full px-4"
+                  autoComplete="off"
+                />
+                {micSupported && (
+                  <Button
+                    type="button"
+                    size="icon-lg"
+                    variant={mic.variant}
+                    aria-label={mic.label}
+                    aria-pressed={Boolean(pending || listening || speaking)}
+                    // No repeat presses while an answer is in flight; stopping the
+                    // microphone or Noor's voice stays available at every other point.
+                    disabled={Boolean(pending)}
+                    onClick={mic.onClick}
+                  >
+                    <mic.Icon aria-hidden className={mic.animate} />
+                  </Button>
+                )}
+                <Button
+                  type="submit"
+                  size="icon-lg"
+                  className="rounded-full"
+                  aria-label={pending ? t('SENDING') : t('SEND')}
+                  disabled={!question.trim() || Boolean(pending)}
+                >
+                  <Send aria-hidden />
+                </Button>
+              </div>
+              {turns.length > 0 && (
+                <button
+                  type="button"
+                  onClick={newChat}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-md px-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <SquarePen aria-hidden className="size-3.5" />
+                  {t('NEW_CHAT')}
+                </button>
+              )}
+            </form>
+          )}
         </div>
       </div>
+      <AuthDialog open={authShown} reason={ta('REASON_NOOR')} onClose={() => setAuthOpen(false)} />
     </div>
   );
 }

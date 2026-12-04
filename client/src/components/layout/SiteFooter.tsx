@@ -1,7 +1,14 @@
 import { Link } from 'react-router-dom';
 import { ArrowUp } from 'lucide-react';
 import { useTranslate } from '@/i18n';
-import { NAV_ITEMS, PROJECT_INFO } from '@/lib/site';
+import { LEGAL_PAGES, NAV_ITEMS, PROJECT_INFO } from '@/lib/site';
+
+const LINK =
+  'text-sm text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline';
+
+// About and contact sit with the legal pages; every link is a page of its own, never an anchor.
+const SECTION_ITEMS = NAV_ITEMS.filter((item) => item.group !== 'about');
+const INFO_LINKS = [...NAV_ITEMS.filter((item) => item.group === 'about'), ...LEGAL_PAGES];
 
 export function SiteFooter() {
   const { t } = useTranslate();
@@ -35,12 +42,9 @@ export function SiteFooter() {
         <nav aria-label={t('FOOTER_SECTIONS')}>
           <h2 className="mb-3 text-sm font-semibold">{t('FOOTER_SECTIONS')}</h2>
           <ul className="space-y-2">
-            {NAV_ITEMS.map((item) => (
+            {SECTION_ITEMS.map((item) => (
               <li key={item.to}>
-                <Link
-                  to={item.to}
-                  className="text-sm text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline"
-                >
+                <Link to={item.to} className={LINK}>
                   {t(item.labelKey)}
                 </Link>
               </li>
@@ -48,43 +52,18 @@ export function SiteFooter() {
           </ul>
         </nav>
 
-        <div>
+        <nav aria-label={t('FOOTER_LEGAL')}>
           <h2 className="mb-3 text-sm font-semibold">{t('FOOTER_LEGAL')}</h2>
           <ul className="space-y-2">
-            <li>
-              <Link
-                to="/about#privacy"
-                className="text-sm text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline"
-              >
-                {t('FOOTER_PRIVACY')}
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/about#accessibility"
-                className="text-sm text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline"
-              >
-                {t('FOOTER_ACCESSIBILITY')}
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/about#disclaimer"
-                className="text-sm text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline"
-              >
-                {t('FOOTER_DISCLAIMER')}
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/about#contact"
-                className="text-sm text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline"
-              >
-                {t('FOOTER_CONTACT')}
-              </Link>
-            </li>
+            {INFO_LINKS.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className={LINK}>
+                  {t(item.labelKey)}
+                </Link>
+              </li>
+            ))}
           </ul>
-        </div>
+        </nav>
       </div>
 
       <div className="border-t border-border">

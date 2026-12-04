@@ -12,9 +12,10 @@
  * coercion, emergencies, diagnosis, prescription) are caught client-side in
  * `src/lib/assistantCore.ts` and never reach this endpoint.
  *
- * Talking with Noor needs an account: every request must carry a valid Clerk
- * session token (`Authorization: Bearer …`), checked here — the browser's
- * sign-in gate alone would not stop anyone spending the OpenRouter credit.
+ * Guests may try Noor too (the panel offers a few questions, then asks them to
+ * sign in). A valid Clerk session token (`Authorization: Bearer …`) is checked
+ * here; requests without one draw on a small shared guest budget, since the
+ * browser's own count is easy to reset.
  */
 import { createPublicKey, verify, type JsonWebKey } from 'node:crypto';
 import { SYSTEM } from './noorPrompt.ts';
@@ -114,11 +115,21 @@ function profileLine(raw: unknown): string {
   return `عن المستخدم (من بيانات الحساب): ${facts.join('، ')}.${address}`;
 }
 
+// ponytail: one guest budget for the whole process (this handler never sees the client IP).
+// The C# API, which serves production, limits guests per IP instead.
+const GUEST_LIMIT = 30;
+let guests = { since: Date.now(), count: 0 };
+
+function guestAllowed() {
+  if (Date.now() - guests.since > 60 * 60 * 1000) guests = { since: Date.now(), count: 0 };
+  return ++guests.count <= GUEST_LIMIT;
+}
+
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
 
-  if (!(await hasValidSession(request)))
-    return new Response('Sign in to talk with Noor', { status: 401 });
+  if (!(await hasValidSession(request)) && !guestAllowed())
+    return new Response('Sign in to keep talking with Noor', { status: 429 });
 
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return new Response('OPENROUTER_API_KEY is not set', { status: 503 });

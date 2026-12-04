@@ -14,8 +14,7 @@
   "NAV_FAQ": "أسئلة شائعة",
   "NAV_MYTHS": "خرافات وحقائق",
   "NAV_TRACKER": "متابعة الأعراض",
-  "NAV_ABOUT": "عن المشروع والتواصل",
-  "NAV_MORE": "المزيد",
+  "NAV_ABOUT": "عن المشروع",
   "NAV_OPEN_MENU": "فتح القائمة",
   "NAV_CLOSE_MENU": "إغلاق القائمة",
   "NAV_MAIN_NAV": "القائمة الرئيسية",
@@ -88,7 +87,6 @@
   "FOOTER_PRIVACY": "إشعار الخصوصية",
   "FOOTER_ACCESSIBILITY": "إمكانية الوصول",
   "FOOTER_DISCLAIMER": "إخلاء المسؤولية الطبية",
-  "FOOTER_CONTACT": "تواصل معنا",
   "FOOTER_CREDIT": "إعداد: {{researcher}} — {{institution}}",
   "FOOTER_RIGHTS": "هذا الموقع تثقيفي غير ربحي. لا يمثّل جهة رسمية ولا يُعلن عن أي جهة راعية.",
   "FOOTER_BACK_TO_TOP": "العودة إلى أعلى الصفحة",
@@ -99,7 +97,6 @@
   "NOTIF_EMPTY": "لا توجد إشعارات بعد.",
   "NOTIF_UNREAD": "غير مقروء",
   "NOTIF_CONTACT_ANSWERED": "تمّ الرد على طلبك «{{subject}}».",
-  "NAV_ADMIN_REQUESTS": "طلبات التواصل",
   "PAGER_LABEL": "الصفحات",
   "PAGER_PREV": "السابق",
   "PAGER_NEXT": "التالي",
@@ -107,5 +104,10 @@
   "PAGER_PAGE_OF": "صفحة {{page}} من {{pages}}",
   "NOTIF_STORY_APPROVED": "تمّت الموافقة على تجربتك «{{subject}}» ونُشرت.",
   "NOTIF_STORY_REJECTED": "لم تُقبل تجربتك «{{subject}}». اطّلعي على السبب.",
-  "NAV_ADMIN_STORIES": "التجارب المرسلة"
+  "NAV_CONTACT": "تواصل معنا",
+  "NAV_GROUP_LEARN": "فهم المرحلة",
+  "NAV_GROUP_COUPLES": "للزوجين",
+  "NAV_GROUP_SUPPORT": "الدعم والأدوات",
+  "NAV_GROUP_ABOUT": "من نحن",
+  "NOTIF_STORY_RETURNED": "تجربتك «{{subject}}» تحتاج إلى بعض التعديلات. اطّلعي على ملاحظة الفريق."
 }

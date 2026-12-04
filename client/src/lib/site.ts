@@ -1,18 +1,24 @@
 import {
+  Accessibility,
   BookOpen,
   CalendarHeart,
   ClipboardList,
+  FileWarning,
   HeartHandshake,
   HelpCircle,
   Info,
   Lightbulb,
+  Mail,
   MessagesSquare,
   Route,
+  ShieldCheck,
   Sparkles,
   Stethoscope,
   Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+
+export type NavGroupId = 'learn' | 'couples' | 'support' | 'about';
 
 export type NavItem = {
   /** URL path */
@@ -22,8 +28,8 @@ export type NavItem = {
   /** key used by the AI assistant to know which page it is on */
   topic: string;
   icon: LucideIcon;
-  /** show in the main header nav (the rest live in the footer / "more" menu) */
-  primary?: boolean;
+  /** which header menu it lives in */
+  group: NavGroupId;
 };
 
 /**
@@ -31,45 +37,70 @@ export type NavItem = {
  * Add a page here, add a route in App.tsx, add its label to common.json.
  */
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/journey', labelKey: 'NAV_JOURNEY', topic: 'journey', icon: Route, primary: true },
-  { to: '/symptoms', labelKey: 'NAV_SYMPTOMS', topic: 'symptoms', icon: Sparkles, primary: true },
+  { to: '/journey', labelKey: 'NAV_JOURNEY', topic: 'journey', icon: Route, group: 'learn' },
+  { to: '/symptoms', labelKey: 'NAV_SYMPTOMS', topic: 'symptoms', icon: Sparkles, group: 'learn' },
   {
     to: '/management',
     labelKey: 'NAV_MANAGEMENT',
     topic: 'management',
     icon: Stethoscope,
-    primary: true,
+    group: 'learn',
   },
+  { to: '/myths', labelKey: 'NAV_MYTHS', topic: 'myths', icon: Lightbulb, group: 'learn' },
   {
     to: '/husband',
     labelKey: 'NAV_HUSBAND',
     topic: 'husband',
     icon: HeartHandshake,
-    primary: true,
+    group: 'couples',
   },
   {
     to: '/activities',
     labelKey: 'NAV_ACTIVITIES',
     topic: 'activities',
     icon: CalendarHeart,
-    primary: true,
+    group: 'couples',
   },
   {
     to: '/resources',
     labelKey: 'NAV_RESOURCES',
     topic: 'resources',
     icon: BookOpen,
-    primary: true,
+    group: 'support',
   },
-  { to: '/stories', labelKey: 'NAV_STORIES', topic: 'stories', icon: Users },
-  { to: '/faq', labelKey: 'NAV_FAQ', topic: 'faq', icon: HelpCircle },
-  { to: '/myths', labelKey: 'NAV_MYTHS', topic: 'myths', icon: Lightbulb },
-  { to: '/tracker', labelKey: 'NAV_TRACKER', topic: 'tracker', icon: ClipboardList },
-  { to: '/about', labelKey: 'NAV_ABOUT', topic: 'about', icon: Info },
+  { to: '/stories', labelKey: 'NAV_STORIES', topic: 'stories', icon: Users, group: 'support' },
+  { to: '/faq', labelKey: 'NAV_FAQ', topic: 'faq', icon: HelpCircle, group: 'support' },
+  {
+    to: '/tracker',
+    labelKey: 'NAV_TRACKER',
+    topic: 'tracker',
+    icon: ClipboardList,
+    group: 'support',
+  },
+  { to: '/about', labelKey: 'NAV_ABOUT', topic: 'about', icon: Info, group: 'about' },
+  { to: '/contact', labelKey: 'NAV_CONTACT', topic: 'about', icon: Mail, group: 'about' },
 ];
 
-export const SECONDARY_NAV: NavItem[] = NAV_ITEMS.filter((item) => !item.primary);
-export const PRIMARY_NAV: NavItem[] = NAV_ITEMS.filter((item) => item.primary);
+/** The header's menus, in order: related pages share one dropdown instead of a tab each. */
+export const NAV_GROUPS: { id: NavGroupId; labelKey: string; items: NavItem[] }[] = (
+  [
+    ['learn', 'NAV_GROUP_LEARN'],
+    ['couples', 'NAV_GROUP_COUPLES'],
+    ['support', 'NAV_GROUP_SUPPORT'],
+    ['about', 'NAV_GROUP_ABOUT'],
+  ] as const
+).map(([id, labelKey]) => ({
+  id,
+  labelKey,
+  items: NAV_ITEMS.filter((item) => item.group === id),
+}));
+
+/** Pages linked from the footer only. Labels live in common.json. */
+export const LEGAL_PAGES = [
+  { to: '/privacy', labelKey: 'FOOTER_PRIVACY', icon: ShieldCheck },
+  { to: '/accessibility', labelKey: 'FOOTER_ACCESSIBILITY', icon: Accessibility },
+  { to: '/disclaimer', labelKey: 'FOOTER_DISCLAIMER', icon: FileWarning },
+] as const;
 
 export const ASSISTANT_ICON = MessagesSquare;
 

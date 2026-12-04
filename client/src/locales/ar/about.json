@@ -119,5 +119,6 @@
   "ADMIN_REQUESTS_SEND_ERROR": "تعذّر إرسال الردّ. حاول مرة أخرى.",
   "ADMIN_REQUESTS_ALREADY": "ردّ مشرف آخر على هذا الطلب بالفعل.",
   "REQUESTS_STATUS_APPROVED": "منشورة",
-  "REQUESTS_STATUS_REJECTED": "لم تُقبل"
+  "REQUESTS_STATUS_REJECTED": "لم تُقبل",
+  "REQUESTS_STATUS_RETURNED": "بحاجة إلى تعديل"
 }

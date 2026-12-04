@@ -302,17 +302,19 @@ export function NewPasswordField({
   onChange,
   policy,
   error,
+  label,
 }: {
   password: string;
   onChange: (value: string) => void;
   policy: string[];
   error?: string;
+  label?: string;
 }) {
   const { t } = useTranslate('auth');
   const [visible, setVisible] = useState(false);
   return (
     <div>
-      <Label htmlFor="new-password">{t('PASSWORD')}</Label>
+      <Label htmlFor="new-password">{label ?? t('PASSWORD')}</Label>
       <div className="relative mt-1.5">
         <Input
           id="new-password"

@@ -64,8 +64,11 @@ public enum StoryStatus
     /// <summary>A moderator approved it. This is the only status the public endpoint returns.</summary>
     Approved,
 
-    /// <summary>A moderator declined it. Kept so the same story is not re-reviewed.</summary>
+    /// <summary>A moderator declined it for good. Kept so the same story is not re-reviewed.</summary>
     Rejected,
+
+    /// <summary>A moderator sent it back with a note. The author can edit it, which makes it Pending again.</summary>
+    Returned,
 }
 
 /// <summary>
@@ -97,6 +100,9 @@ public class Story
 
     /// <summary>How many visitors flagged this story. Moderators sort by this.</summary>
     public int ReportCount { get; set; }
+
+    /// <summary>Set when an admin pins an approved story to the home page; null = not pinned. Orders the slider.</summary>
+    public DateTime? FeaturedAt { get; set; }
 }
 
 /// <summary>A message from the contact form. Held so the team can reply, and so its sender can follow it.</summary>
@@ -136,6 +142,7 @@ public static class NotificationKinds
     public const string ContactAnswered = "contact-answered";
     public const string StoryApproved = "story-approved";
     public const string StoryRejected = "story-rejected";
+    public const string StoryReturned = "story-returned";
 }
 
 public class SymptomEntry

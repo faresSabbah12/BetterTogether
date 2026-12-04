@@ -57,7 +57,12 @@ export type StoryInput = {
   isAnonymous: boolean;
 };
 
-export type StoryStatus = 'pending' | 'approved' | 'rejected';
+/** `returned`: sent back for changes — the author can edit it, which resends it as `pending`. */
+export type StoryStatus = 'pending' | 'returned' | 'approved' | 'rejected';
+
+/** The author may edit or withdraw a story until it is approved or rejected for good. */
+export const canAuthorChange = (status: StoryStatus) =>
+  status === 'pending' || status === 'returned';
 
 export type MyStoryDto = Omit<StoryInput, 'ageRange'> & {
   id: string;
@@ -66,12 +71,22 @@ export type MyStoryDto = Omit<StoryInput, 'ageRange'> & {
   createdAt: string;
   updatedAt: string | null;
   reviewedAt: string | null;
-  /** The rejection reason, shown to the author. */
+  /** Why it was rejected or returned, shown to the author. Kept after a resend. */
   moderatorNote: string | null;
 };
 
-/** `authorName` is the real name from the account: moderators only. */
-export type AdminStoryDto = MyStoryDto & { authorName: string | null; reportCount: number };
+/** `authorName` is the real name from the account: moderators only. `featured`: on the home page. */
+export type AdminStoryDto = MyStoryDto & {
+  authorName: string | null;
+  reportCount: number;
+  featured: boolean;
+};
+
+/** What a moderator may change in an anonymous story. Mirrors StoryModeratorEdit in Contracts.cs. */
+export type StoryModeratorEdit = Pick<StoryInput, 'ageRange' | 'title' | 'body'>;
+
+/** Most stories the home page slider shows; mirrors MaxFeatured in Program.cs. */
+export const MAX_FEATURED = 5;
 
 export const storiesApi = (token: string | null) => {
   const headers = { Authorization: `Bearer ${token}` };
@@ -90,17 +105,23 @@ export const storiesApi = (token: string | null) => {
 
 export const adminStoriesApi = (token: string | null) => {
   const headers = { Authorization: `Bearer ${token}` };
+  const url = (id: string, action = '') => `/api/admin/stories/${id}${action && `/${action}`}`;
   return {
     list: () => api<AdminStoryDto[]>('/api/admin/stories', { headers }),
-    approve: (id: string) =>
-      api<AdminStoryDto>(`/api/admin/stories/${id}/approve`, { method: 'POST', headers }),
-    reject: (id: string, note: string) =>
-      api<AdminStoryDto>(`/api/admin/stories/${id}/reject`, {
+    approve: (id: string) => api<AdminStoryDto>(url(id, 'approve'), { method: 'POST', headers }),
+    /** `reject` closes it for good; `return` sends it back to the author to change. */
+    decide: (id: string, action: 'reject' | 'return', note: string) =>
+      api<AdminStoryDto>(url(id, action), {
         method: 'POST',
         body: JSON.stringify({ note }),
         headers,
       }),
-    remove: (id: string) => api<void>(`/api/admin/stories/${id}`, { method: 'DELETE', headers }),
+    /** Anonymous stories only — the server answers 409 for a named one. */
+    edit: (id: string, input: StoryModeratorEdit) =>
+      api<AdminStoryDto>(url(id), { method: 'PUT', body: JSON.stringify(input), headers }),
+    feature: (id: string, on: boolean) =>
+      api<AdminStoryDto>(url(id, 'feature'), { method: on ? 'POST' : 'DELETE', headers }),
+    remove: (id: string) => api<void>(url(id), { method: 'DELETE', headers }),
   };
 };
 
@@ -164,7 +185,7 @@ export const adminContactApi = (token: string | null) => {
 
 export type NotificationDto = {
   id: string;
-  kind: 'contact-answered' | 'story-approved' | 'story-rejected';
+  kind: 'contact-answered' | 'story-approved' | 'story-rejected' | 'story-returned';
   refId: string | null;
   title: string;
   createdAt: string;

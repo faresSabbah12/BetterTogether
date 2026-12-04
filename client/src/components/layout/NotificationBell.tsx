@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@clerk/clerk-react';
-import { Bell, CheckCheck, CircleCheck, CircleX } from 'lucide-react';
+import { Bell, CheckCheck, CircleCheck, CircleX, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -30,7 +30,7 @@ const KINDS = {
     key: 'NOTIF_CONTACT_ANSWERED',
     icon: CircleCheck,
     tone: 'bg-success-soft text-success',
-    to: (id: string) => `/about?request=${id}`,
+    to: (id: string) => `/contact?request=${id}`,
   },
   'story-approved': {
     key: 'NOTIF_STORY_APPROVED',
@@ -42,6 +42,12 @@ const KINDS = {
     key: 'NOTIF_STORY_REJECTED',
     icon: CircleX,
     tone: 'bg-destructive/10 text-destructive',
+    to: (id: string) => `/stories?story=${id}`,
+  },
+  'story-returned': {
+    key: 'NOTIF_STORY_RETURNED',
+    icon: Undo2,
+    tone: 'bg-warning-soft text-warning',
     to: (id: string) => `/stories?story=${id}`,
   },
 } as const;

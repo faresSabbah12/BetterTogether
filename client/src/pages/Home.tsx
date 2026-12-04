@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Clock, Download, Target, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MedicalDisclaimer, Section } from '@/components/common/Page';
-import { NoorHero } from '@/components/assistant/NoorHero';
+import { NoorHero, NoorHeroBackdrop } from '@/components/assistant/NoorHero';
+import { FeaturedStories } from '@/components/stories/FeaturedStories';
 import { TopicCard, type Tone } from '@/components/common/TopicCard';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useTranslate } from '@/i18n';
@@ -42,11 +43,8 @@ export default function Home() {
           aria-hidden
           className="pointer-events-none absolute -top-32 -start-24 size-96 animate-float rounded-full bg-sage/50 blur-3xl will-change-transform"
         />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-32 end-0 size-96 animate-float rounded-full bg-peach/60 blur-3xl will-change-transform [animation-delay:-6s] dark:bg-peach/30"
-        />
-        <div className="container-page relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:py-20">
+        <NoorHeroBackdrop />
+        <div className="container-page relative grid items-center gap-10 py-12 sm:py-16 lg:min-h-144 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:py-20">
           <div>
             <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-card/70 px-3 py-1 text-xs font-medium text-primary shadow-xs backdrop-blur-sm">
               <span aria-hidden className="size-1.5 rounded-full bg-primary/70" />
@@ -76,7 +74,7 @@ export default function Home() {
             </p>
           </div>
 
-          <NoorHero className="mx-auto max-w-sm lg:max-w-none" />
+          <NoorHero className="mx-auto max-w-md lg:max-w-none lg:self-end" />
         </div>
       </section>
 
@@ -196,6 +194,9 @@ export default function Home() {
           <MedicalDisclaimer />
         </div>
       </Section>
+
+      {/* ---------- Stories pinned by an admin (hidden until there are some) ---------- */}
+      <FeaturedStories />
     </>
   );
 }
