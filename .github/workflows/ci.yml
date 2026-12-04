@@ -162,6 +162,13 @@ jobs:
             cp -a /root/better/bettertogether.db* "$backup_dir/"
           fi
 
+          # Key ring for encrypted Noor chats; must outlive deploys. An EnvironmentFile value wins over this default.
+          install -d -m 700 /root/better-keys
+          install -d /etc/systemd/system/bettertogether.service.d
+          printf '[Service]\nEnvironment=DataProtection__KeysPath=/root/better-keys\n' \
+            > /etc/systemd/system/bettertogether.service.d/keys.conf
+          systemctl daemon-reload
+
           systemctl start bettertogether.service
           if ! systemctl is-active --quiet bettertogether.service; then
             systemctl --no-pager --full status bettertogether.service
