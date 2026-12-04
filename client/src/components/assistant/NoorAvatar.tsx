@@ -10,9 +10,11 @@ const SIZES = {
 } as const;
 
 /**
- * Noor, as a rendered portrait: a semi-realistic 3D character, upper body, in a
- * teal jacket. She is the assistant's visual identity, so she has to read as a
- * person, and the interface must never fall back to a robot glyph.
+ * Noor, as a realistic portrait: upper body, white hijab, blue scrubs. She is the
+ * assistant's visual identity, so she has to read as a person, and the interface
+ * must never fall back to a robot glyph. Because she now looks like a real nurse,
+ * the AI disclosure next to her (the panel's IDENTITY line, the hero caption)
+ * must never be dropped.
  *
  * One image serves every size. Large, she is shown head to waist; small (the
  * launcher, the panel header), the image zooms on her face so she is still
@@ -21,11 +23,6 @@ const SIZES = {
  * while she listens or speaks. See `public/media/noor/README.md` for the rigged
  * 3D model that could later replace the image: the props are the contract, so
  * nothing outside this file has to change.
- *
- * Two constraints the artwork must keep, both of them promises the assistant's
- * own copy makes to visitors — she must not look like a real photographed
- * person, and she must not look like clinical staff. No coat, no scrubs, no
- * stethoscope, no badge.
  *
  * Always `aria-hidden`: Noor's name is written next to her wherever she appears,
  * and every state she can be in is also stated in words by the panel.
@@ -61,13 +58,14 @@ export function NoorAvatar({
         <img
           src={NOOR_PORTRAIT_URL}
           alt=""
-          width={600}
-          height={600}
+          width={598}
+          height={566}
           decoding="async"
           className={cn(
             // A touch of overscan so breathing never shows the circle's edge.
+            // Small sizes zoom on her face, which sits at about (50%, 27%) of the photo.
             'animate-noor-breathe size-full object-cover',
-            size === 'xl' ? 'scale-[1.04]' : 'origin-[48%_36%] scale-[1.8]',
+            size === 'xl' ? 'scale-[1.04]' : 'origin-[50%_27%] scale-[2]',
           )}
         />
       </span>

@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Clock, Eye, MessageSquareReply, Sparkle } from 'lucide-react';
+import { CircleCheck, CircleX, Clock, Eye, MessageSquareReply, Sparkle, Undo2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTranslate } from '@/i18n';
@@ -10,7 +10,7 @@ import { cn, formatServerDate } from '@/lib/utils';
  * and stories ("Your stories" on /stories, /admin/stories).
  */
 
-export type RequestStatus = 'new' | 'waiting' | 'answered' | 'approved' | 'rejected';
+export type RequestStatus = 'new' | 'waiting' | 'answered' | 'approved' | 'rejected' | 'returned';
 
 /** What a row shows. Stories map title/body onto subject/message. */
 export type RowItem = Pick<
@@ -38,6 +38,11 @@ const STATUS = {
     icon: CircleX,
     key: 'REQUESTS_STATUS_REJECTED',
     className: 'bg-destructive/10 text-destructive',
+  },
+  returned: {
+    icon: Undo2,
+    key: 'REQUESTS_STATUS_RETURNED',
+    className: 'bg-warning-soft text-warning',
   },
 } as const;
 
@@ -203,7 +208,16 @@ export function TextBlock({ label, children }: { label: string; children: React.
   );
 }
 
-/** The team's answer under the message — or, with `title` and `tone="bad"`, a rejection reason. */
+const TONES = {
+  good: { box: 'border-success/30 bg-success-soft/40', title: 'text-success' },
+  bad: { box: 'border-destructive/30 bg-destructive/5', title: 'text-destructive' },
+  warn: { box: 'border-warning/35 bg-warning-soft/45', title: 'text-warning' },
+} as const;
+
+/**
+ * The team's answer under the message — or, with `title` and `tone="bad"`/`"warn"`, a
+ * rejection reason or a request for changes.
+ */
 export function ReplyBox({
   request,
   lang,
@@ -213,24 +227,17 @@ export function ReplyBox({
   request: Pick<ContactRequestDto, 'reply' | 'repliedAt'>;
   lang: string;
   title?: string;
-  tone?: 'good' | 'bad';
+  tone?: keyof typeof TONES;
 }) {
   const { t } = useTranslate('about');
   if (!request.reply) return null;
 
   return (
-    <section
-      className={cn(
-        'rounded-xl border p-4',
-        tone === 'good'
-          ? 'border-success/30 bg-success-soft/40'
-          : 'border-destructive/30 bg-destructive/5',
-      )}
-    >
+    <section className={cn('rounded-xl border p-4', TONES[tone].box)}>
       <h3
         className={cn(
           'flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold',
-          tone === 'good' ? 'text-success' : 'text-destructive',
+          TONES[tone].title,
         )}
       >
         <MessageSquareReply aria-hidden className="size-4" />

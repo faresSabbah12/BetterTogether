@@ -48,5 +48,12 @@
   "ASSISTANT_CTA": "Open the site assistant",
   "ABOUT_TITLE": "Who is behind this project?",
   "ABOUT_BODY": "\"Better Together\" is a nurse-led education and guidance program developed in Jordan, as part of doctoral research in nursing. It aims to bring reliable health information closer to midlife women and their husbands, and to encourage respectful conversation within the family.",
-  "ABOUT_CTA": "Read more about the project"
+  "ABOUT_CTA": "Read more about the project",
+  "STORIES_TITLE": "Shared stories",
+  "STORIES_LEAD": "Real experiences women chose to share, read and approved by our team before publishing.",
+  "STORIES_SLIDE": "Story {{n}} of {{count}}",
+  "STORIES_PREV": "Previous story",
+  "STORIES_NEXT": "Next story",
+  "STORIES_ANONYMOUS": "Anonymous member",
+  "STORIES_CTA": "Read all stories"
 }

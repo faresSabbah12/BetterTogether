@@ -14,8 +14,7 @@
   "NAV_FAQ": "FAQ",
   "NAV_MYTHS": "Myths and facts",
   "NAV_TRACKER": "Symptom tracking",
-  "NAV_ABOUT": "About and contact",
-  "NAV_MORE": "More",
+  "NAV_ABOUT": "About the project",
   "NAV_OPEN_MENU": "Open menu",
   "NAV_CLOSE_MENU": "Close menu",
   "NAV_MAIN_NAV": "Main navigation",
@@ -88,7 +87,6 @@
   "FOOTER_PRIVACY": "Privacy notice",
   "FOOTER_ACCESSIBILITY": "Accessibility",
   "FOOTER_DISCLAIMER": "Medical disclaimer",
-  "FOOTER_CONTACT": "Contact us",
   "FOOTER_CREDIT": "Prepared by: {{researcher}} — {{institution}}",
   "FOOTER_RIGHTS": "This is a non-profit educational site. It does not represent any official body and does not advertise any sponsor.",
   "FOOTER_BACK_TO_TOP": "Back to top",
@@ -99,7 +97,6 @@
   "NOTIF_EMPTY": "No notifications yet.",
   "NOTIF_UNREAD": "Unread",
   "NOTIF_CONTACT_ANSWERED": "Your request “{{subject}}” has been answered.",
-  "NAV_ADMIN_REQUESTS": "Contact requests",
   "PAGER_LABEL": "Pages",
   "PAGER_PREV": "Previous",
   "PAGER_NEXT": "Next",
@@ -107,5 +104,10 @@
   "PAGER_PAGE_OF": "Page {{page}} of {{pages}}",
   "NOTIF_STORY_APPROVED": "Your story “{{subject}}” was approved and published.",
   "NOTIF_STORY_REJECTED": "Your story “{{subject}}” was not approved. See the reason.",
-  "NAV_ADMIN_STORIES": "Story submissions"
+  "NAV_CONTACT": "Contact us",
+  "NAV_GROUP_LEARN": "Understanding menopause",
+  "NAV_GROUP_COUPLES": "For couples",
+  "NAV_GROUP_SUPPORT": "Support and tools",
+  "NAV_GROUP_ABOUT": "About us",
+  "NOTIF_STORY_RETURNED": "Your story “{{subject}}” needs a few changes. See the team’s note."
 }

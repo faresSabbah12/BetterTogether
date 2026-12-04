@@ -4,7 +4,7 @@ import { useTranslate } from '@/i18n';
 import { NOTIFY_EVENT, type Notice } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 
-type Toast = Notice & { id: number };
+type Toast = Notice & { id: number; closing?: boolean };
 
 const STYLES = {
   success: { Icon: CheckCircle2, icon: 'text-success', ring: 'ring-success/30' },

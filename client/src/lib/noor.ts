@@ -15,8 +15,8 @@
  */
 export type NoorState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'attention';
 
-/** Noor's rendered portrait, used by `NoorAvatar` at every size. */
-export const NOOR_PORTRAIT_URL = '/media/noor/noor-portrait.jpg';
+/** Noor's photo (598×566, face in the upper middle): `NoorAvatar` at every size, and the home hero. */
+export const NOOR_PORTRAIT_URL = '/media/noor/noor-photo.jpg';
 
 /**
  * Where a rigged 3D Noor would be loaded from once a model exists — see
@@ -27,6 +27,13 @@ export const NOOR_MODEL_URL = '/media/noor/noor.glb';
 
 /** Remembers that the visitor dismissed the launcher hint. Browser-only, never sent anywhere. */
 export const NOOR_HINT_STORAGE_KEY = 'bt.noor.hint-dismissed';
+
+/**
+ * Guests may ask Noor this many questions before she asks them to sign in. A
+ * courtesy counted in the browser; the API's per-IP limit is the real cap.
+ */
+export const NOOR_GUEST_QUESTIONS = 3;
+export const NOOR_GUEST_STORAGE_KEY = 'bt.noor.guest-questions';
 
 /**
  * Opens Noor's panel from anywhere on the page (the home hero, for one) without

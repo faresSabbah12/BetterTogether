@@ -40,11 +40,22 @@ public record StoryAdminView(
     DateTime? UpdatedAt,
     DateTime? ReviewedAt,
     int ReportCount,
-    string? ModeratorNote
+    string? ModeratorNote,
+    bool Featured
 );
 
-/// <summary>A rejection always carries a reason; the author sees it.</summary>
+/// <summary>A rejection or a return always carries a reason; the author sees it.</summary>
 public record RejectDecision([property: Required, MinLength(5), MaxLength(500)] string Note);
+
+/// <summary>
+/// A moderator's edit of an anonymous story's text. No name fields: anonymity is the author's choice,
+/// and a named story is never rewritten under its author's name.
+/// </summary>
+public record StoryModeratorEdit(
+    [property: MaxLength(20)] string? AgeRange,
+    [property: Required, MinLength(5), MaxLength(90)] string Title,
+    [property: Required, MinLength(50), MaxLength(4000)] string Body
+);
 
 // Limits mirror client/src/pages/About.tsx — change both together.
 public record ContactSubmission(

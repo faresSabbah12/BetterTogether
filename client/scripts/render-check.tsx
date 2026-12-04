@@ -24,6 +24,8 @@ import Faq from '@/pages/Faq';
 import Myths from '@/pages/Myths';
 import Tracker from '@/pages/Tracker';
 import About from '@/pages/About';
+import Contact from '@/pages/Contact';
+import Legal from '@/pages/Legal';
 import NotFound from '@/pages/NotFound';
 
 const PAGES: [string, string, React.ComponentType][] = [
@@ -39,6 +41,10 @@ const PAGES: [string, string, React.ComponentType][] = [
   ['/myths', 'انقطاع الطمث مرض', Myths],
   ['/tracker', 'أين تُحفظ بياناتك؟', Tracker],
   ['/about', 'نطاق الموقع', About],
+  ['/contact', 'نموذج التواصل', Contact],
+  ['/privacy', 'مبدأنا: أقلّ قدر ممكن من البيانات.', () => <Legal page="privacy" />],
+  ['/accessibility', 'مستهدفين مستوى WCAG 2.2 AA', () => <Legal page="accessibility" />],
+  ['/disclaimer', 'التنويه الطبي', () => <Legal page="disclaimer" />],
   ['/nope', 'لم نعثر على هذه الصفحة', NotFound],
 ];
 

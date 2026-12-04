@@ -42,11 +42,14 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("submit", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) }));
-    options.AddPolicy("noor", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.User.FindFirstValue("sub")
-            ?? context.Connection.RemoteIpAddress?.ToString()
-            ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
+    // Guests may try Noor (the browser offers 3 questions before asking them to sign in);
+    // this per-IP cap is the real limit on what a guest can spend.
+    options.AddPolicy("noor", context => context.User.FindFirstValue("sub") is { } sub
+        ? RateLimitPartition.GetFixedWindowLimiter("user:" + sub,
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) })
+        : RateLimitPartition.GetFixedWindowLimiter(
+            "guest:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 6, Window = TimeSpan.FromHours(1) }));
 });
 
 // Sign-in is Clerk. The browser sends its Clerk session token as a Bearer token;
@@ -157,7 +160,7 @@ app.MapPost("/api/noor", async (
         _ => Results.Problem(
             "Noor's model provider request failed.", statusCode: StatusCodes.Status502BadGateway),
     };
-}).RequireAuthorization().RequireRateLimiting("noor");
+}).RequireRateLimiting("noor");
 
 /// Approved stories only. Pending and rejected submissions never leave the server.
 app.MapGet("/api/stories", async (AppDbContext db) =>
@@ -174,6 +177,18 @@ app.MapGet("/api/stories", async (AppDbContext db) =>
             s.ReviewedAt ?? s.CreatedAt))
         .ToListAsync();
 
+    return Results.Ok(stories);
+});
+
+/// The approved stories an admin pinned to the home page, in the order they were pinned.
+app.MapGet("/api/stories/featured", async (AppDbContext db) =>
+{
+    var stories = await db.Stories
+        .Where(s => s.Status == StoryStatus.Approved && s.FeaturedAt != null)
+        .OrderBy(s => s.FeaturedAt)
+        .Take(MaxFeatured)
+        .Select(s => new StoryView(s.Id, s.DisplayName, s.AgeRange, s.Title, s.Body, s.ReviewedAt ?? s.CreatedAt))
+        .ToListAsync();
     return Results.Ok(stories);
 });
 
@@ -201,7 +216,7 @@ app.MapPost("/api/stories", async (
     return Results.Ok(ToMyStory(story));
 }).RequireAuthorization().RequireRateLimiting("submit");
 
-// --- My stories: the author's own submissions, editable only while pending ---
+// --- My stories: the author's own submissions, editable while pending or returned for changes ---
 var myStories = app.MapGroup("/api/stories/mine").RequireAuthorization();
 
 myStories.MapGet("", async (ClaimsPrincipal user, AppDbContext db) =>
@@ -221,9 +236,12 @@ myStories.MapPut("{id:guid}", async (Guid id, StorySubmission input, ClaimsPrinc
     var userId = user.FindFirstValue("sub");
     var story = await db.Stories.FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId);
     if (story is null) return Results.NotFound();
-    if (story.Status != StoryStatus.Pending) return Results.Conflict();   // reviewed: locked
+    if (!AuthorCanChange(story)) return Results.Conflict();   // approved or rejected: locked
 
     ApplyStory(story, input);
+    // Editing a returned story is resending it. The moderator's note stays, so the next
+    // reviewer can see what was asked for.
+    story.Status = StoryStatus.Pending;
     await db.SaveChangesAsync();
     return Results.Ok(ToMyStory(story));
 });
@@ -233,7 +251,7 @@ myStories.MapDelete("{id:guid}", async (Guid id, ClaimsPrincipal user, AppDbCont
     var userId = user.FindFirstValue("sub");
     var story = await db.Stories.FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId);
     if (story is null) return Results.NotFound();
-    if (story.Status != StoryStatus.Pending) return Results.Conflict();
+    if (!AuthorCanChange(story)) return Results.Conflict();
 
     db.Stories.Remove(story);
     await db.SaveChangesAsync();
@@ -383,9 +401,58 @@ admin.MapGet("/stories", async (AppDbContext db, string status = "all") =>
 admin.MapPost("/stories/{id:guid}/approve", (Guid id, AppDbContext db) =>
     Decide(id, StoryStatus.Approved, null, db));
 
-/// Declines a story. The reason is required and shown to the author.
+/// Declines a story for good. The reason is required and shown to the author.
 admin.MapPost("/stories/{id:guid}/reject", async (Guid id, RejectDecision decision, AppDbContext db) =>
     Validate(decision) ?? await Decide(id, StoryStatus.Rejected, decision.Note.Trim(), db));
+
+/// Sends a story back to its author with what to change. Editing it puts it back in the queue.
+admin.MapPost("/stories/{id:guid}/return", async (Guid id, RejectDecision decision, AppDbContext db) =>
+    Validate(decision) ?? await Decide(id, StoryStatus.Returned, decision.Note.Trim(), db));
+
+/// Fixes an ANONYMOUS story's text (typos, identifying details). A story published under the
+/// author's name is never rewritten by someone else: 409. Rejected stories are closed.
+admin.MapPut("/stories/{id:guid}", async (Guid id, StoryModeratorEdit input, AppDbContext db) =>
+{
+    if (Validate(input) is { } problem) return problem;
+
+    var story = await db.Stories.FindAsync(id);
+    if (story is null) return Results.NotFound();
+    if (!story.IsAnonymous || story.Status == StoryStatus.Rejected) return Results.Conflict();
+
+    story.AgeRange = string.IsNullOrWhiteSpace(input.AgeRange) ? null : input.AgeRange.Trim();
+    story.Title = input.Title.Trim();
+    story.Body = input.Body.Trim();
+    story.UpdatedAt = DateTime.UtcNow;
+    await db.SaveChangesAsync();
+    return Results.Ok(ToAdminStory(story));
+});
+
+/// Pins a published story to the home page slider. At most MaxFeatured at a time.
+admin.MapPost("/stories/{id:guid}/feature", async (Guid id, AppDbContext db) =>
+{
+    var story = await db.Stories.FindAsync(id);
+    if (story is null) return Results.NotFound();
+    if (story.Status != StoryStatus.Approved) return Results.Conflict();
+    if (story.FeaturedAt is null)
+    {
+        var pinned = await db.Stories.CountAsync(s => s.Status == StoryStatus.Approved && s.FeaturedAt != null);
+        if (pinned >= MaxFeatured)
+            return Results.Problem($"At most {MaxFeatured} stories can be on the home page.",
+                statusCode: StatusCodes.Status422UnprocessableEntity);
+        story.FeaturedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+    }
+    return Results.Ok(ToAdminStory(story));
+});
+
+admin.MapDelete("/stories/{id:guid}/feature", async (Guid id, AppDbContext db) =>
+{
+    var story = await db.Stories.FindAsync(id);
+    if (story is null) return Results.NotFound();
+    story.FeaturedAt = null;
+    await db.SaveChangesAsync();
+    return Results.Ok(ToAdminStory(story));
+});
 
 /// Removes a story for good — used when an author asks for their story to be deleted.
 admin.MapDelete("/stories/{id:guid}", async (Guid id, AppDbContext db) =>
@@ -639,8 +706,8 @@ static IResult? Validate<T>(T model) where T : notnull
         .ToDictionary(group => group.Key, group => group.Select(pair => pair.ErrorMessage ?? "Invalid").ToArray()));
 }
 
-/// One decision per story: only a pending story can be approved or rejected, and its author is
-/// notified. Taking a published story down is a delete.
+/// One decision per review: only a pending story can be approved, returned or rejected, and its
+/// author is notified. Taking a published story down is a delete.
 static async Task<IResult> Decide(Guid id, StoryStatus status, string? note, AppDbContext db)
 {
     var story = await db.Stories.FindAsync(id);
@@ -656,7 +723,12 @@ static async Task<IResult> Decide(Guid id, StoryStatus status, string? note, App
         db.Notifications.Add(new Notification
         {
             UserId = story.UserId,
-            Kind = status == StoryStatus.Approved ? NotificationKinds.StoryApproved : NotificationKinds.StoryRejected,
+            Kind = status switch
+            {
+                StoryStatus.Approved => NotificationKinds.StoryApproved,
+                StoryStatus.Returned => NotificationKinds.StoryReturned,
+                _ => NotificationKinds.StoryRejected,
+            },
             RefId = story.Id,
             Title = story.Title,
         });
@@ -689,13 +761,17 @@ static void ApplyStory(Story story, StorySubmission input)
     story.UpdatedAt = DateTime.UtcNow;
 }
 
+/// The author can edit or withdraw a story until it is approved or rejected for good.
+static bool AuthorCanChange(Story s) => s.Status is StoryStatus.Pending or StoryStatus.Returned;
+
 static MyStoryView ToMyStory(Story s) => new(
     s.Id, s.DisplayName, s.AgeRange, s.Title, s.Body, s.IsAnonymous,
     s.Status.ToString().ToLowerInvariant(), s.CreatedAt, s.UpdatedAt, s.ReviewedAt, s.ModeratorNote);
 
 static StoryAdminView ToAdminStory(Story s) => new(
     s.Id, s.AuthorName, s.IsAnonymous, s.DisplayName, s.AgeRange, s.Title, s.Body,
-    s.Status.ToString().ToLowerInvariant(), s.CreatedAt, s.UpdatedAt, s.ReviewedAt, s.ReportCount, s.ModeratorNote);
+    s.Status.ToString().ToLowerInvariant(), s.CreatedAt, s.UpdatedAt, s.ReviewedAt, s.ReportCount, s.ModeratorNote,
+    s.FeaturedAt != null);
 
 /// The user's real name (or email) from Clerk's Backend API. Null when Clerk is not configured or fails:
 /// the story is still accepted, moderators just see no name.
@@ -790,6 +866,9 @@ static string AdvicePrompt(string language) => $"""
 
 partial class Program
 {
+    /// How many stories the home page slider shows at most.
+    const int MaxFeatured = 5;
+
     [GeneratedRegex("^user_[A-Za-z0-9]+$")]
     private static partial Regex ClerkUserId();
 
